@@ -1,0 +1,336 @@
+import React from 'react';
+import {
+  ArrowRight,
+  CalendarOff,
+  Clock,
+  Droplets,
+  Dumbbell,
+  Flame,
+  Play,
+  Sliders,
+  Sparkles,
+  TrendingUp,
+  Wand2,
+  Watch,
+  Zap,
+} from 'lucide-react';
+import { EXERCISE_MAP, PROGRAMS } from '@/data/catalog';
+import { isExerciseAvailable } from '@/engines/equipment';
+import { calculateStreakDays, calculateWeeklyMuscleVolume } from '@/engines/volume';
+import type { AppState, NavTab, ProgramDay } from '@/types/models';
+
+interface DashboardViewProps {
+  state: AppState;
+  onStartDay: (programId: string, day: ProgramDay) => void;
+  onNavigate: (tab: NavTab) => void;
+  onOpenWatch: () => void;
+  onOpenExerciseDetail: (exerciseId: string) => void;
+  onOpenGenerator: () => void;
+}
+
+const TURKISH_WEEKDAYS = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+
+export const DashboardView: React.FC<DashboardViewProps> = ({
+  state,
+  onStartDay,
+  onNavigate,
+  onOpenWatch,
+  onOpenExerciseDetail,
+  onOpenGenerator,
+}) => {
+  const allPrograms = [...state.customPrograms, ...PROGRAMS];
+  const activeProgram = allPrograms.find((p) => p.id === state.activeProgramId) ?? allPrograms[0];
+  const dayIdx = state.nextDayIndex % activeProgram.days.length;
+  const nextDay = activeProgram.days[dayIdx];
+  const activeGym = state.savedGyms.find((g) => g.id === state.activeGymId) ?? state.savedGyms[0];
+  const availableSet = new Set(activeGym.availableEquipmentIds);
+  const todayWeekday = TURKISH_WEEKDAYS[new Date().getDay()];
+  const isClosedToday = activeGym.closedDays.includes(todayWeekday);
+
+  const unavailableCount = nextDay.exercises.filter((pe) => {
+    const ex = EXERCISE_MAP[pe.exerciseId];
+    return ex && !isExerciseAvailable(ex, availableSet);
+  }).length;
+
+  const weeklyWorkouts = calculateStreakDays(state.sessions);
+  const volumeMap = calculateWeeklyMuscleVolume(state.sessions, 7);
+  const optimalMuscles = Object.values(volumeMap).filter((m) => m.status === 'Optimal').length;
+
+  const today = new Date().toISOString().slice(0, 10);
+  const todayEntries = state.nutritionEntries.filter((n) => n.date === today);
+  const todayCalories = todayEntries.reduce((s, n) => s + n.calories, 0);
+  const todayProtein = todayEntries.reduce((s, n) => s + n.proteinG, 0);
+  const todayWater = state.waterByDate[today] ?? 0;
+
+  const calPct = Math.min(100, Math.round((todayCalories / state.nutritionTargets.calories) * 100));
+  const proPct = Math.min(100, Math.round((todayProtein / state.nutritionTargets.proteinG) * 100));
+  const watPct = Math.min(100, Math.round((todayWater / state.nutritionTargets.waterMl) * 100));
+
+  return (
+    <div className="space-y-5">
+      {/* Header greeting */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-xs font-medium uppercase tracking-widest text-emerald-400">
+            DemirFit · Kişisel Komuta Merkezi
+          </p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+            Bugünkü Antrenmanına Hazır mısın?
+          </h1>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onNavigate('profile')}
+            className="flex items-center gap-1.5 rounded-xl border border-[#232736] bg-[#12141c] px-3 py-2 text-xs font-medium text-slate-300 hover:border-emerald-500/50 hover:text-white transition"
+          >
+            <Sliders className="h-3.5 w-3.5 text-emerald-400" />
+            <span>{activeGym.name}</span>
+            <span className="rounded-md bg-[#1d2130] px-1.5 py-0.5 text-[10px] text-emerald-300">
+              {activeGym.availableEquipmentIds.length} alet
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={onOpenGenerator}
+            className="flex items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20 transition"
+          >
+            <Wand2 className="h-3.5 w-3.5" />
+            Program Üret
+          </button>
+        </div>
+      </div>
+
+      {isClosedToday && (
+        <div className="flex items-center gap-2 rounded-2xl border border-rose-500/35 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
+          <CalendarOff className="h-4 w-4 shrink-0 text-rose-400" />
+          <span>
+            <strong>Bugün {todayWeekday}:</strong> {activeGym.name} temizlik/bakım nedeniyle kapalı görünüyor ({activeGym.hours}). Ev profilini seçebilir veya dinlenme günü yapabilirsin.
+          </span>
+        </div>
+      )}
+
+      {/* Hero Next Workout Card */}
+      <div className="relative overflow-hidden rounded-3xl border border-[#232736] bg-gradient-to-br from-[#141926] via-[#12141c] to-[#0d1512] p-5 sm:p-6">
+        <div className="pointer-events-none absolute -right-12 -top-12 h-52 w-52 rounded-full bg-emerald-500/10 blur-3xl" />
+        <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full bg-emerald-500/15 px-3 py-1 text-[11px] font-semibold text-emerald-300 border border-emerald-500/30">
+                {activeProgram.name}
+              </span>
+              <span className="flex items-center gap-1 text-xs text-slate-400">
+                <Clock className="h-3.5 w-3.5" />~{nextDay.estimatedMinutes} dk
+              </span>
+              <span className="flex items-center gap-1 text-xs text-slate-400">
+                <Dumbbell className="h-3.5 w-3.5" />
+                {nextDay.exercises.length} hareket
+              </span>
+            </div>
+
+            <div>
+              <h2 className="text-xl font-bold text-white sm:text-2xl">{nextDay.name}</h2>
+              <p className="mt-1 text-sm text-slate-400">Hedef: {nextDay.focus}</p>
+              {nextDay.recoveryTip && (
+                <p className="mt-1 text-xs text-sky-300">{nextDay.recoveryTip}</p>
+              )}
+            </div>
+
+            {unavailableCount > 0 && (
+              <div className="inline-flex items-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs text-amber-200">
+                <Sparkles className="h-3.5 w-3.5 text-amber-400" />
+                Salon profilinde eksik {unavailableCount} alet var — başlarken tek tıkla alternatif önerilir.
+              </div>
+            )}
+
+            {/* Quick exercise preview chips */}
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              {nextDay.exercises.map((pe) => {
+                const ex = EXERCISE_MAP[pe.exerciseId];
+                if (!ex) return null;
+                const avail = isExerciseAvailable(ex, availableSet);
+                return (
+                  <button
+                    key={pe.exerciseId}
+                    type="button"
+                    onClick={() => onOpenExerciseDetail(ex.id)}
+                    className={`rounded-lg border px-2.5 py-1 text-[11px] transition hover:border-emerald-400/60 ${
+                      avail
+                        ? 'border-[#262b3d] bg-[#181c28] text-slate-200'
+                        : 'border-amber-500/30 bg-amber-500/10 text-amber-200'
+                    }`}
+                  >
+                    {ex.name.split('(')[0].trim()} · {pe.targetSets}×{pe.targetReps}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2.5 sm:flex-row lg:flex-col lg:min-w-[210px]">
+            {state.activeWorkout ? (
+              <button
+                type="button"
+                onClick={() => onNavigate('workout')}
+                className="flex items-center justify-center gap-2 rounded-2xl bg-emerald-400 px-5 py-3.5 text-sm font-bold text-[#090a0f] shadow-lg shadow-emerald-500/20 hover:bg-emerald-300 transition active:scale-[0.98]"
+              >
+                <Zap className="h-4 w-4 fill-current" />
+                Aktif Antrenmana Dön
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onStartDay(activeProgram.id, nextDay)}
+                className="flex items-center justify-center gap-2 rounded-2xl bg-emerald-400 px-5 py-3.5 text-sm font-bold text-[#090a0f] shadow-lg shadow-emerald-500/20 hover:bg-emerald-300 transition active:scale-[0.98]"
+              >
+                <Play className="h-4 w-4 fill-current" />
+                Antrenmanı Başlat
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onOpenWatch}
+              className="flex items-center justify-center gap-2 rounded-2xl border border-[#2b3145] bg-[#171b26] px-5 py-3 text-sm font-semibold text-slate-200 hover:border-emerald-400/50 transition"
+            >
+              <Watch className="h-4 w-4 text-emerald-400" />
+              Apple Watch Simülatör
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* KPI Grid */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="rounded-2xl border border-[#232736] bg-[#12141c] p-4">
+          <div className="flex items-center justify-between text-xs text-slate-400">
+            <span>Bu Hafta</span>
+            <Flame className="h-4 w-4 text-orange-400" />
+          </div>
+          <div className="mt-2 font-mono text-2xl font-bold text-white">
+            {weeklyWorkouts} <span className="text-sm font-normal text-slate-400">gün</span>
+          </div>
+          <p className="mt-1 text-[11px] text-slate-500">Toplam {state.sessions.length} kayıtlı seans</p>
+        </div>
+
+        <div className="rounded-2xl border border-[#232736] bg-[#12141c] p-4">
+          <div className="flex items-center justify-between text-xs text-slate-400">
+            <span>Optimal Kas</span>
+            <TrendingUp className="h-4 w-4 text-emerald-400" />
+          </div>
+          <div className="mt-2 font-mono text-2xl font-bold text-white">
+            {optimalMuscles} <span className="text-sm font-normal text-slate-400">/ 17</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigate('progress')}
+            className="mt-1 inline-flex items-center gap-1 text-[11px] text-emerald-400 hover:underline"
+          >
+            Hacim haritasını aç <ArrowRight className="h-3 w-3" />
+          </button>
+        </div>
+
+        <div className="rounded-2xl border border-[#232736] bg-[#12141c] p-4">
+          <div className="flex items-center justify-between text-xs text-slate-400">
+            <span>Protein</span>
+            <span className="font-mono text-[11px] text-emerald-400">{proPct}%</span>
+          </div>
+          <div className="mt-2 font-mono text-2xl font-bold text-white">
+            {todayProtein}
+            <span className="text-sm font-normal text-slate-400"> / {state.nutritionTargets.proteinG}g</span>
+          </div>
+          <div className="mt-2 h-1.5 w-full rounded-full bg-[#1e2230] overflow-hidden">
+            <div className="h-full rounded-full bg-emerald-400 transition-all" style={{ width: `${proPct}%` }} />
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-[#232736] bg-[#12141c] p-4">
+          <div className="flex items-center justify-between text-xs text-slate-400">
+            <span>Su Takibi</span>
+            <Droplets className="h-4 w-4 text-sky-400" />
+          </div>
+          <div className="mt-2 font-mono text-2xl font-bold text-white">
+            {(todayWater / 1000).toFixed(2)}
+            <span className="text-sm font-normal text-slate-400"> / {(state.nutritionTargets.waterMl / 1000).toFixed(1)}L</span>
+          </div>
+          <div className="mt-2 h-1.5 w-full rounded-full bg-[#1e2230] overflow-hidden">
+            <div className="h-full rounded-full bg-sky-400 transition-all" style={{ width: `${watPct}%` }} />
+          </div>
+        </div>
+      </div>
+
+      {/* Program Days Switcher */}
+      <div className="rounded-3xl border border-[#232736] bg-[#12141c] p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 className="text-base font-bold text-white">Aktif Program Günleri</h3>
+            <p className="text-xs text-slate-400">{activeProgram.subtitle}</p>
+          </div>
+          <span className="text-xs text-slate-500">Kalori: {todayCalories} / {state.nutritionTargets.calories} kcal ({calPct}%)</span>
+        </div>
+
+        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
+          {activeProgram.days.map((day, idx) => (
+            <div
+              key={day.id}
+              className={`flex flex-col justify-between rounded-2xl border p-4 transition ${
+                idx === dayIdx
+                  ? 'border-emerald-500/50 bg-emerald-500/5'
+                  : 'border-[#232736] bg-[#0e1017] hover:border-[#343b52]'
+              }`}
+            >
+              <div>
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className={idx === dayIdx ? 'font-semibold text-emerald-400' : 'text-slate-500'}>
+                    {idx === dayIdx ? 'Sıradaki Gün' : day.weekdayLabel || `Gün ${idx + 1}`}
+                  </span>
+                  <span className="text-slate-500">~{day.estimatedMinutes} dk</span>
+                </div>
+                <h4 className="mt-1.5 font-semibold text-white text-sm">{day.name}</h4>
+                <p className="mt-0.5 text-xs text-slate-400">{day.focus}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => onStartDay(activeProgram.id, day)}
+                className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#2a3042] bg-[#181b26] py-2 text-xs font-semibold text-slate-200 hover:bg-emerald-400 hover:text-[#090a0f] hover:border-emerald-400 transition"
+              >
+                <Play className="h-3.5 w-3.5" />
+                Bu Günü Başlat
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Shortcuts */}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <button
+          type="button"
+          onClick={() => onNavigate('library')}
+          className="flex items-center justify-between rounded-2xl border border-[#232736] bg-[#12141c] p-4 text-left hover:border-emerald-500/50 transition group"
+        >
+          <div>
+            <h4 className="font-semibold text-white">Detaylı Alet & Hareket Ansiklopedisi</h4>
+            <p className="mt-0.5 text-xs text-slate-400">
+              30 ekipman · 40 hareket · koltuk/pim ayarı, nefes, hatalar ve animasyonlar
+            </p>
+          </div>
+          <ArrowRight className="h-5 w-5 text-slate-500 group-hover:text-emerald-400 group-hover:translate-x-1 transition" />
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenGenerator}
+          className="flex items-center justify-between rounded-2xl border border-[#232736] bg-[#12141c] p-4 text-left hover:border-emerald-500/50 transition group"
+        >
+          <div>
+            <h4 className="font-semibold text-white">Başka Salon Analiz Et & Program Üret</h4>
+            <p className="mt-0.5 text-xs text-slate-400">
+              Berlika doğrulama listesi, yeni salon tarayıcı ve %100 uyumlu plan oluşturucu
+            </p>
+          </div>
+          <ArrowRight className="h-5 w-5 text-slate-500 group-hover:text-emerald-400 group-hover:translate-x-1 transition" />
+        </button>
+      </div>
+    </div>
+  );
+};

@@ -1,0 +1,66 @@
+name: DemirFit
+options:
+  bundleIdPrefix: com.muhsin
+  deploymentTarget:
+    iOS: "17.0"
+    watchOS: "10.0"
+
+packages:
+  DemirFitCore:
+    path: DemirFitCore
+
+targets:
+  DemirFitApp:
+    type: application
+    platform: iOS
+    sources:
+      - DemirFitApp
+      - DemirFitWidgets/DemirFitWorkoutAttributes.swift
+    entitlements:
+      path: DemirFitApp/DemirFitApp.entitlements
+    dependencies:
+      - package: DemirFitCore
+      - target: DemirFitWatch
+      - target: DemirFitWidgets
+    info:
+      path: DemirFitApp/Info.plist
+      properties:
+        CFBundleDisplayName: DemirFit
+        NSHealthShareUsageDescription: "Nabız, aktif kalori ve vücut ağırlığı verilerini antrenman takibi için okur."
+        NSHealthUpdateUsageDescription: "Tamamlanan kuvvet antrenmanlarını ve ölçümlerini Apple Sağlık'a kaydeder."
+        NSSupportsLiveActivities: true
+        UILaunchScreen: {}
+
+  DemirFitWatch:
+    type: application
+    platform: watchOS
+    sources:
+      - DemirFitWatch
+    entitlements:
+      path: DemirFitWatch/DemirFitWatch.entitlements
+    dependencies:
+      - package: DemirFitCore
+    info:
+      path: DemirFitWatch/Info.plist
+      properties:
+        CFBundleDisplayName: DemirFit Watch
+        WKCompanionAppBundleIdentifier: com.muhsin.DemirFitApp
+        WKRunsIndependentlyOfCompanionApp: true
+        NSHealthShareUsageDescription: "Antrenman sırasında canlı nabız ve kalori verilerini okur."
+        NSHealthUpdateUsageDescription: "Antrenman oturumlarını Apple Sağlık'a kaydeder."
+        UIBackgroundModes:
+          - workout-processing
+
+  DemirFitWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - DemirFitWidgets
+    entitlements:
+      path: DemirFitWidgets/DemirFitWidgets.entitlements
+    info:
+      path: DemirFitWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: DemirFit Live
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension

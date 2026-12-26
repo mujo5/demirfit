@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.build/
+.swiftpm/
+.DS_Store
+*.xcuserstate
+DerivedData/

@@ -1,0 +1,874 @@
+import React, { useMemo, useState } from 'react';
+import {
+  ArrowLeftRight,
+  Calculator,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Copy,
+  Flame,
+  Link2,
+  Play,
+  Plus,
+  Settings2,
+  SkipForward,
+  Timer,
+  Trash2,
+  Trophy,
+  Watch,
+  X,
+} from 'lucide-react';
+import {
+  COOLDOWN_MAP,
+  EQUIPMENT_MAP,
+  EXERCISE_MAP,
+  EXERCISES,
+  PROGRAMS,
+  SET_TYPE_META,
+  WARMUP_MAP,
+} from '@/data/catalog';
+import { findAlternatives, isExerciseAvailable } from '@/engines/equipment';
+import { calculatePlates, getOverloadSuggestion } from '@/engines/overload';
+import { buildAppleHealthShortcutPayload } from '@/engines/storage';
+import { calculatePersonalRecords, calculateSessionTonnage } from '@/engines/volume';
+import { ExerciseAnimationSVG } from '@/components/ExerciseAnimationSVG';
+import type {
+  AppState,
+  ExerciseLog,
+  ProgramDay,
+  SetType,
+  WorkoutSession,
+  WorkoutSetLog,
+} from '@/types/models';
+
+interface ActiveWorkoutViewProps {
+  state: AppState;
+  restRemaining: number;
+  restFinishedPulse: boolean;
+  onStartDay: (programId: string, day: ProgramDay) => void;
+  onStartEmpty: () => void;
+  onUpdateWorkout: (next: WorkoutSession) => void;
+  onFinishWorkout: (completed: WorkoutSession) => void;
+  onDiscardWorkout: () => void;
+  onStartRest: (seconds: number) => void;
+  onAdjustRest: (delta: number) => void;
+  onSkipRest: () => void;
+  onOpenWatch: () => void;
+  onSetProgram: (programId: string) => void;
+}
+
+const SET_TYPES: SetType[] = ['N', 'W', 'D', 'SS', 'F'];
+
+function fmtSec(sec: number): string {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
+  state,
+  restRemaining,
+  restFinishedPulse,
+  onStartDay,
+  onStartEmpty,
+  onUpdateWorkout,
+  onFinishWorkout,
+  onDiscardWorkout,
+  onStartRest,
+  onAdjustRest,
+  onSkipRest,
+  onOpenWatch,
+  onSetProgram,
+}) => {
+  const [warmupOpen, setWarmupOpen] = useState(false);
+  const [openSetupIds, setOpenSetupIds] = useState<Record<string, boolean>>({});
+  const [swapTargetLogId, setSwapTargetLogId] = useState<string | null>(null);
+  const [plateWeight, setPlateWeight] = useState<number | null>(null);
+  const [addExerciseOpen, setAddExerciseOpen] = useState(false);
+  const [finishedSummary, setFinishedSummary] = useState<{
+    session: WorkoutSession;
+    tonnage: number;
+    newPrNames: string[];
+  } | null>(null);
+  const [copiedShortcut, setCopiedShortcut] = useState(false);
+
+  const availableSet = useMemo(
+    () => new Set(state.gymProfile.availableEquipmentIds),
+    [state.gymProfile.availableEquipmentIds],
+  );
+
+  // If user just finished a workout, show summary + cooldown guide
+  if (finishedSummary) {
+    const cooldown = finishedSummary.session.cooldownId
+      ? COOLDOWN_MAP[finishedSummary.session.cooldownId]
+      : COOLDOWN_MAP.full_stretch;
+
+    const handleCopyHealthPayload = () => {
+      const payload = buildAppleHealthShortcutPayload(finishedSummary.session);
+      navigator.clipboard?.writeText(JSON.stringify(payload, null, 2)).catch(() => {});
+      setCopiedShortcut(true);
+      setTimeout(() => setCopiedShortcut(false), 2500);
+    };
+
+    return (
+      <div className="space-y-5">
+        <div className="rounded-3xl border border-emerald-500/40 bg-gradient-to-br from-emerald-500/15 via-[#12141c] to-[#12141c] p-6 text-center">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-400 text-[#090a0f]">
+            <Trophy className="h-7 w-7" />
+          </div>
+          <h1 className="mt-3 text-2xl font-bold text-white">Antrenman Tamamlandı!</h1>
+          <p className="mt-1 text-sm text-slate-300">{finishedSummary.session.name}</p>
+
+          <div className="mt-5 grid grid-cols-3 gap-3">
+            <div className="rounded-2xl border border-[#232736] bg-[#0e1017] p-3">
+              <div className="text-[11px] text-slate-400">Süre</div>
+              <div className="mt-1 font-mono text-lg font-bold text-white">
+                {Math.max(1, Math.round(finishedSummary.session.durationSeconds / 60))} dk
+              </div>
+            </div>
+            <div className="rounded-2xl border border-[#232736] bg-[#0e1017] p-3">
+              <div className="text-[11px] text-slate-400">Tonaj</div>
+              <div className="mt-1 font-mono text-lg font-bold text-emerald-400">
+                {finishedSummary.tonnage.toLocaleString('tr-TR')} kg
+              </div>
+            </div>
+            <div className="rounded-2xl border border-[#232736] bg-[#0e1017] p-3">
+              <div className="text-[11px] text-slate-400">Tahmini Kalori</div>
+              <div className="mt-1 font-mono text-lg font-bold text-orange-400">
+                {finishedSummary.session.estimatedCalories} kcal
+              </div>
+            </div>
+          </div>
+
+          {finishedSummary.newPrNames.length > 0 && (
+            <div className="mt-4 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">
+              <strong>Yeni Kişisel Rekor (PR)!</strong> {finishedSummary.newPrNames.join(', ')}
+            </div>
+          )}
+
+          <div className="mt-5 flex flex-wrap justify-center gap-2.5">
+            <button
+              type="button"
+              onClick={handleCopyHealthPayload}
+              className="flex items-center gap-1.5 rounded-xl border border-[#2a3042] bg-[#181b26] px-4 py-2.5 text-xs font-semibold text-slate-200 hover:border-emerald-400/60"
+            >
+              <Copy className="h-3.5 w-3.5 text-emerald-400" />
+              {copiedShortcut ? 'Kopyalandı!' : 'Apple Sağlık / Kestirmeler JSON Kopyala'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setFinishedSummary(null)}
+              className="rounded-xl bg-emerald-400 px-5 py-2.5 text-xs font-bold text-[#090a0f]"
+            >
+              Tamam
+            </button>
+          </div>
+        </div>
+
+        {/* Cooldown Stretch Routine */}
+        {cooldown && (
+          <div className="rounded-3xl border border-[#232736] bg-[#12141c] p-5">
+            <h2 className="text-base font-bold text-white">{cooldown.name} ({cooldown.durationMinutes} dk)</h2>
+            <p className="text-xs text-slate-400 mb-4">Toparlanmayı hızlandırmak için statik esnetmeleri uygula.</p>
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              {cooldown.stretches.map((st) => (
+                <div key={st.name} className="rounded-2xl border border-[#232736] bg-[#0e1017] p-3">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold text-white">{st.name}</span>
+                    <span className="font-mono text-emerald-400">{st.durationSeconds} sn</span>
+                  </div>
+                  <div className="mt-0.5 text-[10px] text-orange-300">{st.targetMuscle}</div>
+                  <p className="mt-1 text-[11px] text-slate-400">{st.cue}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // No active workout: program chooser
+  if (!state.activeWorkout) {
+    const allPrograms = [...state.customPrograms, ...PROGRAMS];
+    const activeProgram = allPrograms.find((p) => p.id === state.activeProgramId) ?? allPrograms[0];
+    return (
+      <div className="space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-bold text-white">Antrenman Başlat</h1>
+            <p className="text-xs text-slate-400">
+              Salona özel üretilen planlar ve hazır program günlerinden birini seç.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onStartEmpty}
+            className="flex items-center gap-1.5 rounded-xl border border-[#2a3042] bg-[#181b26] px-4 py-2.5 text-xs font-semibold text-slate-200 hover:border-emerald-400/60"
+          >
+            <Plus className="h-4 w-4 text-emerald-400" />
+            Boş Serbest Antrenman
+          </button>
+        </div>
+
+        {/* Program tabs */}
+        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+          {allPrograms.map((prog) => {
+            const selected = prog.id === activeProgram.id;
+            return (
+              <button
+                key={prog.id}
+                type="button"
+                onClick={() => onSetProgram(prog.id)}
+                className={`rounded-2xl border p-4 text-left transition ${
+                  selected
+                    ? 'border-emerald-400 bg-emerald-500/10'
+                    : 'border-[#232736] bg-[#12141c] hover:border-[#343b52]'
+                }`}
+              >
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-emerald-400">
+                  {prog.isCustom ? '★ Özel · ' : ''}{prog.daysPerWeek} Gün · {prog.level}
+                </div>
+                <div className="mt-1 text-sm font-bold text-white">{prog.name}</div>
+                <div className="mt-0.5 text-[11px] text-slate-400">{prog.equipmentHint}</div>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Days list */}
+        <div className="grid gap-3 md:grid-cols-2">
+          {activeProgram.days.map((day) => (
+            <div key={day.id} className="rounded-2xl border border-[#232736] bg-[#12141c] p-5 flex flex-col justify-between">
+              <div>
+                <div className="flex items-center justify-between text-xs text-slate-400">
+                  <span>{day.focus}</span>
+                  <span>~{day.estimatedMinutes} dk</span>
+                </div>
+                <h3 className="mt-1 text-lg font-bold text-white">{day.name}</h3>
+                <ul className="mt-3 space-y-1.5">
+                  {day.exercises.map((pe) => {
+                    const ex = EXERCISE_MAP[pe.exerciseId];
+                    if (!ex) return null;
+                    const avail = isExerciseAvailable(ex, availableSet);
+                    return (
+                      <li key={pe.exerciseId} className="flex items-center justify-between text-xs text-slate-300">
+                        <span className="flex items-center gap-2">
+                          <span className={`h-1.5 w-1.5 rounded-full ${avail ? 'bg-emerald-400' : 'bg-amber-400'}`} />
+                          {ex.name.split('(')[0].trim()}
+                          {pe.supersetGroup && (
+                            <span className="rounded bg-violet-500/20 px-1 py-0.2 text-[9px] text-violet-300">
+                              SS-{pe.supersetGroup}
+                            </span>
+                          )}
+                        </span>
+                        <span className="font-mono text-[11px] text-slate-500">
+                          {pe.targetSets}×{pe.targetReps}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+              <button
+                type="button"
+                onClick={() => onStartDay(activeProgram.id, day)}
+                className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-400 py-2.5 text-sm font-bold text-[#090a0f] hover:bg-emerald-300 transition"
+              >
+                <Play className="h-4 w-4 fill-current" />
+                Başlat
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  // Active workout UI
+  const workout = state.activeWorkout;
+  const warmup = workout.warmupId ? WARMUP_MAP[workout.warmupId] : WARMUP_MAP.full_body;
+
+  const updateSet = (logId: string, setId: string, patch: Partial<WorkoutSetLog>) => {
+    const nextExercises = workout.exercises.map((exLog) => {
+      if (exLog.id !== logId) return exLog;
+      return {
+        ...exLog,
+        sets: exLog.sets.map((s) => (s.id === setId ? { ...s, ...patch } : s)),
+      };
+    });
+    onUpdateWorkout({ ...workout, exercises: nextExercises });
+  };
+
+  const toggleSetCompleted = (exLog: ExerciseLog, setObj: WorkoutSetLog) => {
+    const becomingComplete = !setObj.completed;
+    updateSet(exLog.id, setObj.id, { completed: becomingComplete });
+    if (becomingComplete) {
+      onStartRest(exLog.restSeconds);
+    }
+  };
+
+  const cycleSetType = (exLog: ExerciseLog, setObj: WorkoutSetLog) => {
+    const idx = SET_TYPES.indexOf(setObj.type);
+    const nextType = SET_TYPES[(idx + 1) % SET_TYPES.length];
+    updateSet(exLog.id, setObj.id, { type: nextType });
+  };
+
+  const addSet = (logId: string) => {
+    const nextExercises = workout.exercises.map((exLog) => {
+      if (exLog.id !== logId) return exLog;
+      const last = exLog.sets[exLog.sets.length - 1];
+      const newSet: WorkoutSetLog = {
+        id: `${logId}-${Date.now()}`,
+        type: 'N',
+        weight: last?.weight ?? 20,
+        reps: last?.reps ?? 10,
+        completed: false,
+      };
+      return { ...exLog, sets: [...exLog.sets, newSet] };
+    });
+    onUpdateWorkout({ ...workout, exercises: nextExercises });
+  };
+
+  const removeSet = (logId: string, setId: string) => {
+    const nextExercises = workout.exercises.map((exLog) => {
+      if (exLog.id !== logId) return exLog;
+      return { ...exLog, sets: exLog.sets.filter((s) => s.id !== setId) };
+    });
+    onUpdateWorkout({ ...workout, exercises: nextExercises });
+  };
+
+  const swapExercise = (logId: string, newExerciseId: string) => {
+    const newEx = EXERCISE_MAP[newExerciseId];
+    if (!newEx) return;
+    const suggestion = getOverloadSuggestion(newEx, state.sessions);
+    const nextExercises = workout.exercises.map((exLog) => {
+      if (exLog.id !== logId) return exLog;
+      return {
+        ...exLog,
+        exerciseId: newExerciseId,
+        restSeconds: newEx.defaultRestSeconds,
+        sets: exLog.sets.map((s) =>
+          s.completed
+            ? s
+            : {
+                ...s,
+                weight: suggestion?.suggestedWeight ?? s.weight,
+                reps: suggestion?.suggestedReps ?? s.reps,
+              },
+        ),
+      };
+    });
+    onUpdateWorkout({ ...workout, exercises: nextExercises });
+    setSwapTargetLogId(null);
+  };
+
+  const addExerciseToWorkout = (exerciseId: string) => {
+    const ex = EXERCISE_MAP[exerciseId];
+    if (!ex) return;
+    const suggestion = getOverloadSuggestion(ex, state.sessions);
+    const logId = `ex-${Date.now()}`;
+    const newLog: ExerciseLog = {
+      id: logId,
+      exerciseId: ex.id,
+      targetReps: ex.defaultRepRange,
+      restSeconds: ex.defaultRestSeconds,
+      sets: Array.from({ length: ex.defaultSets }, (_, i) => ({
+        id: `${logId}-s${i}`,
+        type: 'N',
+        weight: suggestion?.suggestedWeight ?? 20,
+        reps: suggestion?.suggestedReps ?? 10,
+        completed: false,
+      })),
+    };
+    onUpdateWorkout({ ...workout, exercises: [...workout.exercises, newLog] });
+    setAddExerciseOpen(false);
+  };
+
+  const handleFinish = () => {
+    const prevPrs = calculatePersonalRecords(state.sessions);
+    const totalWorking = workout.exercises.reduce(
+      (sum, ex) => sum + ex.sets.filter((s) => s.completed && s.type !== 'W').length,
+      0,
+    );
+    const completed: WorkoutSession = {
+      ...workout,
+      endedAt: new Date().toISOString(),
+      estimatedCalories: Math.max(45, Math.round(workout.durationSeconds * 0.11 + totalWorking * 9)),
+      avgHeartRate: 134,
+    };
+    const nextPrs = calculatePersonalRecords([...state.sessions, completed]);
+    const newPrNames = Object.keys(nextPrs)
+      .filter((eid) => {
+        const before = prevPrs[eid]?.max1RM ?? 0;
+        return nextPrs[eid].max1RM > before && before > 0;
+      })
+      .map((eid) => EXERCISE_MAP[eid]?.name.split('(')[0].trim() ?? eid);
+
+    onFinishWorkout(completed);
+    setFinishedSummary({
+      session: completed,
+      tonnage: calculateSessionTonnage(completed),
+      newPrNames,
+    });
+  };
+
+  const liveTonnage = calculateSessionTonnage(workout);
+  const completedSetCount = workout.exercises.reduce(
+    (s, ex) => s + ex.sets.filter((x) => x.completed && x.type !== 'W').length,
+    0,
+  );
+
+  return (
+    <div className="space-y-4 pb-8">
+      {/* Sticky Top Control Bar */}
+      <div className="sticky top-0 z-20 -mx-1 rounded-2xl border border-[#232736] bg-[#0e1017]/95 p-3 backdrop-blur shadow-xl">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span className="font-mono text-sm font-bold text-white">{fmtSec(workout.durationSeconds)}</span>
+              <span className="text-xs text-slate-400 truncate max-w-[160px] sm:max-w-none">{workout.name}</span>
+            </div>
+            <div className="mt-0.5 text-[11px] text-slate-500">
+              {completedSetCount} çalışma seti · {liveTonnage.toLocaleString('tr-TR')} kg tonaj
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={onOpenWatch}
+              className="flex items-center gap-1 rounded-xl border border-[#2b3145] bg-[#181b26] px-2.5 py-2 text-xs font-semibold text-emerald-300 hover:border-emerald-400/50"
+            >
+              <Watch className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Watch</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleFinish}
+              className="rounded-xl bg-emerald-400 px-3.5 py-2 text-xs font-bold text-[#090a0f] hover:bg-emerald-300"
+            >
+              Bitir ✓
+            </button>
+          </div>
+        </div>
+
+        {/* Rest Timer Strip */}
+        {(restRemaining > 0 || restFinishedPulse) && (
+          <div className={`mt-2.5 flex items-center justify-between rounded-xl px-3 py-2 text-xs ${
+            restFinishedPulse
+              ? 'border border-orange-400 bg-orange-500/20 text-orange-200 animate-pulse'
+              : 'border border-orange-500/30 bg-orange-500/10 text-orange-200'
+          }`}>
+            <div className="flex items-center gap-2 font-semibold">
+              <Timer className="h-4 w-4 text-orange-400" />
+              <span>{restFinishedPulse ? 'Dinlenme Bitti — Yeni Sete Geç!' : 'Dinlenme Sayacı'}</span>
+              {!restFinishedPulse && <span className="font-mono text-base font-bold text-white">{fmtSec(restRemaining)}</span>}
+            </div>
+            <div className="flex items-center gap-1">
+              <button type="button" onClick={() => onAdjustRest(-15)} className="rounded-lg bg-black/30 px-2 py-1 text-[11px] font-semibold hover:bg-black/50">-15s</button>
+              <button type="button" onClick={() => onAdjustRest(15)} className="rounded-lg bg-black/30 px-2 py-1 text-[11px] font-semibold hover:bg-black/50">+15s</button>
+              <button type="button" onClick={onSkipRest} className="flex items-center gap-0.5 rounded-lg bg-orange-500/30 px-2 py-1 text-[11px] font-semibold hover:bg-orange-500/40">
+                <SkipForward className="h-3 w-3" /> Atla
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Collapsible Warmup & Ramp Guide */}
+      {warmup && (
+        <div className="rounded-2xl border border-[#232736] bg-[#12141c] overflow-hidden">
+          <button
+            type="button"
+            onClick={() => setWarmupOpen((v) => !v)}
+            className="flex w-full items-center justify-between px-4 py-3 text-left"
+          >
+            <div className="flex items-center gap-2">
+              <Flame className="h-4 w-4 text-orange-400" />
+              <span className="text-xs font-bold text-white">Isınma & Rampa Set Rehberi — {warmup.name}</span>
+              <span className="text-[11px] text-slate-500">({warmup.durationMinutes} dk)</span>
+            </div>
+            {warmupOpen ? <ChevronUp className="h-4 w-4 text-slate-400" /> : <ChevronDown className="h-4 w-4 text-slate-400" />}
+          </button>
+          {warmupOpen && (
+            <div className="border-t border-[#232736] p-4 space-y-3">
+              <div className="grid gap-2 sm:grid-cols-2">
+                {warmup.drills.map((d) => (
+                  <div key={d.name} className="rounded-xl border border-[#232736] bg-[#0e1017] p-2.5 text-xs">
+                    <div className="flex items-center justify-between font-semibold text-white">
+                      <span>{d.name}</span>
+                      <span className="text-orange-300 text-[10px]">{d.durationOrReps}</span>
+                    </div>
+                    <p className="mt-1 text-[11px] text-slate-400">{d.cue}</p>
+                  </div>
+                ))}
+              </div>
+              <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-3">
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-emerald-400 mb-1.5">
+                  Ağırlık Rampa Protokolü (İlk bileşik hareket öncesi)
+                </div>
+                <div className="grid gap-2 sm:grid-cols-3">
+                  {warmup.rampProtocol.map((r) => (
+                    <div key={r.percent} className="text-[11px]">
+                      <span className="font-mono font-bold text-white">%{r.percent} × {r.reps}</span>
+                      <p className="text-slate-400">{r.note}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Exercise Cards */}
+      <div className="space-y-4">
+        {workout.exercises.map((exLog) => {
+          const ex = EXERCISE_MAP[exLog.exerciseId];
+          if (!ex) return null;
+          const eq = EQUIPMENT_MAP[ex.equipmentId];
+          const avail = isExerciseAvailable(ex, availableSet);
+          const suggestion = getOverloadSuggestion(ex, state.sessions);
+          const setupOpen = !!openSetupIds[exLog.id];
+          const usesBarbell = ex.equipmentId === 'barbell';
+
+          return (
+            <div key={exLog.id} className="rounded-3xl border border-[#232736] bg-[#12141c] p-4 space-y-3">
+              {/* Header */}
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="rounded-md bg-[#1a1f2e] px-2 py-0.5 text-[10px] text-slate-300">
+                      {eq?.name.split('(')[0].trim()}
+                    </span>
+                    {!avail && (
+                      <span className="rounded-md bg-amber-500/20 px-2 py-0.5 text-[10px] font-semibold text-amber-300">
+                        Profilde Eksik
+                      </span>
+                    )}
+                    {exLog.supersetGroup && (
+                      <span className="flex items-center gap-0.5 rounded-md bg-violet-500/20 px-2 py-0.5 text-[10px] font-semibold text-violet-300">
+                        <Link2 className="h-2.5 w-2.5" /> Süperset {exLog.supersetGroup}
+                      </span>
+                    )}
+                  </div>
+                  <h3 className="mt-1 text-base font-bold text-white">{ex.name}</h3>
+                  <p className="text-[11px] text-slate-400">
+                    Hedef: {exLog.targetReps} tekrar · Dinlenme {exLog.restSeconds} sn
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setOpenSetupIds((p) => ({ ...p, [exLog.id]: !p[exLog.id] }))}
+                    className={`flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-[11px] font-semibold transition ${
+                      setupOpen
+                        ? 'border-emerald-400 bg-emerald-500/15 text-emerald-300'
+                        : 'border-[#2a3042] bg-[#181b26] text-slate-200 hover:border-emerald-400/50'
+                    }`}
+                  >
+                    <Settings2 className="h-3.5 w-3.5" />
+                    Alet Kurulum & Animasyon
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSwapTargetLogId(exLog.id)}
+                    className="flex items-center gap-1 rounded-xl border border-orange-500/30 bg-orange-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-orange-300 hover:bg-orange-500/20"
+                  >
+                    <ArrowLeftRight className="h-3.5 w-3.5" />
+                    Alet Dolu?
+                  </button>
+                </div>
+              </div>
+
+              {/* Progressive Overload Banner */}
+              {suggestion && (
+                <div className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2 text-[11px] ${
+                  suggestion.type === 'weight_up'
+                    ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200'
+                    : suggestion.type === 'deload'
+                    ? 'border-rose-500/30 bg-rose-500/10 text-rose-200'
+                    : 'border-sky-500/30 bg-sky-500/10 text-sky-200'
+                }`}>
+                  <span>
+                    <strong>Öneri:</strong> {suggestion.suggestedWeight} kg × {suggestion.suggestedReps} tekrar — {suggestion.reason}
+                  </span>
+                  <span className="font-mono text-[10px] opacity-80">
+                    Son: {suggestion.previousWeight}×{suggestion.previousReps} (1RM {suggestion.previous1RM})
+                  </span>
+                </div>
+              )}
+
+              {/* Inline Machine Setup + Animation Drawer */}
+              {setupOpen && (
+                <div className="grid gap-3 rounded-2xl border border-emerald-500/25 bg-[#0c0e15] p-3 md:grid-cols-2">
+                  <ExerciseAnimationSVG animationType={ex.animationType} compact />
+                  <div className="space-y-2 text-[11px]">
+                    <div className="rounded-lg bg-[#12141c] p-2">
+                      <span className="font-semibold text-emerald-400">Koltuk/Yükseklik: </span>
+                      <span className="text-slate-200">{ex.machineSetup.seatHeight}</span>
+                    </div>
+                    <div className="rounded-lg bg-[#12141c] p-2">
+                      <span className="font-semibold text-emerald-400">Pim/Ağırlık: </span>
+                      <span className="text-slate-200">{ex.machineSetup.pinAndWeight}</span>
+                    </div>
+                    <div className="rounded-lg bg-[#12141c] p-2">
+                      <span className="font-semibold text-emerald-400">Tutuş & Duruş: </span>
+                      <span className="text-slate-200">{ex.machineSetup.gripAndStance}</span>
+                    </div>
+                    <div className="rounded-lg bg-orange-500/10 p-2 text-orange-200">
+                      <span className="font-semibold">Nefes ({ex.tempo}): </span>
+                      {ex.breathing}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Sets Table */}
+              <div className="space-y-1.5">
+                <div className="grid grid-cols-[44px_1fr_1fr_62px_40px_28px] gap-1.5 px-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                  <span>Tip</span>
+                  <span className="text-center">Ağırlık (kg)</span>
+                  <span className="text-center">Tekrar</span>
+                  <span className="text-center">RPE</span>
+                  <span className="text-center">Onay</span>
+                  <span />
+                </div>
+
+                {exLog.sets.map((st, idx) => (
+                  <div
+                    key={st.id}
+                    className={`grid grid-cols-[44px_1fr_1fr_62px_40px_28px] items-center gap-1.5 rounded-xl border p-1.5 transition ${
+                      st.completed
+                        ? 'border-emerald-500/30 bg-emerald-500/10'
+                        : 'border-[#232736] bg-[#0e1017]'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => cycleSetType(exLog, st)}
+                      title={`Set tipi: ${SET_TYPE_META[st.type].label} (değiştirmek için tıkla)`}
+                      className={`h-8 rounded-lg border text-[10px] font-bold ${SET_TYPE_META[st.type].color}`}
+                    >
+                      {st.type === 'N' ? idx + 1 : st.type}
+                    </button>
+
+                    <div className="flex items-center gap-1">
+                      <input
+                        type="number"
+                        step="0.5"
+                        min="0"
+                        value={st.weight}
+                        onChange={(e) => updateSet(exLog.id, st.id, { weight: Number(e.target.value) })}
+                        className="h-8 w-full rounded-lg border border-[#252a3b] bg-[#151822] text-center font-mono text-xs font-semibold text-white focus:border-emerald-400 focus:outline-none"
+                      />
+                      {usesBarbell && (
+                        <button
+                          type="button"
+                          onClick={() => setPlateWeight(st.weight)}
+                          title="Plaka Hesaplayıcı"
+                          className="flex h-8 w-7 shrink-0 items-center justify-center rounded-lg border border-[#252a3b] bg-[#181b26] text-slate-400 hover:text-emerald-400"
+                        >
+                          <Calculator className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
+
+                    <input
+                      type="number"
+                      min="0"
+                      value={st.reps}
+                      onChange={(e) => updateSet(exLog.id, st.id, { reps: Number(e.target.value) })}
+                      className="h-8 w-full rounded-lg border border-[#252a3b] bg-[#151822] text-center font-mono text-xs font-semibold text-white focus:border-emerald-400 focus:outline-none"
+                    />
+
+                    <select
+                      value={st.rpe ?? ''}
+                      onChange={(e) =>
+                        updateSet(exLog.id, st.id, {
+                          rpe: e.target.value ? Number(e.target.value) : undefined,
+                        })
+                      }
+                      className="h-8 rounded-lg border border-[#252a3b] bg-[#151822] text-center font-mono text-xs text-slate-200 focus:border-emerald-400 focus:outline-none"
+                    >
+                      <option value="">—</option>
+                      {[6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10].map((v) => (
+                        <option key={v} value={v}>{v}</option>
+                      ))}
+                    </select>
+
+                    <button
+                      type="button"
+                      onClick={() => toggleSetCompleted(exLog, st)}
+                      className={`flex h-8 w-10 items-center justify-center rounded-lg transition active:scale-90 ${
+                        st.completed
+                          ? 'bg-emerald-400 text-[#090a0f]'
+                          : 'bg-[#1c2030] text-slate-400 hover:bg-[#272c40] hover:text-white'
+                      }`}
+                    >
+                      <Check className="h-4 w-4 stroke-[3]" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => removeSet(exLog.id, st.id)}
+                      className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-600 hover:text-rose-400"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => addSet(exLog.id)}
+                className="flex w-full items-center justify-center gap-1 rounded-xl border border-dashed border-[#2b3145] py-2 text-xs font-semibold text-slate-400 hover:border-emerald-400/50 hover:text-emerald-300 transition"
+              >
+                <Plus className="h-3.5 w-3.5" /> Set Ekle
+              </button>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Add Exercise & Discard */}
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+        <button
+          type="button"
+          onClick={() => setAddExerciseOpen(true)}
+          className="flex items-center gap-1.5 rounded-xl border border-[#2a3042] bg-[#181b26] px-4 py-2.5 text-xs font-semibold text-emerald-300 hover:border-emerald-400/60"
+        >
+          <Plus className="h-4 w-4" /> Hareket Ekle
+        </button>
+        <button
+          type="button"
+          onClick={onDiscardWorkout}
+          className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-xs font-semibold text-rose-300 hover:bg-rose-500/20"
+        >
+          Antrenmanı İptal Et
+        </button>
+      </div>
+
+      {/* Swap Alternative Modal */}
+      {swapTargetLogId && (() => {
+        const log = workout.exercises.find((e) => e.id === swapTargetLogId);
+        const curEx = log ? EXERCISE_MAP[log.exerciseId] : null;
+        if (!curEx) return null;
+        const alts = findAlternatives(
+          curEx,
+          state.gymProfile.availableEquipmentIds,
+          workout.exercises.map((e) => e.exerciseId),
+          6,
+        );
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+            <div className="w-full max-w-md rounded-3xl border border-[#232736] bg-[#12141c] p-5 space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold text-white">Alet Dolu — Alternatif Seç</h3>
+                <button type="button" onClick={() => setSwapTargetLogId(null)} className="text-slate-400 hover:text-white">
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <p className="text-xs text-slate-400">
+                <strong className="text-slate-200">{curEx.name.split('(')[0]}</strong> yerine profiline uygun hareket seç:
+              </p>
+              <div className="max-h-[55vh] space-y-2 overflow-y-auto">
+                {alts.map((a) => (
+                  <button
+                    key={a.exercise.id}
+                    type="button"
+                    onClick={() => swapExercise(swapTargetLogId, a.exercise.id)}
+                    className="flex w-full flex-col items-start rounded-xl border border-[#232736] bg-[#0e1017] p-3 text-left hover:border-emerald-400/60 transition"
+                  >
+                    <div className="flex w-full items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-white">{a.exercise.name.split('(')[0].trim()}</span>
+                      <span className={`rounded px-1.5 py-0.5 text-[9px] font-semibold ${
+                        a.available ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'
+                      }`}>
+                        {a.available ? 'Mevcut' : 'Eksik'}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 text-[11px] text-slate-400">{a.reason}</p>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* Plate Calculator Modal */}
+      {plateWeight !== null && (() => {
+        const res = calculatePlates(plateWeight, 20);
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+            <div className="w-full max-w-sm rounded-3xl border border-[#232736] bg-[#12141c] p-5 space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold text-white">Plaka Hesaplayıcı (20 kg Bar)</h3>
+                <button type="button" onClick={() => setPlateWeight(null)} className="text-slate-400 hover:text-white">
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <div className="rounded-xl border border-[#232736] bg-[#0e1017] p-3 text-center">
+                <div className="text-xs text-slate-400">Hedef Toplam</div>
+                <div className="font-mono text-2xl font-bold text-emerald-400">{res.targetKg} kg</div>
+                <div className="mt-1 text-[11px] text-slate-400">Bar: {res.barKg} kg · Her tarafa: <strong className="text-white">{res.perSideKg} kg</strong></div>
+              </div>
+              {res.plates.length === 0 ? (
+                <p className="text-center text-xs text-slate-400">Sadece boş 20 kg bar yeterli.</p>
+              ) : (
+                <div className="flex flex-wrap justify-center gap-2">
+                  {res.plates.map((pl) => (
+                    <div key={pl.weight} className="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 text-center">
+                      <div className="font-mono text-sm font-bold text-white">{pl.weight} kg</div>
+                      <div className="text-[10px] text-emerald-300">× {pl.count} (her taraf)</div>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {res.remainderKg > 0 && (
+                <p className="text-center text-[11px] text-amber-300">
+                  Kalan fark: {res.remainderKg} kg (mikro plaka gerekli olabilir).
+                </p>
+              )}
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* Add Exercise Modal */}
+      {addExerciseOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-3xl border border-[#232736] bg-[#12141c] p-5 space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-white">Antrenmana Hareket Ekle</h3>
+              <button type="button" onClick={() => setAddExerciseOpen(false)} className="text-slate-400 hover:text-white">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="max-h-[60vh] space-y-1.5 overflow-y-auto">
+              {EXERCISES.map((ex) => {
+                const avail = isExerciseAvailable(ex, availableSet);
+                return (
+                  <button
+                    key={ex.id}
+                    type="button"
+                    onClick={() => addExerciseToWorkout(ex.id)}
+                    className="flex w-full items-center justify-between rounded-xl border border-[#232736] bg-[#0e1017] px-3 py-2.5 text-left text-xs hover:border-emerald-400/60"
+                  >
+                    <span className="font-semibold text-white">{ex.name}</span>
+                    <span className={`h-2 w-2 rounded-full ${avail ? 'bg-emerald-400' : 'bg-amber-400'}`} />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

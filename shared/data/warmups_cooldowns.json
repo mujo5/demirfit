@@ -1,0 +1,108 @@
+{
+  "warmups": [
+    {
+      "id": "upper_push",
+      "name": "Üst Vücut İtiş Isınması",
+      "durationMinutes": 7,
+      "description": "Omuz manşetini, göğüs kafesini ve dirsek eklemlerini ağır itiş yüküne hazırlar.",
+      "drills": [
+        { "name": "Bantla Omuz Açma (Band Pull-Apart)", "durationOrReps": "2 × 15 tekrar", "cue": "Kürek kemiklerini geride birleştir, omuzları yukarı kaldırma." },
+        { "name": "Kol Daireleri (Küçükten Büyüğe)", "durationOrReps": "Her yöne 30 sn", "cue": "Yavaş ve kontrollü daireler çizerek omuz kapsülünü ısıt." },
+        { "name": "Kürek Kemiği Şınavı (Scapular Push-Up)", "durationOrReps": "2 × 12 tekrar", "cue": "Dirsekleri bükmeden sadece kürek kemiklerini birbirine yaklaştırıp uzaklaştır." },
+        { "name": "Dış Rotasyon (Kablo veya Bant)", "durationOrReps": "Her kol 12 tekrar", "cue": "Dirseği gövdeye yapışık tut, ön kolu yavaşça dışa aç." }
+      ],
+      "rampProtocol": [
+        { "percent": 50, "reps": "8 tekrar", "note": "Hızlı değil kontrollü tempo, kurulumu ve tutuşu kontrol et." },
+        { "percent": 70, "reps": "4 tekrar", "note": "Hareket yörüngesini kilitli tut, 60 sn dinlen." },
+        { "percent": 85, "reps": "1–2 tekrar", "note": "Sinir sistemini uyandır, yorulmadan bırak ve 2 dk dinlen." }
+      ]
+    },
+    {
+      "id": "upper_pull",
+      "name": "Üst Vücut Çekiş Isınması",
+      "durationMinutes": 6,
+      "description": "Lat aktivasyonunu, torakal omurga esnekliğini ve dirsek tendonlarını çekişlere hazırlar.",
+      "drills": [
+        { "name": "Pasif & Aktif Asılma (Dead Hang → Scapular Pull)", "durationOrReps": "2 × 8 tekrar + 15 sn asılma", "cue": "Omuzları kulaklardan uzaklaştırıp kürek kemiklerini aşağı çek." },
+        { "name": "Torakal Omurga Dönüşü (Open Book)", "durationOrReps": "Her taraf 8 tekrar", "cue": "Kalçayı sabit tut, üst sırtını yavaşça tavana doğru döndür." },
+        { "name": "Kedi-İnek (Cat-Cow)", "durationOrReps": "10 yavaş döngü", "cue": "Omurgayı tek tek hissederek yuvarla ve çukurlaştır." },
+        { "name": "Hafif Bant Face Pull", "durationOrReps": "2 × 15 tekrar", "cue": "Başparmakları geriye göster, arka omuzu hisset." }
+      ],
+      "rampProtocol": [
+        { "percent": 50, "reps": "8 tekrar", "note": "Kürek kemiği çekişini (retraction) netleştir." },
+        { "percent": 70, "reps": "4 tekrar", "note": "Çekişte beli sallamadan karın sıkılığını test et." },
+        { "percent": 85, "reps": "1–2 tekrar", "note": "Kavrama gücünü ve sırt gerginliğini aktive et." }
+      ]
+    },
+    {
+      "id": "lower_body",
+      "name": "Alt Vücut & Kalça Isınması",
+      "durationMinutes": 8,
+      "description": "Ayak bileği, diz ve kalça eklemlerini açarak ağır squat/press/RDLs öncesi sakatlık riskini azaltır.",
+      "drills": [
+        { "name": "90/90 Kalça Geçişi", "durationOrReps": "Her taraf 8 tekrar", "cue": "Gövdeyi dik tutmaya çalışarak dizleri kontrollü yana yatır." },
+        { "name": "Duvar Destekli Bacak Sallama", "durationOrReps": "Ön-arka & yan 12 tekrar", "cue": "Beli bükmeden sadece kalça ekleminden salınım yap." },
+        { "name": "Ayak Bileği Mobilizasyonu (Knee-to-Wall)", "durationOrReps": "Her ayak 10 tekrar", "cue": "Topuğu yerden kaldırmadan dizi ayak parmak ucunu geçmeye zorla." },
+        { "name": "Vücut Ağırlığı Squat + Dipte 2 sn Bekleme", "durationOrReps": "2 × 10 tekrar", "cue": "Göğsü açık tut, dizleri ayak ucu hizasında dışa it." },
+        { "name": "Glute Bridge (Kalça Köprüsü)", "durationOrReps": "2 × 12 tekrar", "cue": "Tepede kalçayı 2 saniye sık, belden aşırı çukurlaşma." }
+      ],
+      "rampProtocol": [
+        { "percent": 50, "reps": "8 tekrar", "note": "Tam derinlikte duruş ve denge kontrolü." },
+        { "percent": 70, "reps": "4 tekrar", "note": "Karın içi basıncı (bracing) ve nefes zamanlamasını prova et." },
+        { "percent": 85, "reps": "1–2 tekrar", "note": "Süratli ve temiz itişle çalışma setine hazır ol." }
+      ]
+    },
+    {
+      "id": "full_body",
+      "name": "Tüm Vücut Dinamik Isınma",
+      "durationMinutes": 7,
+      "description": "Vücut ısısını yükseltir ve hem üst hem alt vücut eklemlerini çok yönlü açar.",
+      "drills": [
+        { "name": "World's Greatest Stretch", "durationOrReps": "Her taraf 5 tekrar", "cue": "Hamle pozisyonunda dirseği ayak içine indir, sonra göğsü tavana aç." },
+        { "name": "Inchworm (Tırtıl Yürüyüşü)", "durationOrReps": "6 tekrar", "cue": "Dizleri olabildiğince düz tutarak ellerle plank pozisyonuna yürü." },
+        { "name": "Jumping Jack veya Hafif Tempo Bisiklet", "durationOrReps": "90 saniye", "cue": "Nabzı 110–125 BPM bandına çıkar." },
+        { "name": "Bantla Omuz Açma + Squat", "durationOrReps": "2 × 10 tekrar", "cue": "İnişte bandı gerdirerek üst sırtı ve kalçayı birlikte aktive et." }
+      ],
+      "rampProtocol": [
+        { "percent": 50, "reps": "8 tekrar", "note": "İlk bileşik hareketin tekniğini oturt." },
+        { "percent": 70, "reps": "4 tekrar", "note": "Orta yükte simetriyi kontrol et." },
+        { "percent": 85, "reps": "1–2 tekrar", "note": "Çalışma ağırlığına yumuşak geçiş." }
+      ]
+    }
+  ],
+  "cooldowns": [
+    {
+      "id": "upper_stretch",
+      "name": "Üst Vücut Soğuma & Esnetme",
+      "durationMinutes": 5,
+      "stretches": [
+        { "name": "Kapı Eşiği / Rack Göğüs Esnetme", "durationSeconds": 40, "targetMuscle": "Göğüs & Ön Omuz", "cue": "Kol 90° açıda direğe dayan, göğsü yavaşça öne it. Derin nefes al." },
+        { "name": "Çocuk Pozisyonu Yan Uzama (Lat Stretch)", "durationSeconds": 40, "targetMuscle": "Kanat (Lat)", "cue": "Ellerini öne ve hafif yana uzatıp koltuk altını yere doğru indir." },
+        { "name": "Çapraz Kol Omuz Esnetme", "durationSeconds": 30, "targetMuscle": "Arka & Yan Omuz", "cue": "Kolu göğse çekerken omuz başını kulaktan uzak tut." },
+        { "name": "Baş Üstü Triceps Esnetme", "durationSeconds": 30, "targetMuscle": "Triceps", "cue": "Dirseği nazikçe geriye bastır, boynu öne düşürme." }
+      ]
+    },
+    {
+      "id": "lower_stretch",
+      "name": "Alt Vücut Soğuma & Esnetme",
+      "durationMinutes": 6,
+      "stretches": [
+        { "name": "Diz Çökerek Kalça Fleksörü Esnetme", "durationSeconds": 45, "targetMuscle": "Kalça Fleksörü & Quadriceps", "cue": "Kuyruk sokumunu hafifçe içe al, belini çukurlaştırmadan kalçayı öne ver." },
+        { "name": "Güvercin Pozisyonu (Pigeon Stretch)", "durationSeconds": 45, "targetMuscle": "Kalça (Glutes)", "cue": "Gövdeyi uzun tut, rahat nefes vererek kalça gerginliğini bırak." },
+        { "name": "Oturarak Tek Bacak Hamstring Esnetme", "durationSeconds": 40, "targetMuscle": "Arka Bacak (Hamstrings)", "cue": "Belini yuvarlamak yerine göğsünü ayak ucuna yaklaştır." },
+        { "name": "Duvar Destekli Baldır Esnetme", "durationSeconds": 35, "targetMuscle": "Baldır (Calves)", "cue": "Arka topuğu yerde tut; hem düz hem hafif bükülü dizle dene." }
+      ]
+    },
+    {
+      "id": "full_stretch",
+      "name": "Tüm Vücut Soğuma & Toparlanma",
+      "durationMinutes": 5,
+      "stretches": [
+        { "name": "Kobra / Göğüs Açıcı", "durationSeconds": 35, "targetMuscle": "Karın & Göğüs", "cue": "Omuzları geride ve aşağıda tut, nefesle karnını rahatlat." },
+        { "name": "Çocuk Pozisyonu", "durationSeconds": 45, "targetMuscle": "Sırt & Lat", "cue": "Kalçayı topuklara yasla, yavaş burun nefesiyle nabzı düşür." },
+        { "name": "Ayakta Quadriceps Esnetme", "durationSeconds": 35, "targetMuscle": "Ön Bacak", "cue": "Dizleri yan yana tut, topuğu kalçaya çek." },
+        { "name": "Yatarak Spinal Twist", "durationSeconds": 40, "targetMuscle": "Alt Sırt & Oblikler", "cue": "Her iki omzu yerde tutarak dizleri yana bırak." }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg-base: #090a0f;
+  --color-bg-card: #12141c;
+  --color-bg-elevated: #181b26;
+  --color-border-subtle: #232736;
+  --color-accent: #34d399;
+  --color-energy: #fb923c;
+  --color-pulse: #f43f5e;
+}
+
+:root {
+  color-scheme: dark;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+}
+
+html,
+body {
+  background-color: #090a0f;
+  color: #f1f5f9;
+  overflow-x: hidden;
+}
+
+/* Custom sleek scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #272c3d;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #3a4158;
+}
+
+/* Watch haptic pulse animation */
+@keyframes haptic-ring {
+  0% {
+    transform: scale(0.96);
+    box-shadow: 0 0 0 0 rgba(251, 146, 60, 0.75);
+  }
+  50% {
+    transform: scale(1.015);
+    box-shadow: 0 0 0 18px rgba(251, 146, 60, 0);
+  }
+  100% {
+    transform: scale(0.96);
+    box-shadow: 0 0 0 0 rgba(251, 146, 60, 0);
+  }
+}
+
+.animate-haptic {
+  animation: haptic-ring 0.9s ease-in-out infinite;
+}
+
+/* Safe-area padding helpers for iPhone PWA */
+.pb-safe {
+  padding-bottom: max(env(safe-area-inset-bottom), 0.75rem);
+}
+.pt-safe {
+  padding-top: max(env(safe-area-inset-top), 0.5rem);
+}

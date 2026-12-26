@@ -1,0 +1,1766 @@
+[
+  {
+    "id": "barbell-bench-press",
+    "name": "Halterle Göğüs Pres (Barbell Bench Press)",
+    "englishName": "Barbell Bench Press",
+    "equipmentId": "barbell",
+    "secondaryEquipmentIds": ["flat_bench", "squat_rack"],
+    "category": "compound",
+    "difficulty": "Orta",
+    "primaryMuscles": ["chest"],
+    "secondaryMuscles": ["front_delts", "triceps"],
+    "machineSetup": {
+      "seatHeight": "Düz sehpayı (0°) barın tam altına ortala; gözlerin barın hemen altında hizalanmalı.",
+      "pinAndWeight": "J-kancaları kolların neredeyse düzken barı rahatça alabileceğin yükseklikte kilitle. Plakaları eşit tak ve yaylı kelepçeleri mutlaka kapat.",
+      "gripAndStance": "Omuz genişliğinin yaklaşık 1,5 katı genişlikte, başparmak barı saracak (kapalı tutuş) şekilde kavra. Ayaklarını yere tam bas ve dizlerini 90° civarında sabit tut.",
+      "bodyPosition": "Kürek kemiklerini geriye ve aşağı doğru sıkıştır (retraction & depression), göğsünü yukarı kaldır. Belde doğal hafif bir kemer olsun; kalça sehpadan kesinlikle kalkmasın.",
+      "safetyCheck": "Tek başına ağır çalışırken güvenlik barlarını göğüs kafesinin 1–2 cm altında ayarla veya gözcü (spotter) iste."
+    },
+    "executionSteps": [
+      "Derin bir nefes alıp karnını sık, barı raftan çıkarıp omuz hizasının üstünde dengele.",
+      "Dirseklerini gövdeye yaklaşık 45°–60° açıda tutarak barı kontrollü biçimde orta-alt göğüs (meme ucu hizası) çizgisine indir.",
+      "Bar göğsüne hafifçe dokunduğunda sıçratmadan 0,5–1 saniye kontrolü koru.",
+      "Ayaklarınla yeri iterek (leg drive) barı hafifçe baş üstüne doğru eğimli bir yörüngede yukarı it ve dirseklerini kitlemeden bitir."
+    ],
+    "breathing": "Barı indirmeden önce tepede derin nefes al ve karın içi basıncını (bracing) tut; bar orta noktayı geçip yukarı çıktığında kontrollü nefes ver.",
+    "tempo": "3-1-1-0",
+    "tempoNote": "3 sn kontrollü iniş, 1 sn göğüste bekleme, 1 sn patlayıcı itiş, 0 sn tepede bekleme.",
+    "commonMistakes": [
+      { "mistake": "Dirsekleri 90° yana açmak (T pozisyonu)", "fix": "Omuz eklemini korumak için dirsekleri gövdeye 45°–60° açıyla yaklaştır." },
+      { "mistake": "Barı göğüsten zıplatmak veya kalçayı sehpadan kaldırmak", "fix": "Ağırlığı biraz düşür, göğüste kısa kontrollü duraklama yap ve kalçayı sehpaya yapışık tut." },
+      { "mistake": "Bilekleri geriye aşırı bükmek", "fix": "Barı avuç içinin alt kısmına (bilek hizasının tam üstüne) oturt ve ön kolla dikey hizala." }
+    ],
+    "proTips": [
+      "Barı bükermiş gibi dışa doğru tork uygula; bu otomatik olarak omuzlarını güvenli pozisyona kilitler.",
+      "İlk çalışma setinden önce boş bar + %50 + %70 + %85 rampa ısınmasını atlama."
+    ],
+    "alternatives": [
+      { "exerciseId": "chest-press-machine", "reason": "Halter rafı doluysa sabit yörüngeli güvenli makine alternatifi." },
+      { "exerciseId": "dumbbell-floor-press", "reason": "Evde veya sehpa yokken omuz dostu dambıl alternatifi." },
+      { "exerciseId": "incline-dumbbell-press", "reason": "Üst göğüse biraz daha fazla vurgu yapan serbest ağırlık seçeneği." }
+    ],
+    "defaultRestSeconds": 150,
+    "defaultSets": 4,
+    "defaultRepRange": "6-8",
+    "animationType": "bench_press"
+  },
+  {
+    "id": "incline-dumbbell-press",
+    "name": "Eğimli Dambıl Pres (Incline Dumbbell Press)",
+    "englishName": "Incline Dumbbell Press",
+    "equipmentId": "dumbbell",
+    "secondaryEquipmentIds": ["incline_bench"],
+    "category": "compound",
+    "difficulty": "Başlangıç",
+    "primaryMuscles": ["upper_chest", "chest"],
+    "secondaryMuscles": ["front_delts", "triceps"],
+    "machineSetup": {
+      "seatHeight": "Sehpa sırtlığını 30°–45° arasına (2. veya 3. kademe) getir; 60° üzeri omuza kayar.",
+      "pinAndWeight": "Oturma minderini kaymamak için bir kademe yukarı kaldır. Dengeli iki dambılı dizlerinin üzerine al.",
+      "gripAndStance": "Dambılları hafif içe eğimli (nötre yakın veya 45° açılı) kavra; ayaklarını yere sağlam bas.",
+      "bodyPosition": "Kürek kemiklerini sırtlığa göm, göğsünü yukarı çıkar, başın destek minderinde sabit dursun.",
+      "safetyCheck": "Set bitiminde dambılları yana fırlatma; dizlerini yukarı çekip dambılları uyluklarına indirerek kontrollü kalk."
+    },
+    "executionSteps": [
+      "Dambılları dizlerinle iterek omuz hizasına al ve kollarını yukarı doğru uzat.",
+      "Dirseklerini 45° açıda tutarak dambılları üst göğüs yanına kadar derin ama kontrollü indir.",
+      "Göğüs kaslarında belirgin esneme hissettiğin dip noktada 1 saniye bekle.",
+      "Dambılları birbirine çarptırmadan, üst göğsünü sıkarak hafif yay çizip yukarı it."
+    ],
+    "breathing": "İnişte burundan kontrollü nefes al, dambılları yukarı iterken ağızdan ver.",
+    "tempo": "3-1-1-0",
+    "tempoNote": "Özellikle alt 1/3 kısımda yavaş ve kontrollü esneme üst göğüs aktivasyonunu artırır.",
+    "commonMistakes": [
+      { "mistake": "Sehpayı çok dik (60°+) ayarlamak", "fix": "Üst göğüs için ideal açı 30°–45° arasıdır; pim kademesini bir kademe indir." },
+      { "mistake": "Dambılları tepede sertçe çarpıştırmak", "fix": "Gerilimi kaybetmemek için dambıllar arasında 5–10 cm boşluk bırak." },
+      { "mistake": "İnişte yarım mesafe kalmak", "fix": "Omuz sağlığı elverdiği ölçüde göğüs hizasına kadar tam hareket açıklığı kullan." }
+    ],
+    "proTips": [
+      "Sağ ve sol kolun bağımsız çalıştığı için zayıf tarafının tekrar sayısına göre seti bitir.",
+      "Dirsekleri gövdeden hafifçe önde tutmak üst göğüs liflerini daha doğrudan hizalar."
+    ],
+    "alternatives": [
+      { "exerciseId": "barbell-bench-press", "reason": "Daha yüksek toplam ağırlıkla göğüs gücü için." },
+      { "exerciseId": "dumbbell-floor-press", "reason": "Eğimli sehpa yoksa evde yapılabilecek dambıl presi." },
+      { "exerciseId": "chest-press-machine", "reason": "Dambıl sehpası doluysa hızlı makine alternatifi." }
+    ],
+    "defaultRestSeconds": 120,
+    "defaultSets": 3,
+    "defaultRepRange": "8-12",
+    "animationType": "incline_press"
+  },
+  {
+    "id": "chest-press-machine",
+    "name": "Göğüs Pres Makinesi",
+    "englishName": "Seated Chest Press Machine",
+    "equipmentId": "chest_press_machine",
+    "secondaryEquipmentIds": [],
+    "category": "compound",
+    "difficulty": "Başlangıç",
+    "primaryMuscles": ["chest"],
+    "secondaryMuscles": ["front_delts", "triceps"],
+    "machineSetup": {
+      "seatHeight": "Tutma kolları otururken orta-alt göğüs hizasına gelecek şekilde koltuk pimini ayarla. Çok aşağıda kalırsa omuzların sıkışır.",
+      "pinAndWeight": "Ağırlık plaka pimini tam derinliğe kadar oturt; bazı makinelerde ayak pedalıyla kolları öne çıkarıp başlama kolaylığı bulunur.",
+      "gripAndStance": "Avuç içleri yere bakacak veya nötr tutuşta (makineye göre) sağlam kavra. Ayaklarını zemine ya da ön destek çubuğuna tam bas.",
+      "bodyPosition": "Sırtını ve başını pede tam yasla, omuzlarını aşağı ve geriye çek.",
+      "safetyCheck": "Setin sonunda ağırlık yığınını çarptırmadan yavaşça geri bırak."
+    },
+    "executionSteps": [
+      "Derin nefes alıp kürek kemiklerini pede sabitle ve tutamaçları kavra.",
+      "Dirsekleri gövdeye 45°–60° açıda tutarak kolları öne doğru tam kitlemeden it.",
+      "İtişin sonunda göğüs kaslarını 1 saniye boyunca güçlüce sık.",
+      "Ağırlığı 3 saniyede kontrollü geri getirerek göğüste gerginliği koru."
+    ],
+    "breathing": "İtiş sırasında nefes ver, geri dönüşte (negatif faz) nefes al.",
+    "tempo": "3-0-1-1",
+    "tempoNote": "Makinede denge gerekmediği için yavaş negatif faz yüksek hipertrofi sağlar.",
+    "commonMistakes": [
+      { "mistake": "Koltuk çok alçak olduğu için omuzları kulaklara çekmek", "fix": "Koltuk pimiyle oturma yüksekliğini artırarak tutamaçları göğüs ortasına hizala." },
+      { "mistake": "İtiş sırasında sırtı pedden kaldırmak", "fix": "Ağırlığı düşür ve kürek kemiklerini tüm set boyunca pede sabit tut." },
+      { "mistake": "Ağırlık plakalarını her tekrarda birbirine çarptırmak", "fix": "Dipte 1–2 cm mesafe bırakarak sürekli gerilimi sürdür." }
+    ],
+    "proTips": [
+      "Düşürme seti (drop set) yapmak için en güvenli göğüs hareketlerinden biridir.",
+      "İtişte ellerinden değil dirseklerini birbirine yaklaştırıyormuş gibi odaklan."
+    ],
+    "alternatives": [
+      { "exerciseId": "barbell-bench-press", "reason": "Makine doluysa klasik serbest ağırlık göğüs presi." },
+      { "exerciseId": "dumbbell-floor-press", "reason": "Evde dambılla göğüs itişi alternatifi." }
+    ],
+    "defaultRestSeconds": 90,
+    "defaultSets": 3,
+    "defaultRepRange": "10-12",
+    "animationType": "chest_press_machine"
+  },
+  {
+    "id": "pec-deck-fly",
+    "name": "Pec Deck (Kelebek) Göğüs Açış",
+    "englishName": "Pec Deck Fly",
+    "equipmentId": "pec_deck_machine",
+    "secondaryEquipmentIds": [],
+    "category": "isolation",
+    "difficulty": "Başlangıç",
+    "primaryMuscles": ["chest"],
+    "secondaryMuscles": ["front_delts"],
+    "machineSetup": {
+      "seatHeight": "Koltuk yüksekliğini tutamaçlar veya kol pedleri göğüs orta hizasıyla aynı çizgide olacak şekilde ayarla.",
+      "pinAndWeight": "Üst açı ayar pimini (kolların başlangıç geriliği) omuzların acımadan rahat esnediği konuma (genellikle 3 veya 4) getir.",
+      "gripAndStance": "Dirseklerini hafif bükülü (yaklaşık 15°–20°) sabit tut, bilekleri düz tutarak kulpları nazikçe kavra.",
+      "bodyPosition": "Sırtını pede tam daya, göğsünü öne çıkar ve omuz başlarını geride kilitle.",
+      "safetyCheck": "Kolları aşırı geriye kilitleyerek başlama; önce bir kolu, sonra diğerini öne alarak başlangıç pozisyonuna geç."
+    },
+    "executionSteps": [
+      "Dirsek açısını değiştirmeden kolları geniş bir yay çizerek göğüs önünde birleştir.",
+      "Tutamaçlar birbirine yaklaştığında göğsünü 1–2 saniye sıkıştır.",
+      "Ağırlığı 3 saniyede yavaşça geri aç ve göğüs kaslarında kontrollü esneme hisset.",
+      "Plakaları çarptırmadan bir sonraki tekrara akıcı biçimde geç."
+    ],
+    "breathing": "Kolları önde birleştirirken nefes ver, geri açarken derin nefes al.",
+    "tempo": "3-1-1-1",
+    "tempoNote": "Hem esneme hem tepe sıkıştırma anında kısa bekleme göğüs izolasyonunu zirveye taşır.",
+    "commonMistakes": [
+      { "mistake": "Hareketi dirsekleri büküp açarak prese çevirmek", "fix": "Dirsek açısını tüm set boyunca sabit tut ve ağırlığı biraz hafiflet." },
+      { "mistake": "Omuzları öne yuvarlayıp üst göğsü kapatmak", "fix": "Göğüs kafesini yukarıda tut, kürek kemiklerini pede bastır." },
+      { "mistake": "Aşırı ağır pime takıp başlangıçta omuzu zorlamak", "fix": "Kontrollü 12–15 tekrar çıkarabileceğin bir ağırlık seç." }
+    ],
+    "proTips": [
+      "Ellerini değil dirseklerinin iç yüzeyini birbirine yaklaştırmaya çalış; göğüs bağlantısı dramatik biçimde artar.",
+      "Son sette 10 sn dinlenip yarım tekrarlarla göğsü tam doyurabilirsin."
+    ],
+    "alternatives": [
+      { "exerciseId": "chest-press-machine", "reason": "Pec deck doluysa makineli göğüs çalışması." },
+      { "exerciseId": "dumbbell-floor-press", "reason": "Evde göğüs kaslarını dambılla çalıştırmak için." }
+    ],
+    "defaultRestSeconds": 75,
+    "defaultSets": 3,
+    "defaultRepRange": "12-15",
+    "animationType": "pec_deck"
+  },
+  {
+    "id": "dumbbell-floor-press",
+    "name": "Yerde Dambıl Pres (Floor Press)",
+    "englishName": "Dumbbell Floor Press",
+    "equipmentId": "dumbbell",
+    "secondaryEquipmentIds": ["exercise_mat"],
+    "category": "compound",
+    "difficulty": "Başlangıç",
+    "primaryMuscles": ["chest", "triceps"],
+    "secondaryMuscles": ["front_delts"],
+    "machineSetup": {
+      "seatHeight": "Sehpa gerekmez; kaymaz egzersiz matını düz zemine ser.",
+      "pinAndWeight": "Orta-ağır bir çift dambılı matın iki yanına koy.",
+      "gripAndStance": "Dizlerini bükerek ayak tabanlarını yere bas. Dambılları gövdeye 45° açıyla nötr veya normal kavra.",
+      "bodyPosition": "Kürek kemiklerini yere bastır, belini aşırı çukurlaştırmadan karnını sık.",
+      "safetyCheck": "Üst kollar yere değdiğinde dirseklerini sertçe çarpma; kontrollü temas et."
+    },
+    "executionSteps": [
+      "Sırtüstü yatıp dambılları göğüs hizasında tut ve yukarı doğru iterek başla.",
+      "Dirseklerini gövdeye 45° açıda tutarak üst kollar mata değene kadar kontrollü indir.",
+      "Yerde momentumu kesmek için 1 saniye durakla.",
+      "Göğüs ve triceps kaslarını sıkarak dambılları tekrar yukarı it."
+    ],
+    "breathing": "İnişte nefes al, dipte durakla, itişte nefes ver.",
+    "tempo": "2-1-1-0",
+    "tempoNote": "Dipteki ölü duraklama (dead stop) patlayıcı itiş gücünü ve kilitlenme kuvvetini artırır.",
+    "commonMistakes": [
+      { "mistake": "Dirsekleri yere sertçe vurup zıplatmak", "fix": "Üst kol yere tüy gibi dokunmalı ve 1 saniye tamamen durmalı." },
+      { "mistake": "Omuzları 90° yana açmak", "fix": "Dirsekleri gövdeye yaklaştır (45°)." },
+      { "mistake": "Bacakları düz uzatıp beli kontrolsüz bırakmak", "fix": "Dizleri bükülü ve ayak tabanlarını yerde sabit tut." }
+    ],
+    "proTips": [
+      "Omuz ağrısı yaşayanlar için bench press'e göre hareket açıklığı sınırlı olduğundan çok daha eklem dostudur.",
+      "Dambılları hafifçe içe çevirerek itersen göğüs sıkışması daha belirgin olur."
+    ],
+    "alternatives": [
+      { "exerciseId": "barbell-bench-press", "reason": "Salonda daha geniş hareket açıklığı ve yüksek yük için." },
+      { "exerciseId": "chest-press-machine", "reason": "Salonda sabit yörüngeli göğüs itişi için." }
+    ],
+    "defaultRestSeconds": 90,
+    "defaultSets": 4,
+    "defaultRepRange": "10-12",
+    "animationType": "bench_press"
+  },
+  {
+    "id": "lat-pulldown",
+    "name": "Lat Pulldown (Geniş Tutuş Sırt Çekiş)",
+    "englishName": "Wide-Grip Lat Pulldown",
+    "equipmentId": "lat_pulldown_machine",
+    "secondaryEquipmentIds": [],
+    "category": "compound",
+    "difficulty": "Başlangıç",
+    "primaryMuscles": ["lats"],
+    "secondaryMuscles": ["upper_back", "biceps", "rear_delts"],
+    "machineSetup": {
+      "seatHeight": "Diz pedini uyluklarının tam üzerine boşluk kalmayacak kadar sıkıca indir; çekişte vücudun yukarı kalkmamalı.",
+      "pinAndWeight": "Geniş açılı lat barını karabinaya kilitli olduğundan emin olarak tak ve pimi hedef ağırlığa yerleştir.",
+      "gripAndStance": "Barı omuz genişliğinin yaklaşık 1,5 katı genişlikte, üstten (pronasyon) simetrik kavra; başparmağını barın üstüne veya çevresine sarabilirsin.",
+      "bodyPosition": "Otururken gövdeni çok hafif (10°–15°) geriye eğ ve göğüs kafesini yukarı kaldır.",
+      "safetyCheck": "Barı tutarken yavaşça otur ve dizlerini pedin altına yerleştir; ağır kiloda barın fırlamasına izin verme."
+    },
+    "executionSteps": [
+      "Önce omuzlarını aşağı indirerek kürek kemiklerini aktive et (scapular depression).",
+      "Dirseklerini aşağı ve kalçana doğru yönlendirerek barı köprücük kemiği / üst göğüs hizasına çek.",
+      "En alt noktada sırt kaslarını 1 saniye sık.",
+      "Ağırlığı 3 saniyede kontrollü yukarı bırakarak kanat (lat) kaslarında tam esneme yakala."
+    ],
+    "breathing": "Barı göğsüne çekerken nefes ver, yukarı kontrollü salarken nefes al.",
+    "tempo": "3-0-1-1",
+    "tempoNote": "Yukarıdaki tam esneme lat hipertrofisi için kritik öneme sahiptir.",
+    "commonMistakes": [
+      { "mistake": "Gövdeyi aşırı geriye sallayıp momentum kullanmak", "fix": "Ağırlığı düşür ve gövde açısını tüm set boyunca 10°–15° sabit tut." },
+      { "mistake": "Barı boynun arkasına çekmek", "fix": "Omuz sakatlığı riski yüksektir; daima ön taraftan üst göğse çek." },
+      { "mistake": "Sadece kollarla ve biceps ile çekmek", "fix": "Ellerini kanca gibi düşün, hareketi dirseklerini aşağı indirerek başlat." }
+    ],
+    "proTips": [
+      "Kavrama gücün sırtından önce yoruluyorsa çekiş kayışı (straps) kullanmaktan çekinme.",
+      "Yüzük ve serçe parmaklara odaklanmak lat bağlantısını hissedilir ölçüde güçlendirir."
+    ],
+    "alternatives": [
+      { "exerciseId": "pull-up", "reason": "Evde veya barfiks demirinde vücut ağırlığıyla üstün alternatif." },
+      { "exerciseId": "one-arm-dumbbell-row", "reason": "Makine doluysa evde/salonda dambıl kanat alternatifi." }
+    ],
+    "defaultRestSeconds": 105,
+    "defaultSets": 4,
+    "defaultRepRange": "8-12",
+    "animationType": "lat_pulldown"
+  },
+  {
+    "id": "seated-cable-row",
+    "name": "Oturarak Kablo Kürek (Seated Cable Row)",
+    "englishName": "Seated Cable Row",
+    "equipmentId": "seated_cable_row",
+    "secondaryEquipmentIds": [],
+    "category": "compound",
+    "difficulty": "Başlangıç",
+    "primaryMuscles": ["upper_back", "lats"],
+    "secondaryMuscles": ["biceps", "rear_delts", "lower_back"],
+    "machineSetup": {
+      "seatHeight": "Standart alt makara yüksekliği. Ayak platformuna yerleştiğinde dizler hafif (15°–20°) bükülü kalmalı.",
+      "pinAndWeight": "V-kulp (yakın nötr tutuş) aparatını karabinaya tak ve ağırlık pimini kontrol et.",
+      "gripAndStance": "Ayaklarını platforma sağlam bas, sırtını düzleştirip dik otur. Kalçan geride sabit kalsın.",
+      "bodyPosition": "Göğüs kafesi açık, omuzlar kulaklardan uzak, karın kasları hafif sıkılı.",
+      "safetyCheck": "Sete başlarken belini yuvarlayarak yükü alma; bacaklardan destek alıp dik konuma geç."
+    },
+    "executionSteps": [
+      "Omuzlarını hafifçe öne bırakıp sırt kaslarında kontrollü bir esneme hissederek başla.",
+      "Göğsünü dik tutup dirseklerini gövdeye yakın geçirerek V-kulbu göbek deliği / alt göğüs arasına çek.",
+      "Çekişin sonunda kürek kemiklerini omurgada 1 saniye sıkıştır.",
+      "Ağırlığı 3 saniyede yavaşça geri uzatıp başlangıç pozisyonuna dön."
+    ],
+    "breathing": "Kulbu karnına çekerken nefes ver, kontrollü öne uzatırken nefes al.",
+    "tempo": "3-0-1-1",
+    "tempoNote": "Geri dönüşte gövdeyi öne yatırmak yerine sadece omuzların uzamasına izin ver.",
+    "commonMistakes": [
+      { "mistake": "İleri-geri aşırı salınarak beli kullanmak", "fix": "Gövdeyi dik açıda dondur, sadece kollar ve kürek kemikleri hareket etsin." },
+      { "mistake": "Omuzları yukarı trapezlerle çekmek", "fix": "Kulaklarla omuz arasındaki mesafeyi uzun tut ve dirsekleri kalçaya çek." },
+      { "mistake": "Hareketi yarım bırakıp kürek kemiklerini açmamak", "fix": "Her tekrarın başında kontrollü öne uzanarak tam sırt esnemesi sağla." }
+    ],
+    "proTips": [
+      "V-kulp yerine geniş düz bar takarsan üst sırt ve arka omuz daha fazla çalışır.",
+      "Çekişin sonunda dirseklerinin vücudun hemen arkasına geçmesi yeterlidir; aşırı geri gitme."
+    ],
+    "alternatives": [
+      { "exerciseId": "chest-supported-row-machine", "reason": "Beli tamamen devre dışı bırakan makine alternatifi." },
+      { "exerciseId": "one-arm-dumbbell-row", "reason": "Evde veya kablo doluysa en iyi dambıl kürek alternatifi." }
+    ],
+    "defaultRestSeconds": 105,
+    "defaultSets": 3,
+    "defaultRepRange": "10-12",
+    "animationType": "cable_row"
+  },
+  {
+    "id": "chest-supported-row-machine",
+    "name": "Göğüs Destekli Row Makinesi",
+    "englishName": "Chest-Supported Row Machine",
+    "equipmentId": "row_machine",
+    "secondaryEquipmentIds": [],
+    "category": "compound",
+    "difficulty": "Başlangıç",
+    "primaryMuscles": ["upper_back", "lats"],
+    "secondaryMuscles": ["rear_delts", "biceps"],
+    "machineSetup": {
+      "seatHeight": "Koltuk yüksekliğini göğüs pedinin üst kenarı köprücük kemiğinin hemen altında kalacak şekilde ayarla; nefes almanı sıkıştırmamalı.",
+      "pinAndWeight": "Pimi veya plakaları eşit yükle. Bazı makinelerde göğüs pedi mesafesi de ayarlanır — kolların önde tam uzandığında plakalar değmemeli.",
+      "gripAndStance": "Lat vurgusu için alt/nötr tutuşu, üst sırt kalınlığı için geniş üst tutuşu seç.",
+      "bodyPosition": "Göğsünü pede tam yapıştır, ayakları yere veya destek pedine sağlam bas.",
+      "safetyCheck": "Setin sonunda tutamaçları bir anda bırakma; yavaşça başlangıç pozisyonuna getir."
+    },
+    "executionSteps": [
+      "Başlangıçta kolların düz, kürek kemiklerin öne açılmış olsun.",
+      "Göğsünü pedden kaldırmadan dirseklerini geriye çek.",
+      "Tepe noktada kürek kemiklerini birbirine yaklaştırıp 1 saniye bekle.",
+      "3 saniyede kontrollü bırakarak sırtı esnet."
+    ],
+    "breathing": "Çekişte nefes ver, geri uzatırken nefes al.",
+    "tempo": "3-0-1-1",
+    "tempoNote": "Bel desteği olduğu için sırtı tükenişe kadar güvenle zorlayabilirsin.",
+    "commonMistakes": [
+      { "mistake": "Göğsü pedden kaldırıp geriye zıplamak", "fix": "Göğsünü pede tutkal gibi yapıştır; ağırlığı hafiflet." },
+      { "mistake": "Bilekleri içe aşırı bükmek", "fix": "El sırtı ve ön kol aynı düz çizgide kalmalı." },
+      { "mistake": "Sadece kısa yaylarla çalışmak", "fix": "Önde tam esneme, arkada tam sıkıştırma yap." }
+    ],
+    "proTips": [
+      "İki farklı tutuş varsa ilk 2 seti dar/nötr, son 2 seti geniş tutuşla yapabilirsin.",
+      "Ağır squat veya RDL yapılan günden sonra beli yormadan sırt çalışmak için idealdir."
+    ],
+    "alternatives": [
+      { "exerciseId": "seated-cable-row", "reason": "Makine doluysa kablo istasyonunda yatay çekiş." },
+      { "exerciseId": "one-arm-dumbbell-row", "reason": "Evde veya serbest ağırlıkla en yakın alternatif." }
+    ],
+    "defaultRestSeconds": 90,
+    "defaultSets": 3,
+    "defaultRepRange": "10-12",
+    "animationType": "row_machine"
+  },
+  {
+    "id": "barbell-bent-over-row",
+    "name": "Halterle Eğilerek Kürek (Barbell Row)",
+    "englishName": "Barbell Bent-Over Row",
+    "equipmentId": "barbell",
+    "secondaryEquipmentIds": ["squat_rack"],
+    "category": "compound",
+    "difficulty": "İleri",
+    "primaryMuscles": ["upper_back", "lats"],
+    "secondaryMuscles": ["lower_back", "biceps", "rear_delts", "hamstrings"],
+    "machineSetup": {
+      "seatHeight": "Rack kullanıyorsan barı diz kapağının hemen altında başlatacak kancaya veya yerden deadlift gibi kaldıracağın düz zemine koy.",
+      "pinAndWeight": "Plaka kelepçelerini kapat, gerekirse ağır setlerde çekiş kayışı (straps) hazırla.",
+      "gripAndStance": "Ayaklar omuz genişliğinde, barı omuz genişliğinin biraz dışında üstten (pronasyon) kavra.",
+      "bodyPosition": "Kalçayı geriye it, dizleri hafif bük ve gövdeyi yere yaklaşık 45° açıda sabit tut. Bel tamamen düz ve kilitli olmalı.",
+      "safetyCheck": "Boynunu yukarı aşırı kaldırma; yere 2–3 metre ileride bir noktaya bak."
+    },
+    "executionSteps": [
+      "Derin nefes alıp karnını taş gibi sık, barı üst bacaklarının önünde sarkık konumda tut.",
+      "Dirseklerini geriye ve yukarı çekerek barı göbek deliğine/alt göğsüne doğru getir.",
+      "Tepe noktada sırt kaslarını kısa ve sert biçimde sık.",
+      "Gövde açısını hiç bozmadan barı 2–3 saniyede kontrollü geri indir."
+    ],
+    "breathing": "Her tekrardan önce nefes alıp karın basıncını tut, tepede veya inişte kontrollü ver.",
+    "tempo": "2-0-1-1",
+    "tempoNote": "Gövde sabitliği yüksek ağırlıkta bel sağlığı için en önemli kriterdir.",
+    "commonMistakes": [
+      { "mistake": "Belin yuvarlanması (kedi sırtı)", "fix": "Ağırlığı derhal düşür, kalçayı geriye itip göğsü açarak nötr omurgaya dön." },
+      { "mistake": "Her tekrarda gövdeyi dikleştirip silkme yapmak", "fix": "45° gövde açısını koruyarak sadece kol ve sırt kaslarıyla çek." },
+      { "mistake": "Barı gövdeden uzak tutarak sallamak", "fix": "Barı uyluk çizgisine yakın bir yörüngede çek." }
+    ],
+    "proTips": [
+      "Barı ters (supinasyon) tutuşla yaparsan biceps ve alt lat daha çok devreye girer.",
+      "İlk kez yapıyorsan önce göğüs destekli makine veya tek kol dambıl row ile tekniği pekiştir."
+    ],
+    "alternatives": [
+      { "exerciseId": "chest-supported-row-machine", "reason": "Bel yorgunluğunu sıfırlayan güvenli makine alternatifi." },
+      { "exerciseId": "one-arm-dumbbell-row", "reason": "Evde ve salonda beli daha az yoran serbest ağırlık seçeneği." }
+    ],
+    "defaultRestSeconds": 135,
+    "defaultSets": 4,
+    "defaultRepRange": "6-8",
+    "animationType": "barbell_row"
+  },
+  {
+    "id": "pull-up",
+    "name": "Barfiks (Pull-Up / Destekli)",
+    "englishName": "Pull-Up",
+    "equipmentId": "pullup_bar",
+    "secondaryEquipmentIds": ["resistance_band", "assisted_pullup_dip"],
+    "category": "bodyweight",
+    "difficulty": "Orta",
+    "primaryMuscles": ["lats"],
+    "secondaryMuscles": ["upper_back", "biceps", "forearms", "abs"],
+    "machineSetup": {
+      "seatHeight": "Barı hafifçe zıplayarak kavrayacağın yükseklikte seç; evde direnç bandını bara düğümleyip dizini/ayağını içine koyabilirsin.",
+      "pinAndWeight": "Destekli makinede çalışıyorsan ağırlık yükseldikçe yardım ARTAR. Vücut ağırlığıyla rahat 10+ yapıyorsan kemerle ek ağırlık takabilirsin.",
+      "gripAndStance": "Omuz genişliğinin yaklaşık 1,2–1,4 katı genişlikte, avuç içleri karşıya bakacak şekilde kavra.",
+      "bodyPosition": "Bacaklarını düz veya dizden bükülü çapraz tut, karın ve kalçayı sıkıp sallanmayı önle.",
+      "safetyCheck": "Barın sağlam monte edildiğini ve avuçlarının kuru/kaymaz olduğunu kontrol et."
+    },
+    "executionSteps": [
+      "Tam asılı (dead hang) pozisyonda başla, önce omuzlarını aşağı bastırarak kürek kemiklerini kilitle.",
+      "Dirseklerini yanlara ve aşağı doğru çekerek göğsünü bara yaklaştır.",
+      "Çenen bar seviyesini geçtiğinde tepe noktada 1 saniye sık.",
+      "3 saniyede kontrollü inip dirsekleri tekrar düzleştir."
+    ],
+    "breathing": "Kendini yukarı çekerken nefes ver, aşağı inerken nefes al.",
+    "tempo": "3-0-1-1",
+    "tempoNote": "Hızlı bırakmak yerine yavaş iniş çok daha hızlı barfiks gücü kazandırır.",
+    "commonMistakes": [
+      { "mistake": "Aşağıda kolları yarım bırakıp tam inmemek", "fix": "Her tekrarda dirsekleri tam açarak kanat kaslarını esnet." },
+      { "mistake": "Bacaklarla salınım (kipping) yapmak", "fix": "Karın kaslarını sıkıp bacakları sabit tut; gerekirse direnç bandı ekle." },
+      { "mistake": "Çeneyi zorla yukarı kaldırıp omuzları bükmek", "fix": "Göğsünü bara doğru götürmeyi hedefle." }
+    ],
+    "proTips": [
+      "Henüz tam barfiks çıkmıyorsa sadece negatif iniş (zıpla + 5 sn in) veya bantlı tekrarlarla 4 haftada hızla güçlenirsin.",
+      "Evde kapı barı kullanırken çekiş yönünün kilit sıkıştırma yönüne uyduğundan emin ol."
+    ],
+    "alternatives": [
+      { "exerciseId": "lat-pulldown", "reason": "Salonda ayarlanabilir ağırlıkla birebir aynı hareket paterni." },
+      { "exerciseId": "one-arm-dumbbell-row", "reason": "Barfiks barı yoksa evde dambılla sırt gelişimi." }
+    ],
+    "defaultRestSeconds": 120,
+    "defaultSets": 4,
+    "defaultRepRange": "6-10",
+    "animationType": "pullup"
+  },
+  {
+    "id": "one-arm-dumbbell-row",
+    "name": "Tek Kol Dambıl Kürek (One-Arm Row)",
+    "englishName": "One-Arm Dumbbell Row",
+    "equipmentId": "dumbbell",
+    "secondaryEquipmentIds": ["flat_bench"],
+    "category": "compound",
+    "difficulty": "Başlangıç",
+    "primaryMuscles": ["lats", "upper_back"],
+    "secondaryMuscles": ["biceps", "rear_delts", "obliques"],
+    "machineSetup": {
+      "seatHeight": "Düz sehpa varsa bir dizini ve aynı taraftaki elini sehpaya koy. Evde sehpa yoksa sağlam bir sandalye veya eğilerek serbest elini uyluğuna dayayarak yapabilirsin.",
+      "pinAndWeight": "Diğer eline orta-ağır bir dambıl al.",
+      "gripAndStance": "Destek ayağını yere sağlam bas, nötr (avuç içi gövdeye dönük) tutuş kullan.",
+      "bodyPosition": "Sırtın yere neredeyse paralel ve düz olmalı; kalçayı iki yana döndürme.",
+      "safetyCheck": "Destek elin kaymayacağı sağlam bir noktada olsun, omuzlarını kulaklardan uzaklaştır."
+    },
+    "executionSteps": [
+      "Dambılı aşağı sarkıtarak omuz ve kanat kasının kontrollü esnemesine izin ver.",
+      "Ağırlığı düz yukarı değil, hafif bir yayla kalça kemiğine doğru çek.",
+      "Dirsek gövde hizasını biraz geçtiğinde sırtını 1 saniye sık.",
+      "3 saniyede kontrollü geri indir; tüm tekrarlar bitince diğer kola geç."
+    ],
+    "breathing": "Çekişte nefes ver, inişte nefes al.",
+    "tempo": "3-0-1-1",
+    "tempoNote": "Tek taraflı olduğu için sağ-sol kuvvet dengesizliklerini hızla kapatır.",
+    "commonMistakes": [
+      { "mistake": "Gövdeyi yana çevirerek ağırlığı fırlatmak", "fix": "Omuz çizgini yere paralel tut, gerekirse ağırlığı düşür." },
+      { "mistake": "Dambılı omza doğru çekip biceps'e yük bindirmek", "fix": "Dirseğini kalçana doğru yönlendirerek çek." },
+      { "mistake": "Aşağıda omuzu kilitleyip esnemeyi atlamak", "fix": "Her tekrar sonunda omzunu kontrollü aşağı sal." }
+    ],
+    "proTips": [
+      "Her zaman önce zayıf kolunla başla ve güçlü kolunla aynı tekrar sayısını yap.",
+      "Karşılaştırdığında makine row'dan daha geniş bir hareket açıklığı sunar."
+    ],
+    "alternatives": [
+      { "exerciseId": "seated-cable-row", "reason": "Salonda kablo ile sürekli gerilimli yatay çekiş." },
+      { "exerciseId": "chest-supported-row-machine", "reason": "Salonda göğüs destekli simetrik alternatif." }
+    ],
+    "defaultRestSeconds": 75,
+    "defaultSets": 3,
+    "defaultRepRange": "10-12",
+    "animationType": "barbell_row"
+  },
+  {
+    "id": "barbell-back-squat",
+    "name": "Halterle Squat (Barbell Back Squat)",
+    "englishName": "Barbell Back Squat",
+    "equipmentId": "barbell",
+    "secondaryEquipmentIds": ["squat_rack"],
+    "category": "compound",
+    "difficulty": "Orta",
+    "primaryMuscles": ["quads", "glutes"],
+    "secondaryMuscles": ["hamstrings", "lower_back", "abs"],
+    "machineSetup": {
+      "seatHeight": "J-kancaları köprücük kemiği / üst göğüs hizasına ayarla; barı parmak ucuna kalkmadan almalısın.",
+      "pinAndWeight": "Güvenlik barlarını (safety pins) en derin squat noktanın 3–5 cm altına sabitle. Plaka kelepçelerini kapat.",
+      "gripAndStance": "Ayaklarını omuz genişliğinin biraz dışında, parmak uçları 15°–30° dışa dönük konumlandır. Barı trapez üstüne (high-bar) yerleştir.",
+      "bodyPosition": "Göğüs açık, dirsekler hafif aşağı/geriye dönük, bakışlar karşıda hafif aşağı noktada.",
+      "safetyCheck": "Raftan 2 küçük adım geri çık; asla öne doğru yürüme ve güvenlik barlarının hizasından ayrılma."
+    },
+    "executionSteps": [
+      "Derin bir nefes alıp karnını 360° şişirerek sık (bracing).",
+      "Kalça ve dizlerini aynı anda bükerek kontrollü biçimde aşağı in; dizlerin ayak parmak uçlarınla aynı yöne açılsın.",
+      "Uylukların yere paralel veya biraz altına indiğinde topuklarını yerden kaldırmadan anlık kontrol et.",
+      "Ayak tabanının üç noktasıyla (topuk, başparmak, serçe parmak) yeri iterek güçlüce doğrul."
+    ],
+    "breathing": "İniş öncesi tepede derin nefes al ve kilitle; en zor noktayı geçip kalkarken nefes ver.",
+    "tempo": "3-1-1-0",
+    "tempoNote": "Hızlı düşüş yerine kontrollü iniş diz eklemi güvenliğini ve kas gerilimini artırır.",
+    "commonMistakes": [
+      { "mistake": "Dizlerin kalkarken içe çökmesi (valgus)", "fix": "Yeri ayaklarınla dışa burkuyormuş gibi it ve kalça aktivasyonunu koru." },
+      { "mistake": "Topukların yerden kalkması", "fix": "Ayak bileği esnekliğini ısınmayla artır veya topuk altına küçük 1,25 kg plaka koy." },
+      { "mistake": "Diplerde belin yuvarlanması (butt wink)", "fix": "Derinliği omurganın nötr kaldığı noktada sınırla." }
+    ],
+    "proTips": [
+      "Ayakkabı olarak yumuşak koşu ayakkabısı yerine düz tabanlı (Converse/Vans) veya squat ayakkabısı kullan.",
+      "Her çalışma setinden önce boş bar + rampa setleriyle eklemleri ve derinliği kontrol et."
+    ],
+    "alternatives": [
+      { "exerciseId": "leg-press-45", "reason": "Rack doluysa veya belini dinlendirmek istiyorsan yüksek ağırlık alternatifi." },
+      { "exerciseId": "hack-squat", "reason": "Ön bacak (quad) odaklı makine squat alternatifi." },
+      { "exerciseId": "goblet-squat", "reason": "Evde sadece bir dambılla güvenli squat alternatifi." }
+    ],
+    "defaultRestSeconds": 180,
+    "defaultSets": 4,
+    "defaultRepRange": "6-8",
+    "animationType": "squat"
+  },
+  {
+    "id": "leg-press-45",
+    "name": "45° Leg Press Makinesi",
+    "englishName": "45-Degree Leg Press",
+    "equipmentId": "leg_press_machine",
+    "secondaryEquipmentIds": [],
+    "category": "compound",
+    "difficulty": "Başlangıç",
+    "primaryMuscles": ["quads", "glutes"],
+    "secondaryMuscles": ["hamstrings"],
+    "machineSetup": {
+      "seatHeight": "Sırtlık açısını kalça hareket açıklığına uygun dik-orta konuma getir; inişte kalçan koltuktan kalkmamalı.",
+      "pinAndWeight": "İki yana eşit ağırlıkta plaka tak. Yan güvenlik kollarının serbest bırakma ve kilitleme yönünü sete başlamadan test et.",
+      "gripAndStance": "Ayakları platformun ortasında omuz genişliğinde yerleştir (aşağı koyarsan quad, yukarı koyarsan kalça/hamstring daha çok çalışır).",
+      "bodyPosition": "Alt belin ve kalçan koltuğa tamamen yapışık, eller yan tutamaçlarda sırtını sabitler konumda.",
+      "safetyCheck": "Dizlerini tepede ASLA tam geri kilitleme (hyperextension) — hafif yumuşak (5°) bükülü bırak."
+    },
+    "executionSteps": [
+      "Platformu hafifçe itip yan güvenlik kollarını açarak hareket alanına geç.",
+      "Ağırlığı 3 saniyede kontrollü biçimde göğsüne doğru indir; dizlerin ayak ucu yönünde kalsın.",
+      "Alt belin koltuktan ayrılmaya başlamadan hemen önceki dip noktada 1 saniye durakla.",
+      "Topuklarınla platformu güçlüce it, dizleri kilitlemeden başlangıca dön."
+    ],
+    "breathing": "İndirirken nefes al, iterken nefes ver.",
+    "tempo": "3-1-1-0",
+    "tempoNote": "Tam derinlik + kontrollü iniş az ağırlıkla bile muazzam bacak gelişimi sağlar.",
+    "commonMistakes": [
+      { "mistake": "Dizleri tepede tam kilitleyip ağırlığı ekleme bindirmek", "fix": "Tepede dizlerde daima çok hafif bir bükülme bırak." },
+      { "mistake": "Kalça ve belin dipte koltuktan kalkması", "fix": "Aşırı derine gitme; kalça kalkmadan hemen önceki açıda dur." },
+      { "mistake": "Ellerle dizlere bastırıp itişe yardım etmek", "fix": "Ellerini yan tutamaçlarda sıkı tut, tüm yük bacaklarda kalsın." }
+    ],
+    "proTips": [
+      "Set bitiminde güvenlik kollarının tamamen kilitlendiğini gözünle gör, sonra ayaklarını indir.",
+      "Tek bacak leg press varyasyonu sağ-sol bacak farklarını hızla giderir."
+    ],
+    "alternatives": [
+      { "exerciseId": "barbell-back-squat", "reason": "Tüm vücudu çalıştıran serbest ağırlık kral hareketi." },
+      { "exerciseId": "goblet-squat", "reason": "Evde dambılla ön bacak çalışması." }
+    ],
+    "defaultRestSeconds": 120,
+    "defaultSets": 3,
+    "defaultRepRange": "10-12",
+    "animationType": "leg_press"
+  },
+  {
+    "id": "hack-squat",
+    "name": "Hack Squat Makinesi",
+    "englishName": "Hack Squat Machine",
+    "equipmentId": "hack_squat_machine",
+    "secondaryEquipmentIds": [],
+    "category": "compound",
+    "difficulty": "Orta",
+    "primaryMuscles": ["quads"],
+    "secondaryMuscles": ["glutes", "hamstrings"],
+    "machineSetup": {
+      "seatHeight": "Omuz pedlerini sıkıca omuzlarına oturt, sırtını ve belini arka pede tam yasla.",
+      "pinAndWeight": "Plakaları simetrik yükle. Güvenlik mandalını ve kilit mekanizmasını (makinenin yanındaki kollar) kontrol et.",
+      "gripAndStance": "Ayaklarını platformun alt-orta bölgesine omuz genişliğinde yerleştir.",
+      "bodyPosition": "Gövde ve bel arka pede tamamen yapışık, eller omuz pedi tutamaçlarında.",
+      "safetyCheck": "Sete başlarken dizleri tamamen kitlemeden platformu aç; bitirince kilitlerin oturduğundan emin ol."
+    },
+    "executionSteps": [
+      "Güvenlik kolunu aç ve derin nefes alarak karnını sabitle.",
+      "Sırtını pedden hiç ayırmadan dizlerini öne-dışa yönlendirip 3 saniyede derinlemesine çök.",
+      "Diğer squatlara göre daha dik kaldığın için ön bacakta yoğun esneme hisset.",
+      "Ayak tabanınla platformu iterek kontrollü yukarı çık."
+    ],
+    "breathing": "İnişte nefes al, kalkarken nefes ver.",
+    "tempo": "3-1-1-0",
+    "tempoNote": "Dipte 1 saniye bekleme elastik sekme etkisini azaltır ve quad gerilimini artırır.",
+    "commonMistakes": [
+      { "mistake": "Topukların platformdan kalkması", "fix": "Ayaklarını platformda 3–5 cm daha yukarı konumlandır." },
+      { "mistake": "Sırtın dipte pedden ayrılması", "fix": "Kısa ve kontrollü derinlikte kal; belin pede değmeye devam etmeli." },
+      { "mistake": "Dizleri içe bırakmak", "fix": "Ayak parmak uçlarıyla dizlerin aynı doğrultuda hareket etmesine odaklan." }
+    ],
+    "proTips": [
+      "Ön bacak (quadriceps) hipertrofisi için barbell squat'tan bile daha stabil bir uyarı verir.",
+      "Güvenli bir kilit sistemi olduğu için ağır setlerde yüksek RPE'ye çıkabilirsin."
+    ],
+    "alternatives": [
+      { "exerciseId": "leg-press-45", "reason": "Hack squat yoksa salondaki en yakın makine alternatifi." },
+      { "exerciseId": "barbell-back-squat", "reason": "Serbest ağırlık squat alternatifi." },
+      { "exerciseId": "dumbbell-bulgarian-split-squat", "reason": "Evde dambılla yoğun quad vurgusu için." }
+    ],
+    "defaultRestSeconds": 120,
+    "defaultSets": 3,
+    "defaultRepRange": "10-12",
+    "animationType": "squat"
+  },
+  {
+    "id": "leg-extension",
+    "name": "Leg Extension (Ön Bacak Makinesi)",
+    "englishName": "Seated Leg Extension",
+    "equipmentId": "leg_extension_machine",
+    "secondaryEquipmentIds": [],
+    "category": "isolation",
+    "difficulty": "Başlangıç",
+    "primaryMuscles": ["quads"],
+    "secondaryMuscles": [],
+    "machineSetup": {
+      "seatHeight": "EN ÖNEMLİ AYAR: Sırtlığı ileri-geri ayarlayarak diz eklemini makinenin yanındaki döner eksen (pivot) noktasıyla tam hizala.",
+      "pinAndWeight": "Alt bacak (kaval/bilek) pedini ayak bileğinin hemen üstüne oturacak şekilde ayarla; başlangıç açı pimini rahat bükülü konumda (genellikle 2–3) seç.",
+      "gripAndStance": "Ayak parmak uçlarını hafifçe yukarı çek (dorsifleksiyon) ve düz karşıya baktır.",
+      "bodyPosition": "Kalçanı ve belini koltuğa iyice göm; ellerinle yan kolları kavrayarak kalçanın kalkmasını engelle.",
+      "safetyCheck": "Diz problemi yaşıyorsan en dip bükülme açısını bir kademe daralt ve hafif yükle yüksek tekrar çalış."
+    },
+    "executionSteps": [
+      "Koltuk tutamaçlarından kendini aşağı doğru sabitleyerek başla.",
+      "Kontrollü ve akıcı bir hareketle bacaklarını yukarı doğru düzleştir.",
+      "Tepe noktada ön bacak (quadriceps) kaslarını 1–2 saniye sık.",
+      "Ağırlığı 3 saniyede yavaşça geri indir, plakalar birbirine vurmadan tekrar et."
+    ],
+    "breathing": "Bacakları yukarı kaldırırken nefes ver, indirirken nefes al.",
+    "tempo": "3-0-1-1",
+    "tempoNote": "Tepe sıkıştırması rektus femoris liflerini maksimum uyarır.",
+    "commonMistakes": [
+      { "mistake": "Ağırlığı savurup tekme atmak", "fix": "Hafiflet ve tüm hareket boyunca akıcı gerilimi koru." },
+      { "mistake": "Kalçayı koltuktan kaldırıp momentum eklemek", "fix": "Yan kulpları çekerek kendini koltuğa kilitle." },
+      { "mistake": "Diz ekseninin makine pivotundan önde/geride kalması", "fix": "Sırtlık pimini ayarlayarak iki eklem noktasını aynı hizaya getir." }
+    ],
+    "proTips": [
+      "Bacak gününün sonunda ön bacakları tamamen tükenişe götürmek için en güvenli izolasyon hareketidir.",
+      "İki bacak arasında fark varsa son 1 seti tek bacak olarak yapabilirsin."
+    ],
+    "alternatives": [
+      { "exerciseId": "dumbbell-bulgarian-split-squat", "reason": "Evde/dambılla ön bacak yanması sağlayan güçlü alternatif." },
+      { "exerciseId": "goblet-squat", "reason": "Minimal ekipmanla quad çalışması." }
+    ],
+    "defaultRestSeconds": 75,
+    "defaultSets": 3,
+    "defaultRepRange": "12-15",
+    "animationType": "leg_extension"
+  },
+  {
+    "id": "seated-leg-curl",
+    "name": "Leg Curl (Arka Bacak Makinesi)",
+    "englishName": "Seated / Lying Leg Curl",
+    "equipmentId": "leg_curl_machine",
+    "secondaryEquipmentIds": [],
+    "category": "isolation",
+    "difficulty": "Başlangıç",
+    "primaryMuscles": ["hamstrings"],
+    "secondaryMuscles": ["calves"],
+    "machineSetup": {
+      "seatHeight": "Oturarak makinede diz eklemini döner eksenle (pivot) hizala; sırtlık ayarını buna göre çek veya it.",
+      "pinAndWeight": "Uyluk üstü kilitleme pedini bacaklarının üstüne sıkıca indir. Alt ped aşil tendonunun hemen üzerinde dursun.",
+      "gripAndStance": "Ayak parmak uçlarını hafifçe kendine çek ve bacakları paralel tut.",
+      "bodyPosition": "Sırtın pede tam yaslı (ya da oturarak makinede hafifçe öne eğilmek hamstring esnemesini artırır), eller tutamaçlarda sabit.",
+      "safetyCheck": "Üst pedin hareket sırasında gevşemediğinden emin ol."
+    },
+    "executionSteps": [
+      "Bacaklarını öne doğru düzleştirip arka bacak kaslarında esneme hissederek başla.",
+      "Topuklarını kalçanın altına doğru güçlüce çek.",
+      "En bükülü noktada hamstring kaslarını 1 saniye sık.",
+      "3 saniyede yavaşça geri uzatarak bir sonraki tekrara geç."
+    ],
+    "breathing": "Topukları çekerken nefes ver, geri açarken nefes al.",
+    "tempo": "3-0-1-1",
+    "tempoNote": "Oturarak leg curl kalça bükülü olduğu için hamstringleri daha uzun boyda çalıştırır.",
+    "commonMistakes": [
+      { "mistake": "Kalçayı koltuktan/pedden kaldırmak", "fix": "Üst kilitleme pedini bir kademe daha sıkı ayarla ve ağırlığı düşür." },
+      { "mistake": "Hareketi yarım bırakıp geri zıplatmak", "fix": "Plakalar değmeden tam esneme noktasına kadar kontrollü aç." },
+      { "mistake": "Baldır krampı girmesini tetikleyecek kadar parmak ucunu uzatmak", "fix": "Ayak bileğini nötr veya hafif kendine çekili tut." }
+    ],
+    "proTips": [
+      "Squat/Leg press öncesinde 2 hafif set leg curl yapmak diz eklemlerini harika ısıtır.",
+      "Gövdeni hafif öne eğmek arka bacağın üst kısmını ekstra esnetir."
+    ],
+    "alternatives": [
+      { "exerciseId": "romanian-deadlift", "reason": "Makine doluysa en güçlü bileşik arka bacak hareketi." },
+      { "exerciseId": "hip-thrust", "reason": "Kalça ve arka bacağı birlikte güçlendiren alternatif." }
+    ],
+    "defaultRestSeconds": 75,
+    "defaultSets": 3,
+    "defaultRepRange": "12-15",
+    "animationType": "leg_curl"
+  },
+  {
+    "id": "romanian-deadlift",
+    "name": "Romen Deadlift (RDL)",
+    "englishName": "Romanian Deadlift",
+    "equipmentId": "barbell",
+    "secondaryEquipmentIds": ["dumbbell"],
+    "category": "compound",
+    "difficulty": "Orta",
+    "primaryMuscles": ["hamstrings", "glutes"],
+    "secondaryMuscles": ["lower_back", "upper_back", "forearms"],
+    "machineSetup": {
+      "seatHeight": "Rack kullanıyorsan barı uyluk ortasında başlatıp bir adım geri çık; dambılla da birebir aynı formda uygulanır.",
+      "pinAndWeight": "Ağırlık odak noktası arka bacak esnemesidir; aşırı egolu yük seçme. Kelepçeleri kapat.",
+      "gripAndStance": "Ayaklarını kalça genişliğinde ve paralel tut. Barı omuz genişliğinde üstten kavra.",
+      "bodyPosition": "Kürek kemiklerini geriye ve aşağı sabitle (latlar aktif), dizler çok hafif (15°) bükülü kalsın.",
+      "safetyCheck": "Omurga boyundan kuyruk sokumuna kadar düz bir cetvel gibi olmalı."
+    },
+    "executionSteps": [
+      "Üstte derin nefes al, karnını sık ve barı uyluklarına temas ettirerek tut.",
+      "Diz açısını sabit tutarken kalçanı dümdüz geriye doğru it (hip hinge) ve barı kaval kemiğin boyunca indir.",
+      "Kalçan daha fazla geriye gitmediğinde (genellikle diz kapağının hemen altı / orta kaval) arka bacakta yoğun esneme hisset.",
+      "Kalçanı öne doğru iterek ve glutes sıkarak dik konuma geri dön."
+    ],
+    "breathing": "İniş öncesi nefes al ve karnı kilitle, kalkışta kontrollü ver.",
+    "tempo": "3-1-1-0",
+    "tempoNote": "Kalça geriye itildiği sürece in; belden eğilmeye başladığın an dur.",
+    "commonMistakes": [
+      { "mistake": "Hareketi squata çevirip dizleri fazla bükmek", "fix": "Dizleri hafif bükülü kilitle; hareket sadece kalça ekleminden yapılmalı." },
+      { "mistake": "Barı bacaklardan uzağa sarkıtmak", "fix": "Bar tüm hareket boyunca uyluk ve kaval kemiğine adeta sürtünerek inmeli." },
+      { "mistake": "Belin yuvarlanması ve tepede geriye yaslanmak", "fix": "Tepede dik dur ve sadece kalçayı sık; aşırı geriye eğilme." }
+    ],
+    "proTips": [
+      "Ellerin arka bacaktan önce yoruluyorsa çekiş kayışı (straps) kullanmak set kalitesini ikiye katlar.",
+      "Arkadaki bir duvara kalçanla dokunmaya çalışıyormuş gibi hayal etmek tekniği anında çözer."
+    ],
+    "alternatives": [
+      { "exerciseId": "seated-leg-curl", "reason": "Beli yormadan arka bacak izolasyonu için." },
+      { "exerciseId": "dumbbell-bulgarian-split-squat", "reason": "Evde dambılla arka zincir ve kalça vurgusu için." }
+    ],
+    "defaultRestSeconds": 135,
+    "defaultSets": 3,
+    "defaultRepRange": "8-10",
+    "animationType": "rdl"
+  },
+  {
+    "id": "hip-thrust",
+    "name": "Halterle Hip Thrust (Kalça İtişi)",
+    "englishName": "Barbell Hip Thrust",
+    "equipmentId": "barbell",
+    "secondaryEquipmentIds": ["flat_bench"],
+    "category": "compound",
+    "difficulty": "Orta",
+    "primaryMuscles": ["glutes"],
+    "secondaryMuscles": ["hamstrings", "abs"],
+    "machineSetup": {
+      "seatHeight": "Sabit düz sehpanın önüne sırtın değecek şekilde otur; kürek kemiklerinin alt ucu sehpa kenarına yaslanmalı.",
+      "pinAndWeight": "Mutlaka kalın bar pedi (squat pad) veya katlanmış mat kullan; barı kalça kırışığına yerleştir.",
+      "gripAndStance": "Ayaklarını yere tam bas; tepe noktada kaval kemiklerin yere tam 90° dik olmalı.",
+      "bodyPosition": "Çeneni hafifçe göğsüne yaklaştır (tucked chin) ve bakışlarını öne sabitle; başını geriye atma.",
+      "safetyCheck": "Sehpanın duvara veya ağır bir desteğe yaslanarak kaymadığından emin ol."
+    },
+    "executionSteps": [
+      "Ellerinle barı kalça üzerinde dengele, derin nefes alıp karnını sık.",
+      "Topuklarından güç alarak kalçanı yukarı doğru it; omuz, kalça ve dizlerin tek düz çizgi oluşturmalı.",
+      "Tepe noktada kalçanı (glutes) 1–2 saniye boyunca maksimum sık.",
+      "Belini çukurlaştırmadan kontrollü biçimde aşağı in."
+    ],
+    "breathing": "İtişte nefes ver (veya tepede ver), inişte nefes al.",
+    "tempo": "2-0-1-2",
+    "tempoNote": "Tepedeki 2 saniyelik tam sıkıştırma kalça kaslarının gelişim anahtarıdır.",
+    "commonMistakes": [
+      { "mistake": "Kalça yerine beli geriye bükerek itmek", "fix": "Kaburgalarını aşağı çek, çeneyi göğsüne yakın tut ve sadece kalçayı kilitle." },
+      { "mistake": "Ayakları çok yakın veya çok uzak koymak", "fix": "Tepede kaval kemiklerin yere tam dik (90°) olana kadar ayak yerini ayarla." },
+      { "mistake": "Bacakların içi/dışı yerine parmak uçlarından itmek", "fix": "Tüm ayak tabanından, özellikle topuklardan it." }
+    ],
+    "proTips": [
+      "Evde halter yoksa ağır bir dambılı kalça üzerine alıp tek bacak hip thrust yapabilirsin.",
+      "Dizlerin üstüne hafif bir direnç bandı takmak üst kalça aktivasyonunu artırır."
+    ],
+    "alternatives": [
+      { "exerciseId": "romanian-deadlift", "reason": "Bar pedi veya uygun sehpa yoksa güçlü kalça alternatifi." },
+      { "exerciseId": "dumbbell-bulgarian-split-squat", "reason": "Evde dambılla yüksek kalça gerilimi sağlayan alternatif." }
+    ],
+    "defaultRestSeconds": 120,
+    "defaultSets": 4,
+    "defaultRepRange": "8-12",
+    "animationType": "hip_thrust"
+  },
+  {
+    "id": "standing-calf-raise",
+    "name": "Calf Raise (Baldır Yükselme)",
+    "englishName": "Standing Calf Raise",
+    "equipmentId": "calf_raise_machine",
+    "secondaryEquipmentIds": [],
+    "category": "isolation",
+    "difficulty": "Başlangıç",
+    "primaryMuscles": ["calves"],
+    "secondaryMuscles": [],
+    "machineSetup": {
+      "seatHeight": "Omuz pedlerini ayaktayken dizler hafif bükülü girecek yüksekliğe ayarla; kalktığında yük direkt omuzlarına otursun.",
+      "pinAndWeight": "Pimi kontrol et; baldırlar hızlı toparlanır ama kontrollü tekrarla çalışmak gerekir.",
+      "gripAndStance": "Ayak parmak uçları ve tarak kısmını platformun kenarına koy; topuklar boşlukta dursun.",
+      "bodyPosition": "Dizler düz ama kilitlenmemiş, karın ve kalça sıkı, bel nötr.",
+      "safetyCheck": "Platform kenarı kaygan değilse uygula; ter varsa havluyla sil."
+    },
+    "executionSteps": [
+      "Topuklarını olabildiğince aşağı indirip baldırlarda tam esneme yakala ve 2 saniye bekle.",
+      "Ayak parmak uçlarınla platformu iterek yüksel.",
+      "En tepe noktada 1 saniye boyunca baldırları sertçe sık.",
+      "3 saniyede kontrollü geri inerek esneme noktasına dön."
+    ],
+    "breathing": "Yükselirken nefes ver, inerken nefes al.",
+    "tempo": "3-2-1-1",
+    "tempoNote": "Aşil tendonunun yay gibi zıplamasını engellemek için dipte 2 saniye durmak şarttır.",
+    "commonMistakes": [
+      { "mistake": "Hızlı hızlı yaylanarak tekrar yapmak", "fix": "Dipte 2 saniye tam durakla; ağırlığı yarıya indirsen bile çok daha etkili olur." },
+      { "mistake": "Dizleri büküp kalkarak itişe yardım etmek", "fix": "Bacaklarını hareket boyunca düz tut, sadece ayak bileğinden hareket et." },
+      { "mistake": "Tam yükselmeden veya tam inmeden kesmek", "fix": "Tam hareket açıklığı (full ROM) baldır gelişiminin anahtarıdır." }
+    ],
+    "proTips": [
+      "Makine yoksa dambılla bir basamak kenarında tek bacak calf raise yapabilirsin.",
+      "Baldır kaslarını haftada 2–3 kez, 12–20 tekrar bandında çalıştırmak verimlidir."
+    ],
+    "alternatives": [
+      { "exerciseId": "goblet-squat", "reason": "Evde alt bacak ve baldır koordinasyonu için." },
+      { "exerciseId": "leg-press-45", "reason": "Leg press platformu kenarında parmak uçlarıyla calf press yapılabilir." }
+    ],
+    "defaultRestSeconds": 60,
+    "defaultSets": 4,
+    "defaultRepRange": "12-15",
+    "animationType": "calf_raise"
+  },
+  {
+    "id": "goblet-squat",
+    "name": "Goblet Squat (Dambıl Kadeh Squat)",
+    "englishName": "Dumbbell Goblet Squat",
+    "equipmentId": "dumbbell",
+    "secondaryEquipmentIds": [],
+    "category": "compound",
+    "difficulty": "Başlangıç",
+    "primaryMuscles": ["quads", "glutes"],
+    "secondaryMuscles": ["abs", "upper_back"],
+    "machineSetup": {
+      "seatHeight": "Herhangi bir sehpa veya makine gerekmez; düz, kaymaz bir alan yeterlidir.",
+      "pinAndWeight": "Tek bir dambılı iki elinle üst başlığından avuç içlerin yukarı bakacak şekilde göğsünün önünde tut.",
+      "gripAndStance": "Ayaklarını omuz genişliğinin biraz dışında, parmak uçları hafif dışa dönük konumlandır.",
+      "bodyPosition": "Dambılı göğsüne yakın tut, dirseklerini içeri ve aşağı yönlendir, sırtını dik tut.",
+      "safetyCheck": "Dambılı gövdeden uzaklaştırırsan belin yorulur; göğüs kemiğine yakın kalsın."
+    },
+    "executionSteps": [
+      "Derin nefes alıp karnını sık.",
+      "Dirseklerin dizlerinin iç kısmına inecek şekilde kalçanı kontrollü aşağı düşür.",
+      "En derin noktada göğsünü açık tutarak 1 saniye bekle.",
+      "Topuklarından ve ayak ortasından yeri iterek güçlüce doğrul."
+    ],
+    "breathing": "İnişte nefes al, kalkarken nefes ver.",
+    "tempo": "3-1-1-0",
+    "tempoNote": "Öndeki ağırlık doğal bir denge sağlar ve dik omurga tekniğini kolaylaştırır.",
+    "commonMistakes": [
+      { "mistake": "Topukların yerden kalkması", "fix": "Ayaklarını hafifçe genişlet veya topuk altına ince kitap/plaka koy." },
+      { "mistake": "Gövdenin öne kapanması", "fix": "Bakışını karşıya al ve dirsekleri gövdeye yakın tut." },
+      { "mistake": "Yarım derinlikte geri dönmek", "fix": "Uylukların yere paralel veya biraz altına inmesini hedefle." }
+    ],
+    "proTips": [
+      "Evde veya seyahatte en hızlı ve güvenli bacak hareketidir.",
+      "Büyük dambıl ağırlıkların yoksa 3–4 saniyelik yavaş inişle zorluğu kolayca artırabilirsin."
+    ],
+    "alternatives": [
+      { "exerciseId": "barbell-back-squat", "reason": "Salonda çok daha yüksek ağırlıkla squat için." },
+      { "exerciseId": "leg-press-45", "reason": "Salonda sabit yörüngeli bacak presi alternatifi." }
+    ],
+    "defaultRestSeconds": 90,
+    "defaultSets": 4,
+    "defaultRepRange": "10-15",
+    "animationType": "squat"
+  },
+  {
+    "id": "dumbbell-bulgarian-split-squat",
+    "name": "Bulgar Split Squat (Tek Bacak)",
+    "englishName": "Dumbbell Bulgarian Split Squat",
+    "equipmentId": "dumbbell",
+    "secondaryEquipmentIds": ["flat_bench"],
+    "category": "compound",
+    "difficulty": "Orta",
+    "primaryMuscles": ["quads", "glutes"],
+    "secondaryMuscles": ["hamstrings", "abs"],
+    "machineSetup": {
+      "seatHeight": "Evde kanepe/sandalye, salonda düz sehpa kullan. Diz hizası veya biraz altı ideal yüksekliktir.",
+      "pinAndWeight": "İki eline dengeli dambıllar al (veya başlangıçta vücut ağırlığıyla başla).",
+      "gripAndStance": "Arka ayağın üstünü sehpaya koy; ön ayağını sehpadan yaklaşık 2–3 ayak boyu öne konumlandır.",
+      "bodyPosition": "Kalça odaklı için gövdeyi hafif öne eğ; ön bacak (quad) odaklı için daha dik dur.",
+      "safetyCheck": "Dengeyi korumak için iki ayağın aynı çizgide değil, raylar gibi kalça genişliğinde hizalansın."
+    },
+    "executionSteps": [
+      "Derin nefes alıp karnını sık, öndeki bacağa ağırlığın %85'ini ver.",
+      "Arka dizini kontrollü biçimde yere doğru indir.",
+      "Ön uyluk yere paralel veya biraz altına indiğinde 1 saniye durakla.",
+      "Ön ayak tabanıyla yeri iterek dikleş; bir bacağın setini bitirip diğerine geç."
+    ],
+    "breathing": "İnişte nefes al, itişte nefes ver.",
+    "tempo": "2-1-1-0",
+    "tempoNote": "Tek bacak olduğu için bel yükü çok düşük, bacak-kalça uyarısı çok yüksektir.",
+    "commonMistakes": [
+      { "mistake": "İki ayağı tek çizgiye koyup denge kaybetmek", "fix": "Ayakların arasında kalça genişliği kadar yatay mesafe bırak." },
+      { "mistake": "Arka ayakla aşırı itiş yapmak", "fix": "Arka ayağı sadece denge noktası gibi kullan." },
+      { "mistake": "Ön dizin içe çökmesi", "fix": "Dizi ön ayak parmak ucu çizgisinde tut." }
+    ],
+    "proTips": [
+      "İlk sette zayıf bacağınla başla, güçlü bacağında aynı tekrar sayısında dur.",
+      "Evde ağır halter olmadan ciddi bacak hipertrofisi sağlayan 1 numaralı harekettir."
+    ],
+    "alternatives": [
+      { "exerciseId": "leg-press-45", "reason": "Salonda daha stabil çift bacak alternatifi." },
+      { "exerciseId": "hack-squat", "reason": "Salonda ön bacak odaklı makine alternatifi." }
+    ],
+    "defaultRestSeconds": 90,
+    "defaultSets": 3,
+    "defaultRepRange": "10-12",
+    "animationType": "squat"
+  },
+  {
+    "id": "shoulder-press-machine",
+    "name": "Omuz Pres Makinesi",
+    "englishName": "Seated Shoulder Press Machine",
+    "equipmentId": "shoulder_press_machine",
+    "secondaryEquipmentIds": [],
+    "category": "compound",
+    "difficulty": "Başlangıç",
+    "primaryMuscles": ["front_delts", "side_delts"],
+    "secondaryMuscles": ["triceps"],
+    "machineSetup": {
+      "seatHeight": "Tutma kolları otururken çene – kulak memesi hizasında olacak şekilde koltuk pimi ayarlanmalı.",
+      "pinAndWeight": "Plaka pimini kontrol et; başlangıç yüksekliği omuz eklemini zorlamamalı.",
+      "gripAndStance": "Geniş veya nötr tutuşu seç; ayaklar yere tam basılı.",
+      "bodyPosition": "Sırtını ve başını pede tam yasla, belini aşırı çukurlaştırmadan karnını sık.",
+      "safetyCheck": "Ellerini bırakmadan önce ağırlığı en dip noktaya yavaşça indir."
+    },
+    "executionSteps": [
+      "Omuzlarını aşağıda tutarak tutamaçları kavra.",
+      "Dirsekleri gövdeye hafifçe önde (scapular plane) tutarak yukarı it.",
+      "Tepede dirsekleri sertçe kilitlemeden 1 saniye dur.",
+      "3 saniyede kontrollü biçimde kulak hizasına geri indir."
+    ],
+    "breathing": "Yukarı iterken nefes ver, aşağı indirirken nefes al.",
+    "tempo": "3-0-1-0",
+    "tempoNote": "Sabit yörünge sayesinde omuzlara odaklanıp güvenle tükenişe yaklaşabilirsin.",
+    "commonMistakes": [
+      { "mistake": "Koltuk çok alçak olduğu için omuzları aşırı esnetmek", "fix": "Koltuk pimini yükseltip tutamaçları çene-kulak hizasına getir." },
+      { "mistake": "Belin pedden kopması ve harekete eğim vermek", "fix": "Karnını sık, göğsünü sabit tut ve ağırlığı düşür." },
+      { "mistake": "Dirsekleri 180° yana zorlamak", "fix": "Omuz sağlığı için hafif önde (nötr) tutuşu tercih et." }
+    ],
+    "proTips": [
+      "Dambıl omuz pres sehpaları dolu olduğunda en hızlı ve güvenli alternatiftir.",
+      "Set sonunda 10–15 sn dinlenip birkaç ekstra tekrar (rest-pause) yapmaya uygundur."
+    ],
+    "alternatives": [
+      { "exerciseId": "seated-dumbbell-shoulder-press", "reason": "Evde veya serbest ağırlıkla en iyi dikey omuz itişi." },
+      { "exerciseId": "dumbbell-lateral-raise", "reason": "Yan omuz odaklı izolasyon seçeneği." }
+    ],
+    "defaultRestSeconds": 90,
+    "defaultSets": 3,
+    "defaultRepRange": "8-12",
+    "animationType": "shoulder_press"
+  },
+  {
+    "id": "seated-dumbbell-shoulder-press",
+    "name": "Oturarak Dambıl Omuz Pres",
+    "englishName": "Seated Dumbbell Shoulder Press",
+    "equipmentId": "dumbbell",
+    "secondaryEquipmentIds": ["incline_bench"],
+    "category": "compound",
+    "difficulty": "Başlangıç",
+    "primaryMuscles": ["front_delts", "side_delts"],
+    "secondaryMuscles": ["triceps", "upper_back"],
+    "machineSetup": {
+      "seatHeight": "Sehpayı tam 90° değil, bir kademe eğimli (75°–85°) ayarla; bu boyun ve omuz eklemine daha rahattır. Evde sağlam bir sandalye veya ayakta yapabilirsin.",
+      "pinAndWeight": "İki dengeli dambılı dizlerinin üstüne al.",
+      "gripAndStance": "Avuç içleri öne veya hafif içe (45° nötr) dönük kavra.",
+      "bodyPosition": "Ayakları yere sağlam bas, sırtını pede daya, karnını sık.",
+      "safetyCheck": "Dambılları dizlerinle yukarı sıçratarak omuz hizasına al; tek kolla eğilip yerden çekme."
+    },
+    "executionSteps": [
+      "Dambılları kulak hizasında, dirsekler hafifçe önde (30° skapular düzlem) konumlandır.",
+      "Başının üstüne doğru dengeli bir yayla it; dambılları tepede birbirine vurma.",
+      "Kısa kontrollü bir beklemenin ardından 3 saniyede kulak hizasına geri indir."
+    ],
+    "breathing": "Yukarı iterken nefes ver, indirirken nefes al.",
+    "tempo": "3-0-1-0",
+    "tempoNote": "Dirsekleri omuzun hafif önünde tutmak rotator manşet sıkışmasını engeller.",
+    "commonMistakes": [
+      { "mistake": "Beli sehpadan ayırıp göğüs presine çevirmek", "fix": "Ağırlığı düşür ve belini sehpaya yapışık tut." },
+      { "mistake": "Dambılları kulakların üstünde yarım indirmek", "fix": "Çene–kulak seviyesine kadar tam hareket açıklığı kullan." },
+      { "mistake": "Dambılları tepede sertçe çarptırmak", "fix": "Tepede 5 cm boşluk bırak." }
+    ],
+    "proTips": [
+      "Evde sehpa yoksa ayakta (standing overhead press) yaparak core kaslarını da ekstra çalıştırabilirsin.",
+      "Nötr (avuçlar birbirine dönük) tutuş omuz ağrısı yaşayanlar için harika bir varyasyondur."
+    ],
+    "alternatives": [
+      { "exerciseId": "shoulder-press-machine", "reason": "Salonda stabil makineli omuz pres alternatifi." },
+      { "exerciseId": "dumbbell-lateral-raise", "reason": "Dikey itiş yerine omuz başı genişliği için." }
+    ],
+    "defaultRestSeconds": 105,
+    "defaultSets": 3,
+    "defaultRepRange": "8-12",
+    "animationType": "shoulder_press"
+  },
+  {
+    "id": "dumbbell-lateral-raise",
+    "name": "Dambıl Yan Açış (Lateral Raise)",
+    "englishName": "Dumbbell Lateral Raise",
+    "equipmentId": "dumbbell",
+    "secondaryEquipmentIds": [],
+    "category": "isolation",
+    "difficulty": "Başlangıç",
+    "primaryMuscles": ["side_delts"],
+    "secondaryMuscles": ["front_delts", "upper_back"],
+    "machineSetup": {
+      "seatHeight": "Ayakta veya dik oturarak uygulanır. Oturmak momentum kullanmayı engeller.",
+      "pinAndWeight": "Mütevazı bir ağırlık seç — yan omuz küçük bir kastır; ağır dambıl trapeze kaçar.",
+      "gripAndStance": "Ayaklar kalça genişliğinde, dizler hafif bükülü. Dambılları hafif öne (uyluk önünde değil, yanında) tut.",
+      "bodyPosition": "Gövde çok hafif (5°–10°) öne eğik, omuzlar aşağıda (trapezler gevşek), boyun uzun.",
+      "safetyCheck": "Sırtını sallama; kontrol edemediğin ağırlıkta mutlaka düşür."
+    },
+    "executionSteps": [
+      "Dirseklerini çok hafif (15°) bükülü sabit tut.",
+      "Dambılları tam yana değil, yaklaşık 30° öne açıyla (skapular düzlem) ve dirseklerin ellerden biraz yukarıda kalacak şekilde kaldır.",
+      "Kollar yere paralel olduğunda (omuz hizası) 1 saniye bekle.",
+      "3 saniyede yavaşça geri indir, uyluklara çarptırmadan bir sonraki tekrara başla."
+    ],
+    "breathing": "Kolları kaldırırken nefes ver, indirirken nefes al.",
+    "tempo": "3-0-1-1",
+    "tempoNote": "Hafif ağırlık, yavaş iniş ve 12–20 tekrar yan omuz hipertrofisinde altın standarttır.",
+    "commonMistakes": [
+      { "mistake": "Omuzları kulaklara doğru silkerek trapezi devreye sokmak", "fix": "Ağırlığı düşür ve dambılları yukarı değil odanın yan duvarlarına doğru ittiğini hayal et." },
+      { "mistake": "Beli sallayarak ağırlığı fırlatmak", "fix": "Oturarak veya sırtını bir direğe yaslayarak uygula." },
+      { "mistake": "Omuz hizasını çok geçip baş üstüne kaldırmak", "fix": "Paralel (90°) hizada durakla ve kontrollü indir." }
+    ],
+    "proTips": [
+      "Omuz genişliği (V-taper) görünümü için haftalık antrenmanının en yüksek getirili izolasyon hareketidir.",
+      "Evde son seti hafif direnç bandıyla drop-set olarak tamamlayabilirsin."
+    ],
+    "alternatives": [
+      { "exerciseId": "cable-face-pull", "reason": "Arka/yan omuz ve omuz sağlığı için kablo alternatifi." },
+      { "exerciseId": "shoulder-press-machine", "reason": "Daha ağır bileşik omuz çalışması için." }
+    ],
+    "defaultRestSeconds": 60,
+    "defaultSets": 3,
+    "defaultRepRange": "12-15",
+    "animationType": "lateral_raise"
+  },
+  {
+    "id": "cable-face-pull",
+    "name": "Kablo Face Pull (Arka Omuz & Postür)",
+    "englishName": "Cable Rope Face Pull",
+    "equipmentId": "cable_crossover",
+    "secondaryEquipmentIds": ["resistance_band"],
+    "category": "isolation",
+    "difficulty": "Başlangıç",
+    "primaryMuscles": ["rear_delts", "upper_back"],
+    "secondaryMuscles": ["side_delts", "biceps"],
+    "machineSetup": {
+      "seatHeight": "Makarayı göz veya alın hizasına (üst-orta kademe) sabitle.",
+      "pinAndWeight": "Çift halat (rope) aparatını karabinaya tak. Hafif-orta bir ağırlık seç.",
+      "gripAndStance": "Halatı başparmaklar kendine bakacak (ters/nötr) şekilde kavra; makineden 2 adım geri çık ve bir ayağını hafifçe öne koyarak denge kur.",
+      "bodyPosition": "Göğsün dik, karnın sıkılı, kablo gerilimi kollar önde düzken bile aktif olmalı.",
+      "safetyCheck": "Geriye doğru düşmemek için atletik duruş (split stance) al."
+    },
+    "executionSteps": [
+      "Kollarını önde uzatıp omuzlarını hafif öne bırakarak başla.",
+      "Halat uçlarını iki yana açarak alnına / göz hizana doğru çek.",
+      "Çekişin sonunda ellerini omuz hizasının üstüne, başparmaklarını geriye doğru çevirerek dış rotasyon yap.",
+      "Arka omuz ve üst sırtı 1–2 saniye sık, sonra 3 saniyede kontrollü geri sal."
+    ],
+    "breathing": "Alnına çekerken nefes ver, geri salarken nefes al.",
+    "tempo": "2-0-1-2",
+    "tempoNote": "Burada amaç ağır yük değil, omuz manşeti ve arka omuz kontrolüdür.",
+    "commonMistakes": [
+      { "mistake": "Çok ağır takıp sırtını geriye eğerek çekmek", "fix": "Ağırlığı düşür ve dik duruşunu hiç bozma." },
+      { "mistake": "Eller önde, dirsekler geride kalacak şekilde çekmek (trapez/sırt çeker gibi)", "fix": "Son pozisyonda 'double biceps' pozu veriyormuş gibi ellerin geride, dirseklerin aşağıda olsun." },
+      { "mistake": "Halatı boyun yerine göğse çekmek", "fix": "Makara yüksekliğini göz/alın hizasına al." }
+    ],
+    "proTips": [
+      "Masa başı çalışanlar ve ağır bench press yapanlar için haftada 2–3 kez yapılması omuz sağlığını korur.",
+      "Evde kapıya sabitlenmiş bir direnç bandıyla birebir aynı şekilde yapabilirsin."
+    ],
+    "alternatives": [
+      { "exerciseId": "dumbbell-lateral-raise", "reason": "Evde kablo/bant yoksa dambılla omuz dengesi için." },
+      { "exerciseId": "seated-cable-row", "reason": "Üst sırt ve arka omuz için geniş tutuş kablo çekişi." }
+    ],
+    "defaultRestSeconds": 60,
+    "defaultSets": 3,
+    "defaultRepRange": "15-20",
+    "animationType": "face_pull"
+  },
+  {
+    "id": "ez-bar-curl",
+    "name": "EZ Bar Biceps Curl",
+    "englishName": "EZ-Bar Bicep Curl",
+    "equipmentId": "ez_bar",
+    "secondaryEquipmentIds": [],
+    "category": "isolation",
+    "difficulty": "Başlangıç",
+    "primaryMuscles": ["biceps"],
+    "secondaryMuscles": ["forearms"],
+    "machineSetup": {
+      "seatHeight": "Ayakta uygulanır; sırtını duvara yaslayarak yaparsan hile şansı sıfırlanır.",
+      "pinAndWeight": "Plakaları eşit tak ve kelepçeleri kapat.",
+      "gripAndStance": "İç açılı kıvrımdan tutarsan uzun baş (dış biceps), dış açılı kıvrımdan tutarsan kısa baş daha belirgin çalışır.",
+      "bodyPosition": "Ayaklar kalça genişliğinde, karın ve kalça sıkılı, dirsekler gövde yanına yapışık.",
+      "safetyCheck": "Bileklerini bükük tutma; EZ barın açısı bileği doğal konumda tutmak içindir."
+    },
+    "executionSteps": [
+      "Dirseklerini gövde yanına sabitle ve barı uyluk önünde tut.",
+      "Omuzlarını oynatmadan sadece dirsek ekleminden bükerek barı göğüs hizasına kaldır.",
+      "Tepe noktada biceps kaslarını 1 saniye sertçe sık.",
+      "3 saniyede kontrollü geri indirerek dirsekleri neredeyse tam aç."
+    ],
+    "breathing": "Kaldırırken nefes ver, indirirken nefes al.",
+    "tempo": "3-0-1-1",
+    "tempoNote": "Yavaş iniş biceps gelişiminin en hızlı tetikleyicisidir.",
+    "commonMistakes": [
+      { "mistake": "Beli geriye atıp barı savurmak", "fix": "Ağırlığı düşür, kalçanı ve karnını kilitle." },
+      { "mistake": "Dirsekleri kaldırma sırasında öne çok kaydırmak", "fix": "Üst kolların gövdeye yakın dikey hattını koru." },
+      { "mistake": "Aşağıda yarım açıp bırakmak", "fix": "Tam esneme için alt noktaya kadar kontrollü in." }
+    ],
+    "proTips": [
+      "Düz barda bilek ağrısı yaşıyorsan EZ bar her zaman daha eklem dostu bir seçimdir.",
+      "Plaka ağırlığını küçük artışlarla (1,25 kg) düzenli yükselt."
+    ],
+    "alternatives": [
+      { "exerciseId": "preacher-curl-machine", "reason": "Hilesiz makine izolasyonu için." },
+      { "exerciseId": "dumbbell-hammer-curl", "reason": "Evde dambılla ön kol + biceps kalınlığı için." }
+    ],
+    "defaultRestSeconds": 75,
+    "defaultSets": 3,
+    "defaultRepRange": "10-12",
+    "animationType": "bicep_curl"
+  },
+  {
+    "id": "preacher-curl-machine",
+    "name": "Preacher Curl (Scott) Makinesi",
+    "englishName": "Preacher Curl Machine",
+    "equipmentId": "preacher_curl_machine",
+    "secondaryEquipmentIds": [],
+    "category": "isolation",
+    "difficulty": "Başlangıç",
+    "primaryMuscles": ["biceps"],
+    "secondaryMuscles": ["forearms"],
+    "machineSetup": {
+      "seatHeight": "EN ÖNEMLİ AYAR: Koltuk yüksekliğini koltuk altların eğimli pedin üst kenarına boşluksuz oturacak şekilde ayarla.",
+      "pinAndWeight": "Pimi kontrol et; bu harekette momentum sıfır olduğu için ayakta yaptığın curl'den %25–30 daha hafif seç.",
+      "gripAndStance": "Tutamaçları avuç içleri yukarı veya hafif açılı kavra; üst kollarını pede tamamen yasla.",
+      "bodyPosition": "Göğüs pede yakın, omuzlar gevşek ve aşağıda.",
+      "safetyCheck": "En dip noktada dirseklerini aşırı hızlı düzleştirme; biceps tendonunu korumak için son 10°'de kontrollü ol."
+    },
+    "executionSteps": [
+      "Dirseklerin sabit ve ön kollar pede paralel yakın konumda başla.",
+      "Omuzlarını pede bastırmadan sadece ön kolları yukarı doğru bük.",
+      "Tepe noktada biceps'i 1 saniye sık.",
+      "3 saniyede yavaşça geri indirip gerilimi koru."
+    ],
+    "breathing": "Bükerken nefes ver, açarken nefes al.",
+    "tempo": "3-0-1-1",
+    "tempoNote": "Hile yapma şansı olmadığı için saf biceps gerilimi üretir.",
+    "commonMistakes": [
+      { "mistake": "Koltuk çok yüksek/alçak olduğu için dirseklerin pede oturmaması", "fix": "Koltuk pimini koltuk altı pedin tam üstünde olacak şekilde yeniden ayarla." },
+      { "mistake": "Ağır kiloda en dip noktaya sertçe düşürmek", "fix": "Tendon sağlığı için inişi yavaşlat ve ağırlığı hafiflet." },
+      { "mistake": "Tutamaçları çekerken gövdeyi geriye yatırmak", "fix": "Göğsünü sabit tut, sadece kollar çalışsın." }
+    ],
+    "proTips": [
+      "Son 3–4 tekrar çok zorlaştığında diğer elinle hafifçe destek alıp yavaş negatif inişle bitirebilirsin.",
+      "İki kol arasındaki farkı görmek için tek kol preacher curl harikadır."
+    ],
+    "alternatives": [
+      { "exerciseId": "ez-bar-curl", "reason": "Makine doluysa klasik serbest ağırlık biceps hareketi." },
+      { "exerciseId": "dumbbell-hammer-curl", "reason": "Evde dambılla biceps alternatifi." }
+    ],
+    "defaultRestSeconds": 75,
+    "defaultSets": 3,
+    "defaultRepRange": "10-12",
+    "animationType": "bicep_curl"
+  },
+  {
+    "id": "dumbbell-hammer-curl",
+    "name": "Dambıl Hammer Curl (Çekiç Curl)",
+    "englishName": "Dumbbell Hammer Curl",
+    "equipmentId": "dumbbell",
+    "secondaryEquipmentIds": [],
+    "category": "isolation",
+    "difficulty": "Başlangıç",
+    "primaryMuscles": ["biceps", "forearms"],
+    "secondaryMuscles": [],
+    "machineSetup": {
+      "seatHeight": "Ayakta veya oturarak yapılabilir.",
+      "pinAndWeight": "Orta ağırlıkta iki dambıl seç.",
+      "gripAndStance": "Avuç içleri birbirine bakacak şekilde (nötr / çekiç tutuş) kavra.",
+      "bodyPosition": "Gövde dik, karın sıkılı, dirsekler vücuda yapışık.",
+      "safetyCheck": "Omuzları öne veya yukarı savurma."
+    },
+    "executionSteps": [
+      "İki dambılı yanlarında nötr tutuşta tutarak başla.",
+      "Avuç içleri birbirine dönük kalacak şekilde dambılları (ister aynı anda ister sırayla) omuz hizasına kaldır.",
+      "Tepe noktada 1 saniye sık; ön kol (brachioradialis) ve biceps'i birlikte hisset.",
+      "3 saniyede kontrollü geri indir."
+    ],
+    "breathing": "Kaldırırken nefes ver, indirirken nefes al.",
+    "tempo": "3-0-1-1",
+    "tempoNote": "Brachialis ve ön kol kasını geliştirdiği için kola önden daha kalın bir görünüm verir.",
+    "commonMistakes": [
+      { "mistake": "Kaldırırken bileği döndürüp normal curl'e çevirmek", "fix": "Başparmağın tüm hareket boyunca yukarıya baksın." },
+      { "mistake": "Gövdeyi öne-arkaya sallamak", "fix": "Dirseklerini kaburgalarına sabitle, ağırlığı kontrol edebildiğin seviyeye indir." },
+      { "mistake": "Tepe noktaya kadar tam çekmemek", "fix": "Dambılın üst ucu omuz önü hizasına ulaşmalı." }
+    ],
+    "proTips": [
+      "Sırayla (alternating) yaparken boşta kalan kolunla gövdenin sallanmadığını kontrol et.",
+      "Çekiş antrenmanı sonunda ön kol dayanıklılığını artırmak için mükemmeldir."
+    ],
+    "alternatives": [
+      { "exerciseId": "ez-bar-curl", "reason": "Biceps tepe noktası vurgusu için." },
+      { "exerciseId": "preacher-curl-machine", "reason": "Salonda makineli tam izolasyon alternatifi." }
+    ],
+    "defaultRestSeconds": 60,
+    "defaultSets": 3,
+    "defaultRepRange": "12-15",
+    "animationType": "bicep_curl"
+  },
+  {
+    "id": "triceps-rope-pushdown",
+    "name": "Kablo Halat Triceps Pushdown",
+    "englishName": "Cable Rope Triceps Pushdown",
+    "equipmentId": "cable_crossover",
+    "secondaryEquipmentIds": ["resistance_band"],
+    "category": "isolation",
+    "difficulty": "Başlangıç",
+    "primaryMuscles": ["triceps"],
+    "secondaryMuscles": [],
+    "machineSetup": {
+      "seatHeight": "Makarayı en üst kademeye kilitle.",
+      "pinAndWeight": "Halat (rope) aparatını karabinaya tak ve pimi kontrol et.",
+      "gripAndStance": "Halat uçlarından kavra, makineye yakın durup çok hafif öne eğil. Ayaklar omuz genişliğinde veya biri önde.",
+      "bodyPosition": "Üst kollarını ve dirseklerini gövde yanına yapıştır; omuzlar aşağıda sabit.",
+      "safetyCheck": "Sete başlarken dirseklerini kilitli pozisyondan başlatma; hafifçe yukarıda gerginlikle al."
+    },
+    "executionSteps": [
+      "Dirseklerin gövde yanında sabit ve ön kollar yere paralelden biraz yukarıda başla.",
+      "Ön kollarını aşağı iterken en alt noktada halat uçlarını iki yana hafifçe aç.",
+      "Triceps kaslarını 1 saniye boyunca güçlüce sık.",
+      "Dirsekleri yerinden oynatmadan 2–3 saniyede kontrollü geri kaldır."
+    ],
+    "breathing": "Aşağı iterken nefes ver, geri kaldırırken nefes al.",
+    "tempo": "2-0-1-1",
+    "tempoNote": "En altta halatı yana ayırmak triceps dış başının kasılmasını maksimize eder.",
+    "commonMistakes": [
+      { "mistake": "Dirsekleri öne-arkaya kaydırıp sırt/omuz kullanmak", "fix": "Üst kollarını sanki duvara çakılmış gibi sabit tut." },
+      { "mistake": "Tüm vücut ağırlığıyla üzerine abanmak", "fix": "Gövde açısını sabitle ve ağırlığı bir kademe hafiflet." },
+      { "mistake": "Plakaların yukarıda tam düşmesine izin vermek", "fix": "Üstte dirsek açısını yaklaşık 90°'nin biraz üstünde durdurup gerilimi koru." }
+    ],
+    "proTips": [
+      "Göğüs pres ve omuz pres sonrasında triceps'i güvenli şekilde bitirmek için en pratik harekettir.",
+      "Evde üstten bağlanan direnç bandıyla aynı formu kolayca uygulayabilirsin."
+    ],
+    "alternatives": [
+      { "exerciseId": "triceps-overhead-extension", "reason": "Triceps uzun başını derin esneme ile çalıştırmak için." },
+      { "exerciseId": "dumbbell-floor-press", "reason": "Evde dambılla ağır triceps yüklemesi için." }
+    ],
+    "defaultRestSeconds": 75,
+    "defaultSets": 3,
+    "defaultRepRange": "10-12",
+    "animationType": "triceps_pushdown"
+  },
+  {
+    "id": "triceps-overhead-extension",
+    "name": "Baş Üstü Triceps Uzatma (Overhead Extension)",
+    "englishName": "Overhead Triceps Extension",
+    "equipmentId": "cable_crossover",
+    "secondaryEquipmentIds": ["dumbbell", "resistance_band"],
+    "category": "isolation",
+    "difficulty": "Başlangıç",
+    "primaryMuscles": ["triceps"],
+    "secondaryMuscles": [],
+    "machineSetup": {
+      "seatHeight": "Kabloda makarayı bel-omuz hizasına indirip halat tak; veya evde tek bir dambılı iki elinle başının üstünde tutarak yap.",
+      "pinAndWeight": "Orta ağırlık seç — baş üstü esneme yüksek gerilim üretir.",
+      "gripAndStance": "Kabloda makineye sırtını dön, bir ayağını öne al ve gövdeyi 20°–30° öne eğ.",
+      "bodyPosition": "Karın sıkılı (bel aşırı çukurlaşmamalı), dirsekler başın yanında öne-yukarı dönük.",
+      "safetyCheck": "Boynunu kablodan veya dambıldan uzak tut; hafif öne eğilmek rahat hareket alanı sağlar."
+    },
+    "executionSteps": [
+      "Üst kollarını başının yanında sabit tutarak halatı/dambılı öne-yukarı doğru düzleştir.",
+      "Tepe noktada triceps kaslarını 1 saniye sık.",
+      "Dirsekleri yanlara aşırı açmadan 3 saniyede kontrollü geriye/aşağı bükerek derin esneme yakala.",
+      "Kontrollü biçimde tekrar ileri-yukarı it."
+    ],
+    "breathing": "İterken nefes ver, geriye indirip esnetirken nefes al.",
+    "tempo": "3-1-1-0",
+    "tempoNote": "Triceps'in uzun başı en yüksek gelişimi bu baş üstü esneme açısında alır.",
+    "commonMistakes": [
+      { "mistake": "Beli aşırı çukurlaştırmak", "fix": "Kaburgalarını aşağı çekip karın kaslarını kilitle." },
+      { "mistake": "Dirsekleri yanlara genişçe açmak", "fix": "Dirsekleri kulağının iki yanında mümkün olduğunca paralel tut." },
+      { "mistake": "Hızlı ve kısa tekrarlar", "fix": "Arkada 1 saniye tam esneme hissiyle çalış." }
+    ],
+    "proTips": [
+      "Pushdown ile birlikte programında bulunması triceps'in üç başını da eksiksiz geliştirir.",
+      "Evde tek dambıl ile oturarak uygulamak çok konforludur."
+    ],
+    "alternatives": [
+      { "exerciseId": "triceps-rope-pushdown", "reason": "Dirsek hassasiyeti varsa daha rahat triceps izolasyonu." },
+      { "exerciseId": "dumbbell-floor-press", "reason": "Evde bileşik triceps ve göğüs itişi." }
+    ],
+    "defaultRestSeconds": 75,
+    "defaultSets": 3,
+    "defaultRepRange": "10-12",
+    "animationType": "triceps_pushdown"
+  },
+  {
+    "id": "cable-crunch",
+    "name": "Diz Çökerek Kablo Crunch",
+    "englishName": "Kneeling Cable Crunch",
+    "equipmentId": "cable_crossover",
+    "secondaryEquipmentIds": ["exercise_mat"],
+    "category": "isolation",
+    "difficulty": "Orta",
+    "primaryMuscles": ["abs"],
+    "secondaryMuscles": ["obliques"],
+    "machineSetup": {
+      "seatHeight": "Makarayı en üst kademeye al ve altına dizlerin için egzersiz matı ser.",
+      "pinAndWeight": "Halat aparatını tak; karın kaslarınla kontrol edemediğin ağır yük seçme.",
+      "gripAndStance": "Makineye bakarak veya sırtını dönerek diz çök; halat uçlarını kulaklarının/şakaklarının iki yanına kilitli tut.",
+      "bodyPosition": "Kalçan topukların biraz önünde sabit, gövden hafif dik başlangıç açısında.",
+      "safetyCheck": "Elleri baştan ayırma; kollar sadece yükü taşıyan sabit kancadır."
+    },
+    "executionSteps": [
+      "Kalçanı ve uyluklarını dondurarak başla.",
+      "Dirseklerini dizlerine doğru indirirken omurganı tek tek yuvarla (göğüs kemiğini pelvise yaklaştır).",
+      "Alt noktada karın kaslarını 1–2 saniye sertçe sık ve tüm nefesi boşalt.",
+      "Ağırlığı 3 saniyede kontrollü geri açıp karın kaslarını hafifçe esnet."
+    ],
+    "breathing": "Aşağı kapanırken nefesini tamamen boşalt; bu karın kasılmasını çok daha derin yapar. Açılırken nefes al.",
+    "tempo": "3-0-1-2",
+    "tempoNote": "Kalçadan eğilmek değil, omurgayı bükmek karın kasını gerçek anlamda çalıştırır.",
+    "commonMistakes": [
+      { "mistake": "Kalçayı topuklara oturtarak sadece kalça fleksörü kullanmak", "fix": "Kalçayı hareketsiz tut ve sırtını C şekline bük." },
+      { "mistake": "Kollarla halatı aşağı çekmek", "fix": "Ellerini şakaklarına sabitle, ağırlığı tamamen karın taşısın." },
+      { "mistake": "Boynu öne aşırı bükerek çekmek", "fix": "Bakışlarını ellerinle birlikte doğal eğimde indir." }
+    ],
+    "proTips": [
+      "Ağırlık artırılabilen (progressive overload) en iyi karın hareketlerinden biridir.",
+      "Her tekrarda nefesini sonuna kadar vermek 'six-pack' hissini belirginleştirir."
+    ],
+    "alternatives": [
+      { "exerciseId": "hanging-leg-raise", "reason": "Alt karın odaklı vücut ağırlığı alternatifi." },
+      { "exerciseId": "plank", "reason": "Evde ekipmansız core dayanıklılık alternatifi." },
+      { "exerciseId": "dead-bug", "reason": "Evde bel dostu derin core çalışması." }
+    ],
+    "defaultRestSeconds": 60,
+    "defaultSets": 3,
+    "defaultRepRange": "12-15",
+    "animationType": "cable_crunch"
+  },
+  {
+    "id": "hanging-leg-raise",
+    "name": "Asılı Bacak Kaldırma (Hanging Leg Raise)",
+    "englishName": "Hanging Leg Raise",
+    "equipmentId": "pullup_bar",
+    "secondaryEquipmentIds": ["dip_station"],
+    "category": "bodyweight",
+    "difficulty": "İleri",
+    "primaryMuscles": ["abs"],
+    "secondaryMuscles": ["obliques", "forearms"],
+    "machineSetup": {
+      "seatHeight": "Barfiks demiri veya Captain's Chair (dirsek destekli dips istasyonu) kullanılabilir.",
+      "pinAndWeight": "Vücut ağırlığıyla yapılır; ellerin kayıyorsa çekiş kayışı kullan.",
+      "gripAndStance": "Omuz genişliğinde kavra; omuzları hafif aşağı çekerek aktif asıl.",
+      "bodyPosition": "Gövde ve bacaklar hareketsiz sarkmalı (momentum yok).",
+      "safetyCheck": "Sallanmayı önlemek için inişi daima kontrollü yap."
+    },
+    "executionSteps": [
+      "Sallanmayı durdur ve derin nefes al.",
+      "Bacakları kaldırırken asıl hedef olarak kalçanı (pelvis) yukarı doğru yuvarla — sadece 90°'de durma.",
+      "Üst noktada karın kaslarını 1 saniye sık.",
+      "3 saniyede kontrollü geri indir."
+    ],
+    "breathing": "Bacakları ve kalçayı kaldırırken nefes ver, indirirken nefes al.",
+    "tempo": "3-0-1-1",
+    "tempoNote": "Başlangıçta dizleri bükülü (hanging knee raise) yapmak bel kontrolünü korumak için idealdir.",
+    "commonMistakes": [
+      { "mistake": "İleri-geri salınarak momentumla kaldırmak", "fix": "Alt noktada tam durakla ve gerekirse dizlerini bükerek yap." },
+      { "mistake": "Kalçayı hiç yuvarlamadan sadece kalça fleksörünü çalıştırmak", "fix": "Kuyruk sokumunu öne-yukarı kıvırmaya odaklan." },
+      { "mistake": "Bacakları serbest bırakıp hızla düşürmek", "fix": "İnişi en az 2–3 saniye kontrollü tut." }
+    ],
+    "proTips": [
+      "Barfiks demiri tutuş gücün yetmiyorsa Captain's Chair (dips istasyonu) üzerinde rahatça uygulayabilirsin.",
+      "Dizleri çapraz yöne çekerek oblik kaslarını da çalıştırabilirsin."
+    ],
+    "alternatives": [
+      { "exerciseId": "cable-crunch", "reason": "Kavrama gücü sınırı olmadan ağır karın çalışması." },
+      { "exerciseId": "dead-bug", "reason": "Evde bel ve omurga dostu karın kontrolü." }
+    ],
+    "defaultRestSeconds": 60,
+    "defaultSets": 3,
+    "defaultRepRange": "10-15",
+    "animationType": "leg_raise"
+  },
+  {
+    "id": "plank",
+    "name": "Ön Kol Plank (Forearm Plank)",
+    "englishName": "Forearm Plank",
+    "equipmentId": "exercise_mat",
+    "secondaryEquipmentIds": [],
+    "category": "bodyweight",
+    "difficulty": "Başlangıç",
+    "primaryMuscles": ["abs"],
+    "secondaryMuscles": ["obliques", "lower_back", "glutes", "front_delts"],
+    "machineSetup": {
+      "seatHeight": "Düz zeminde kaymaz egzersiz matı yeterlidir.",
+      "pinAndWeight": "Vücut ağırlığıyla yapılır; çok kolaylaşırsa dirsekleri biraz öne alıp 'RKC plank' yap.",
+      "gripAndStance": "Dirsekler tam omuzların altında, ön kollar paralel ve yumruklar/avuçlar yerde.",
+      "bodyPosition": "Baş, omuz, kalça ve topuklar tek düz çizgi halinde.",
+      "safetyCheck": "Belde en ufak çukurlaşma veya ağrı başlarsa seti durdur."
+    },
+    "executionSteps": [
+      "Kalçanı ve ön bacak (quad) kaslarını maksimum sık.",
+      "Kuyruk sokumunu hafifçe içe kıvır (posterior pelvic tilt) ve dirseklerini ayak parmak uçlarına doğru çekiyormuş gibi gerilim yarat.",
+      "Boynunu rahat ve nötr tut, iki elinin arasına bak.",
+      "Hedef süre boyunca kesintisiz, kısa ama derin nefeslerle pozisyonu koru."
+    ],
+    "breathing": "Nefesini kesinlikle tutma; karın sıkılıyken ritmik, kısa göğüs/yan kaburga nefesleri al.",
+    "tempo": "İzometrik",
+    "tempoNote": "Pasif 2 dk beklemek yerine aktif gerginlikle 45 sn plank çok daha etkilidir.",
+    "commonMistakes": [
+      { "mistake": "Kalçanın yere doğru sarkması (belin çukurlaşması)", "fix": "Kalçanı sık, göbek deliğini omurgaya çek ve gerekirse süreyi kısalt." },
+      { "mistake": "Kalçayı çadır gibi yukarı kaldırmak", "fix": "Kalçayı omuz-topuk çizgisine indir." },
+      { "mistake": "Nefesi tamamen tutmak", "fix": "Yüksek gerilimde kontrollü nefes alıp vermeye alış." }
+    ],
+    "proTips": [
+      "Ağır squat ve deadlift öncesi 2 × 25 saniye plank harika bir core aktivasyonudur.",
+      "Zorlaştırmak için sırtına hafif bir plaka koyabilir veya tek ayağı yerden 5 cm kaldırabilirsin."
+    ],
+    "alternatives": [
+      { "exerciseId": "dead-bug", "reason": "Hareketli ve bel dostu core alternatifi." },
+      { "exerciseId": "cable-crunch", "reason": "Salonda ağırlık artırılabilir karın alternatifi." }
+    ],
+    "defaultRestSeconds": 45,
+    "defaultSets": 3,
+    "defaultRepRange": "45-60 sn",
+    "animationType": "plank"
+  },
+  {
+    "id": "dead-bug",
+    "name": "Dead Bug (Çapraz Core Kontrolü)",
+    "englishName": "Dead Bug",
+    "equipmentId": "exercise_mat",
+    "secondaryEquipmentIds": [],
+    "category": "bodyweight",
+    "difficulty": "Başlangıç",
+    "primaryMuscles": ["abs"],
+    "secondaryMuscles": ["obliques", "lower_back"],
+    "machineSetup": {
+      "seatHeight": "Sadece egzersiz matı gerekir.",
+      "pinAndWeight": "Vücut ağırlığıyla; istersen ellerine hafif dambıl veya direnç bandı ekleyebilirsin.",
+      "gripAndStance": "Sırtüstü yat; kollar tavana tam dik, dizler ve kalça 90° açıda havada.",
+      "bodyPosition": "Alt belin mata tamamen yapışık olmalı — altından el bile geçmemeli.",
+      "safetyCheck": "Hareket boyunca belin yerden kalktığı an kol/bacak uzatmayı sınırla."
+    },
+    "executionSteps": [
+      "Derin nefes alıp kaburgalarını aşağı çekerek alt beli mata kilitle.",
+      "Nefes verirken sağ kolunu geriye ve sol bacağını öne doğru yere değecek kadar yavaşça uzat.",
+      "Alt belin yerden kalkmadan en uzak noktada 1 saniye bekle.",
+      "Nefes alırken merkeze dön ve diğer çapraz (sol kol / sağ bacak) tarafla tekrarla."
+    ],
+    "breathing": "Kol-bacak uzarken uzun nefes ver (bel kilidi güçlenir), dönerken nefes al.",
+    "tempo": "3-1-2-0",
+    "tempoNote": "Hız değil bel kontrolü ve derin karın (transverse abdominis) aktivasyonu esastır.",
+    "commonMistakes": [
+      { "mistake": "Bacak uzarken belin yerden kalkıp boşluk açması", "fix": "Bacağı yere kadar indirmek yerine 45° yukarıda tut; bel daima mata yapışık kalmalı." },
+      { "mistake": "Çok hızlı sallanarak yapmak", "fix": "Her tekrar 5–6 saniye sürecek kadar yavaş ve kontrollü ol." },
+      { "mistake": "Omuzları kulağa çekmek", "fix": "Boyun ve omuzları yerde gevşek bırak." }
+    ],
+    "proTips": [
+      "Evde ve spor salonunda bel ağrısı riskini azaltan en iyi omurga stabilizasyon hareketidir.",
+      "Ellerinde küçük birer dambıl tutarsan karın yanması iki katına çıkar."
+    ],
+    "alternatives": [
+      { "exerciseId": "plank", "reason": "İzometrik core dayanıklılık alternatifi." },
+      { "exerciseId": "cable-crunch", "reason": "Salonda dirençli karın bükülme alternatifi." }
+    ],
+    "defaultRestSeconds": 45,
+    "defaultSets": 3,
+    "defaultRepRange": "10-12",
+    "animationType": "leg_raise"
+  },
+  {
+    "id": "back-extension-45",
+    "name": "45° Hyperextension (Bel & Kalça Uzatma)",
+    "englishName": "45-Degree Back Extension",
+    "equipmentId": "hyperextension_bench",
+    "secondaryEquipmentIds": ["dumbbell"],
+    "category": "compound",
+    "difficulty": "Başlangıç",
+    "primaryMuscles": ["lower_back", "glutes"],
+    "secondaryMuscles": ["hamstrings"],
+    "machineSetup": {
+      "seatHeight": "Ön kalça pedinin üst kenarı tam leğen kemiğinin (kasık üstü kırışık) hemen altında kalmalı; böylece bel değil kalça rahatça bükülür.",
+      "pinAndWeight": "Vücut ağırlığıyla başla; 15 temiz tekrar çıkınca göğsünde 5–10 kg plaka veya dambıl tut.",
+      "gripAndStance": "Ayak tabanlarını platforma düz bas, ayak uçlarını hafifçe (15°–20°) dışa açmak kalça aktivasyonunu artırır.",
+      "bodyPosition": "Ellerini göğsünde çaprazla, başını omurganın devamı olarak nötr tut (boyunu yukarı kaldırma).",
+      "safetyCheck": "Üst noktada gövdeyi düz çizginin ötesine aşırı geriye bükme (hiper-ekstansiyon yapma)."
+    },
+    "executionSteps": [
+      "Sırtını düz tutarak kalça ekleminden kontrollü biçimde 3 saniyede aşağı eğil.",
+      "Arka bacak ve kalçada gerginlik hissettiğin en alt noktada 1 saniye dur.",
+      "Kalçanı sıkarak ve gövdeni tek düz çizgiye getirerek yukarı doğrul.",
+      "Tepede 1 saniye bekle ve beli çukurlaştırmadan sonraki tekrara geç."
+    ],
+    "breathing": "Aşağı eğilirken nefes al, yukarı kalkıp kalçayı sıkarken nefes ver.",
+    "tempo": "3-1-1-1",
+    "tempoNote": "Kalça odaklı yapmak için üst sırtı hafif yuvarla ve çeneyi içe çek; bel odaklı için sırtı cetvel gibi düz tut.",
+    "commonMistakes": [
+      { "mistake": "Pedin çok yüksek ayarlanıp belin hareketini kilitlemesi", "fix": "Pimi 1–2 kademe indirerek kalça kırışığının ped üzerinde serbestçe bükülmesini sağla." },
+      { "mistake": "Yukarıda geriye aşırı yaslanıp omurları sıkıştırmak", "fix": "Bacaklar ve gövde 180° düz çizgiye geldiğinde dur ve sadece kalçayı sık." },
+      { "mistake": "Hızlıca yaylanarak inip çıkmak", "fix": "Kontrollü 3 saniyelik iniş uygula ve dipte momentumu sıfırla." }
+    ],
+    "proTips": [
+      "Berlika'daki 45° hyperextension sehpası, ağır squat/deadlift veya masa başı çalışması sonrası omurga sağlığı için altın değerindedir.",
+      "Dipte hafif esneme hissi ile glute + hamstring bağlantısını kolayca güçlendirirsin."
+    ],
+    "alternatives": [
+      { "exerciseId": "romanian-deadlift", "reason": "Arka zincir (kalça-hamstring-bel) için serbest ağırlık bileşik alternatifi." },
+      { "exerciseId": "hip-thrust", "reason": "Daha yüksek yükle kalça gücü ve hipertrofisi için." }
+    ],
+    "defaultRestSeconds": 75,
+    "defaultSets": 3,
+    "defaultRepRange": "12-15",
+    "animationType": "rdl"
+  },
+  {
+    "id": "decline-weighted-crunch",
+    "name": "Eğimli Sehpa Mekik (Decline Crunch)",
+    "englishName": "Decline Bench Crunch",
+    "equipmentId": "decline_ab_bench",
+    "secondaryEquipmentIds": ["dumbbell"],
+    "category": "isolation",
+    "difficulty": "Başlangıç",
+    "primaryMuscles": ["abs"],
+    "secondaryMuscles": ["obliques"],
+    "machineSetup": {
+      "seatHeight": "Sehpa eğimini başlangıçta düşük-orta açıda seç; eğim arttıkça direnç büyür.",
+      "pinAndWeight": "Önce vücut ağırlığıyla temiz form yakala; kolaylaşırsa göğsüne hafif bir plaka veya dambıl tut.",
+      "gripAndStance": "Ayak bileklerini üst köpük silindirlere rahatça geçir, dizlerini sabit tut.",
+      "bodyPosition": "Ellerini şakaklarının yanında veya göğsünde tut; boynunu ellerinle öne çekme.",
+      "safetyCheck": "Tam geriye düz yatıp beli boşlukta bırakma; belinde rahatsızlık hissedersen iniş açısını daralt."
+    },
+    "executionSteps": [
+      "Derin nefes al, kaburgalarını aşağı çekerek karın kaslarını kilitle.",
+      "Sırtını düz bir tahta gibi kaldırmak yerine omurganı hafifçe C şeklinde yuvarlayarak gövdeni yukarı kaldır.",
+      "Üst noktada tüm nefesini boşaltıp karın kaslarını 1–2 saniye sık.",
+      "3 saniyede yavaşça geri in ama sırtının tamamen sehpaya düşmesine izin vermeden sonraki tekrara başla."
+    ],
+    "breathing": "Yukarı kapanırken nefesini tamamen boşalt, inişte burundan kontrollü nefes al.",
+    "tempo": "3-0-1-2",
+    "tempoNote": "Hızlı tam mekik kalça fleksörünü yorar; kısa ve derin kontrollü bükülme direkt karın kasını vurur.",
+    "commonMistakes": [
+      { "mistake": "Elleri ensede kilitleyip boynu zorlamak", "fix": "Parmak uçlarını şakaklara dokundur veya elleri göğüste çaprazla." },
+      { "mistake": "Tamamen yukarı fırlayıp dizlere çarpmak", "fix": "Yaklaşık 30°–45° açıda maksimum karın kasılmasını yakala ve kontrollü in." },
+      { "mistake": "Geriye sertçe düşüp belde zıplatmak", "fix": "3 saniyelik negatif inişle sürekli gerilim koru." }
+    ],
+    "proTips": [
+      "Üstte sağ-sol dirseği çapraz dize hafifçe yönlendirerek oblikleri de aktive edebilirsin.",
+      "Ağırlık artırılabilir karın antrenmanı için harika bir progresif yükleme aracıdır."
+    ],
+    "alternatives": [
+      { "exerciseId": "cable-crunch", "reason": "Kablo ile sabit gerilimli ağırlıklı karın çalışması." },
+      { "exerciseId": "plank", "reason": "Evde veya bel hassasiyetinde izometrik core alternatifi." }
+    ],
+    "defaultRestSeconds": 60,
+    "defaultSets": 3,
+    "defaultRepRange": "12-15",
+    "animationType": "cable_crunch"
+  },
+  {
+    "id": "smith-machine-squat",
+    "name": "Smith Machine Squat",
+    "englishName": "Smith Machine Squat",
+    "equipmentId": "smith_machine",
+    "secondaryEquipmentIds": [],
+    "category": "compound",
+    "difficulty": "Başlangıç",
+    "primaryMuscles": ["quads", "glutes"],
+    "secondaryMuscles": ["hamstrings", "abs"],
+    "machineSetup": {
+      "seatHeight": "Barı köprücük kemiği / üst göğüs hizasındaki kancaya sabitle.",
+      "pinAndWeight": "GÜVENLİK: Alt güvenlik stoperlerini (safety stops) en derin squat noktanın 2–3 cm altına mutlaka kilitle.",
+      "gripAndStance": "Ayaklarını barın dikey çizgisinin yaklaşık 10–20 cm önüne koy; omuz genişliği, parmak uçları hafif dışa dönük.",
+      "bodyPosition": "Barı trapez kaslarının üstüne oturt (ensede değil), göğsü aç ve karnını sık.",
+      "safetyCheck": "Barı döndürerek kancalardan kurtarmadan önce kancaların hangi yöne kilitlendiğini boş barda test et."
+    },
+    "executionSteps": [
+      "Barı hafifçe kaldırıp bileklerinle çevirerek kancadan kurtar.",
+      "Sırtını dik tutarak 3 saniyede kontrollü çömel; uyluklar yere paralel veya hafif altına insin.",
+      "Dipte dizleri dışa iterek 1 saniye durakla.",
+      "Topuklarından ve ayak ortasından iterek yukarı çık, set bitince bileklerinle barı kancalara kilitle."
+    ],
+    "breathing": "İniş öncesi derin nefes al ve karın basıncını tut; kalkarken nefes ver.",
+    "tempo": "3-1-1-0",
+    "tempoNote": "Sabit ray sayesinde denge kaygısı olmadan doğrudan ön bacak ve kalçaya odaklanabilirsin.",
+    "commonMistakes": [
+      { "mistake": "Ayakları çok geride (barın tam altında) bırakıp öne eğilmek", "fix": "Ayaklarını 10–20 cm öne alarak dik bir squat açısı yakala." },
+      { "mistake": "Güvenlik stoperlerini ayarlamadan ağır set girmek", "fix": "Tek başına çalışırken alt stoperleri her zaman ayarla." },
+      { "mistake": "Dizleri kalkarken içe çökertmek", "fix": "Dizleri ayak parmak uçlarıyla aynı doğrultuda tut." }
+    ],
+    "proTips": [
+      "Ayaklarını biraz daha öne alıp dar tutuş yaparsan ön bacak (quadriceps) yanması zirveye çıkar.",
+      "Free barbell squat rafı dolu veya yoksa en yakın ve güvenli alternatiftir."
+    ],
+    "alternatives": [
+      { "exerciseId": "barbell-back-squat", "reason": "Daha yüksek core aktivasyonu için serbest ağırlık squat." },
+      { "exerciseId": "leg-press-45", "reason": "Omurgayı doğrudan yüklemeden ağır bacak çalışması." },
+      { "exerciseId": "goblet-squat", "reason": "Evde tek dambılla uygulanabilen squat alternatifi." }
+    ],
+    "defaultRestSeconds": 135,
+    "defaultSets": 4,
+    "defaultRepRange": "8-12",
+    "animationType": "squat"
+  },
+  {
+    "id": "smith-incline-press",
+    "name": "Smith Machine Eğimli Göğüs Pres",
+    "englishName": "Smith Machine Incline Bench Press",
+    "equipmentId": "smith_machine",
+    "secondaryEquipmentIds": ["incline_bench"],
+    "category": "compound",
+    "difficulty": "Başlangıç",
+    "primaryMuscles": ["upper_chest", "chest"],
+    "secondaryMuscles": ["front_delts", "triceps"],
+    "machineSetup": {
+      "seatHeight": "Eğimli sehpayı 30°–45° arasına ayarlayıp Smith rayının tam ortasına yerleştir; bar indiğinde üst göğüs/köprücük hizasına denk gelmeli.",
+      "pinAndWeight": "Alt güvenlik stoperlerini göğsünün 1–2 cm altında kilitle.",
+      "gripAndStance": "Omuz genişliğinin yaklaşık 1,4 katı genişlikte kapalı tutuşla kavra; ayakları yere tam bas.",
+      "bodyPosition": "Kürek kemiklerini geriye ve aşağı sabitle, göğsünü yukarı çıkar ve kalçayı sehpaya yapışık tut.",
+      "safetyCheck": "İlk denemede boş barla yörüngeyi kontrol et; bar çenene değil üst göğsüne inmeli."
+    },
+    "executionSteps": [
+      "Derin nefes al, barı döndürerek kancadan kurtar ve kollarını yukarı uzat.",
+      "Dirseklerini 45°–60° açıda tutarak barı 3 saniyede üst göğsüne kontrollü indir.",
+      "Göğüs kaslarında esneme hissettiğin alt noktada 1 saniye bekle.",
+      "Üst göğsünü sıkarak barı yukarı it; son tekrar sonrası bilekleri çevirerek kancaya oturt."
+    ],
+    "breathing": "İnişte nefes al, itişte nefes ver.",
+    "tempo": "3-1-1-0",
+    "tempoNote": "Gözcüye ihtiyaç duymadan üst göğsü yüksek RPE ve tükenişe yakın güvenle zorlamanı sağlar.",
+    "commonMistakes": [
+      { "mistake": "Sehpayı yanlış konumlandırıp barı boyna veya karna indirmek", "fix": "Sehpayı 1–2 cm ileri-geri kaydırarak üst göğüs çizgisiyle hizala." },
+      { "mistake": "Dirsekleri 90° yana açmak", "fix": "Omuz eklemini korumak için dirsekleri gövdeye hafifçe yaklaştır." },
+      { "mistake": "Set sonunda barın tek tarafının kancaya oturmadan bırakılması", "fix": "İki taraftaki kancanın da kilitlendiğini gözünle ve elinle teyit et." }
+    ],
+    "proTips": [
+      "Serbest ağırlık sehpası doluysa veya tek başına ağır üst göğüs çalışmak istiyorsan en verimli makine alternatifidir.",
+      "Ağırlığı tepede kilitlemeden tutmak sürekli göğüs gerilimi sağlar."
+    ],
+    "alternatives": [
+      { "exerciseId": "incline-dumbbell-press", "reason": "Daha geniş hareket açıklığı ve doğal bilek açısı için." },
+      { "exerciseId": "chest-press-machine", "reason": "Sabit yörüngeli göğüs pres makinesi alternatifi." }
+    ],
+    "defaultRestSeconds": 120,
+    "defaultSets": 3,
+    "defaultRepRange": "8-12",
+    "animationType": "incline_press"
+  },
+  {
+    "id": "incline-treadmill-walk",
+    "name": "Eğimli Koşu Bandı Yürüyüşü (Kardiyo)",
+    "englishName": "Incline Treadmill Walk",
+    "equipmentId": "treadmill",
+    "secondaryEquipmentIds": [],
+    "category": "bodyweight",
+    "difficulty": "Başlangıç",
+    "primaryMuscles": ["calves", "glutes"],
+    "secondaryMuscles": ["quads", "hamstrings"],
+    "machineSetup": {
+      "seatHeight": "Emniyet mandalını (kırmızı klips) tişörtüne tak.",
+      "pinAndWeight": "Eğimi %8–12, hızı 4.2–5.5 km/s aralığında ayarla (hedef Bölge 2: 115–135 BPM).",
+      "gripAndStance": "Yan korkuluklara tutunmadan dik yürü; tutunmak kalori harcamasını ciddi düşürür.",
+      "bodyPosition": "Göğüs dik, omuzlar gevşek, adımlar kontrollü ve topuktan parmak ucuna yuvarlanmalı.",
+      "safetyCheck": "İnerken bandın tamamen durmasını bekle."
+    },
+    "executionSteps": [
+      "İlk 2 dakika %2 eğim ve 4 km/s hızda ısınma yürüyüşü yap.",
+      "Eğimi kademeli olarak %8–12 seviyesine çıkar ve ritmini oturt.",
+      "Kollarını doğal biçimde sallayarak Apple Watch'ta Bölge 2–3 nabız bandını koru.",
+      "Son 2 dakika eğimi %0'a indirip soğuma yürüyüşüyle bitir."
+    ],
+    "breathing": "Burnundan rahat nefes alıp verebileceğin 'konuşma testi' temposunu koru.",
+    "tempo": "Sürekli Tempo",
+    "tempoNote": "Ağırlık antrenmanı sonrasında 12–20 dk eğimli yürüyüş eklemleri yormadan yüksek yağ yakımı sağlar.",
+    "commonMistakes": [
+      { "mistake": "Korkuluklara yaslanıp tüm ağırlığı kollara vermek", "fix": "Hızı veya eğimi 1 kademe düşür ama ellerini serbest bırak." },
+      { "mistake": "Aşırı yüksek hızda başlayıp erken nefes nefese kalmak", "fix": "Ağırlık sonrası yüksek tempo yerine düzenli Bölge 2 yürüyüş çok daha verimlidir." },
+      { "mistake": "Ekrana eğilip boynu öne düşürmek", "fix": "Bakışlarını karşıdaki cama/tv hizasına al." }
+    ],
+    "proTips": [
+      "Set alanındaki tekrar girişine dakikayı (örn. 15) ve eğimi kaydedebilirsin.",
+      "Bacak gününden sonra ağır koşmak yerine eğimli yürüyüş toparlanmayı hızlandırır."
+    ],
+    "alternatives": [
+      { "exerciseId": "interval-bike-elliptical", "reason": "Koşu bandı doluysa veya diz/ayak bileğini dinlendirmek istiyorsan." },
+      { "exerciseId": "standing-calf-raise", "reason": "Baldır kuvveti odaklı izole çalışma." }
+    ],
+    "defaultRestSeconds": 30,
+    "defaultSets": 1,
+    "defaultRepRange": "15 dk",
+    "animationType": "calf_raise"
+  },
+  {
+    "id": "interval-bike-elliptical",
+    "name": "Yatay Bisiklet / Eliptik Kardiyo",
+    "englishName": "Recumbent Bike / Elliptical Conditioning",
+    "equipmentId": "recumbent_bike",
+    "secondaryEquipmentIds": ["elliptical"],
+    "category": "bodyweight",
+    "difficulty": "Başlangıç",
+    "primaryMuscles": ["quads", "calves"],
+    "secondaryMuscles": ["glutes", "hamstrings"],
+    "machineSetup": {
+      "seatHeight": "Yatay bisiklette pedal en uzak noktadayken dizin hafif (15°–20°) bükülü kalacak şekilde koltuğu ayarla.",
+      "pinAndWeight": "Direnci başlangıçta orta seviyede (4–8) tut; interval yapacaksan 1 dk zor (10–14) + 2 dk kolay (4–6) döngüsü kullan.",
+      "gripAndStance": "Ayak bantlarını (pedal kayışı) hafifçe sık; eliptikte tüm ayak tabanın pedalda dursun.",
+      "bodyPosition": "Sırtını desteğe rahatça yasla, omuzlarını kasma.",
+      "safetyCheck": "Nabız sensörünü veya Apple Watch'unu kontrol ederek Bölge 2–4 bandında kal."
+    },
+    "executionSteps": [
+      "3 dakika düşük dirençte (3–4) bacak eklemlerini ısıt.",
+      "Ana bölümde 10–15 dakika sabit Bölge 2 tempo veya 5×(1 dk yüksek / 1 dk hafif) interval uygula.",
+      "Son 2 dakika direnci düşürerek nabzını 110 BPM altına indir."
+    ],
+    "breathing": "Derin ve ritmik burun-ağız nefesi koru.",
+    "tempo": "Sürekli / Interval",
+    "tempoNote": "Berlika'daki Diesel Fitness yatay bisikletleri bel desteği sayesinde diz ve bel dostu mükemmel kondisyon sağlar.",
+    "commonMistakes": [
+      { "mistake": "Koltuk çok yakın olduğu için dizlere aşırı açı binmesi", "fix": "Koltuk pimini 1–2 kademe geriye al." },
+      { "mistake": "Çok düşük dirençte boş pedal çevirmek", "fix": "Hafif direnç hissederek 70–85 RPM kadansı yakala." },
+      { "mistake": "Soğuma yapmadan aniden durmak", "fix": "Son 2 dakikayı düşük tempoda tamamla." }
+    ],
+    "proTips": [
+      "Ağırlık antrenmanı öncesi 5 dk bisiklet tüm alt vücut eklemlerini kusursuz ısıtır.",
+      "Üst vücut yorgunken eliptik yerine yatay bisiklet tercih etmek toparlanmayı korur."
+    ],
+    "alternatives": [
+      { "exerciseId": "incline-treadmill-walk", "reason": "Koşu bandı müsaitse yüksek eğimli yürüyüş." },
+      { "exerciseId": "goblet-squat", "reason": "Evde ekipmansız metabolik kondisyon için." }
+    ],
+    "defaultRestSeconds": 30,
+    "defaultSets": 1,
+    "defaultRepRange": "12 dk",
+    "animationType": "leg_press"
+  }
+]

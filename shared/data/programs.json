@@ -1,0 +1,241 @@
+[
+  {
+    "id": "ppl-hypertrophy",
+    "name": "İtiş / Çekiş / Bacak (PPL)",
+    "subtitle": "Hipertrofi ve güç dengesi — Haftada 3 veya 6 gün",
+    "level": "Orta",
+    "daysPerWeek": 3,
+    "equipmentHint": "Ticari veya orta boy spor salonu",
+    "days": [
+      {
+        "id": "ppl-push",
+        "name": "İtiş (Göğüs · Omuz · Triceps)",
+        "focus": "Göğüs, Ön/Yan Omuz, Triceps",
+        "warmupId": "upper_push",
+        "cooldownId": "upper_stretch",
+        "estimatedMinutes": 60,
+        "exercises": [
+          { "exerciseId": "barbell-bench-press", "targetSets": 4, "targetReps": "6-8", "targetRpe": 8, "restSeconds": 150, "note": "İlk set öncesi rampa ısınma uygula." },
+          { "exerciseId": "incline-dumbbell-press", "targetSets": 3, "targetReps": "8-10", "targetRpe": 8.5, "restSeconds": 120 },
+          { "exerciseId": "pec-deck-fly", "targetSets": 3, "targetReps": "12-15", "targetRpe": 9, "restSeconds": 75 },
+          { "exerciseId": "shoulder-press-machine", "targetSets": 3, "targetReps": "8-10", "targetRpe": 8.5, "restSeconds": 90 },
+          { "exerciseId": "dumbbell-lateral-raise", "targetSets": 3, "targetReps": "12-15", "targetRpe": 9, "restSeconds": 60, "supersetGroup": "A", "note": "Triceps pushdown ile süperset." },
+          { "exerciseId": "triceps-rope-pushdown", "targetSets": 3, "targetReps": "10-12", "targetRpe": 9, "restSeconds": 75, "supersetGroup": "A" }
+        ]
+      },
+      {
+        "id": "ppl-pull",
+        "name": "Çekiş (Sırt · Arka Omuz · Biceps)",
+        "focus": "Kanat, Orta Sırt, Arka Omuz, Biceps",
+        "warmupId": "upper_pull",
+        "cooldownId": "upper_stretch",
+        "estimatedMinutes": 55,
+        "exercises": [
+          { "exerciseId": "lat-pulldown", "targetSets": 4, "targetReps": "8-10", "targetRpe": 8.5, "restSeconds": 120 },
+          { "exerciseId": "seated-cable-row", "targetSets": 3, "targetReps": "10-12", "targetRpe": 8.5, "restSeconds": 105 },
+          { "exerciseId": "chest-supported-row-machine", "targetSets": 3, "targetReps": "10-12", "targetRpe": 9, "restSeconds": 90 },
+          { "exerciseId": "cable-face-pull", "targetSets": 3, "targetReps": "15-20", "targetRpe": 8, "restSeconds": 60 },
+          { "exerciseId": "preacher-curl-machine", "targetSets": 3, "targetReps": "10-12", "targetRpe": 9, "restSeconds": 75 },
+          { "exerciseId": "dumbbell-hammer-curl", "targetSets": 2, "targetReps": "12-15", "targetRpe": 9, "restSeconds": 60 }
+        ]
+      },
+      {
+        "id": "ppl-legs",
+        "name": "Bacak & Core",
+        "focus": "Ön Bacak, Arka Bacak, Kalça, Baldır, Karın",
+        "warmupId": "lower_body",
+        "cooldownId": "lower_stretch",
+        "estimatedMinutes": 65,
+        "exercises": [
+          { "exerciseId": "barbell-back-squat", "targetSets": 4, "targetReps": "6-8", "targetRpe": 8, "restSeconds": 180, "note": "Güvenlik barlarını mutlaka ayarla." },
+          { "exerciseId": "romanian-deadlift", "targetSets": 3, "targetReps": "8-10", "targetRpe": 8, "restSeconds": 135 },
+          { "exerciseId": "leg-press-45", "targetSets": 3, "targetReps": "10-12", "targetRpe": 8.5, "restSeconds": 120 },
+          { "exerciseId": "seated-leg-curl", "targetSets": 3, "targetReps": "12-15", "targetRpe": 9, "restSeconds": 75, "supersetGroup": "B" },
+          { "exerciseId": "leg-extension", "targetSets": 3, "targetReps": "12-15", "targetRpe": 9, "restSeconds": 90, "supersetGroup": "B" },
+          { "exerciseId": "standing-calf-raise", "targetSets": 4, "targetReps": "12-15", "targetRpe": 9, "restSeconds": 60 },
+          { "exerciseId": "cable-crunch", "targetSets": 3, "targetReps": "12-15", "targetRpe": 8.5, "restSeconds": 60 }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "upper-lower",
+    "name": "Üst / Alt Vücut (Upper / Lower)",
+    "subtitle": "Kas gruplarını haftada 2 kez çalıştıran verimli 4 günlük plan",
+    "level": "Orta",
+    "daysPerWeek": 4,
+    "equipmentHint": "Spor salonu",
+    "days": [
+      {
+        "id": "ul-upper-a",
+        "name": "Üst Vücut A (Güç Odaklı)",
+        "focus": "Göğüs, Sırt, Omuz",
+        "warmupId": "upper_push",
+        "cooldownId": "upper_stretch",
+        "estimatedMinutes": 55,
+        "exercises": [
+          { "exerciseId": "barbell-bench-press", "targetSets": 4, "targetReps": "5-7", "targetRpe": 8.5, "restSeconds": 150 },
+          { "exerciseId": "barbell-bent-over-row", "targetSets": 4, "targetReps": "6-8", "targetRpe": 8.5, "restSeconds": 135 },
+          { "exerciseId": "seated-dumbbell-shoulder-press", "targetSets": 3, "targetReps": "8-10", "targetRpe": 8.5, "restSeconds": 105 },
+          { "exerciseId": "lat-pulldown", "targetSets": 3, "targetReps": "10-12", "targetRpe": 8.5, "restSeconds": 90 },
+          { "exerciseId": "ez-bar-curl", "targetSets": 3, "targetReps": "10-12", "targetRpe": 9, "restSeconds": 60, "supersetGroup": "A" },
+          { "exerciseId": "triceps-overhead-extension", "targetSets": 3, "targetReps": "10-12", "targetRpe": 9, "restSeconds": 75, "supersetGroup": "A" }
+        ]
+      },
+      {
+        "id": "ul-lower-a",
+        "name": "Alt Vücut A (Quad Odaklı)",
+        "focus": "Ön Bacak, Kalça, Baldır, Core",
+        "warmupId": "lower_body",
+        "cooldownId": "lower_stretch",
+        "estimatedMinutes": 55,
+        "exercises": [
+          { "exerciseId": "barbell-back-squat", "targetSets": 4, "targetReps": "6-8", "targetRpe": 8, "restSeconds": 165 },
+          { "exerciseId": "leg-press-45", "targetSets": 3, "targetReps": "10-12", "targetRpe": 8.5, "restSeconds": 120 },
+          { "exerciseId": "seated-leg-curl", "targetSets": 3, "targetReps": "10-12", "targetRpe": 8.5, "restSeconds": 90 },
+          { "exerciseId": "standing-calf-raise", "targetSets": 4, "targetReps": "12-15", "targetRpe": 9, "restSeconds": 60 },
+          { "exerciseId": "hanging-leg-raise", "targetSets": 3, "targetReps": "10-15", "targetRpe": 8.5, "restSeconds": 60 }
+        ]
+      },
+      {
+        "id": "ul-upper-b",
+        "name": "Üst Vücut B (Hipertrofi Odaklı)",
+        "focus": "Üst Göğüs, Lat, Yan/Arka Omuz, Kol",
+        "warmupId": "upper_pull",
+        "cooldownId": "upper_stretch",
+        "estimatedMinutes": 55,
+        "exercises": [
+          { "exerciseId": "incline-dumbbell-press", "targetSets": 4, "targetReps": "8-12", "targetRpe": 8.5, "restSeconds": 120 },
+          { "exerciseId": "chest-supported-row-machine", "targetSets": 4, "targetReps": "10-12", "targetRpe": 8.5, "restSeconds": 105 },
+          { "exerciseId": "chest-press-machine", "targetSets": 3, "targetReps": "10-12", "targetRpe": 9, "restSeconds": 90 },
+          { "exerciseId": "cable-face-pull", "targetSets": 3, "targetReps": "15-20", "targetRpe": 8, "restSeconds": 60 },
+          { "exerciseId": "dumbbell-lateral-raise", "targetSets": 4, "targetReps": "12-15", "targetRpe": 9, "restSeconds": 60 }
+        ]
+      },
+      {
+        "id": "ul-lower-b",
+        "name": "Alt Vücut B (Arka Zincir & Kalça)",
+        "focus": "Arka Bacak, Kalça, Ön Bacak, Core",
+        "warmupId": "lower_body",
+        "cooldownId": "lower_stretch",
+        "estimatedMinutes": 55,
+        "exercises": [
+          { "exerciseId": "romanian-deadlift", "targetSets": 4, "targetReps": "8-10", "targetRpe": 8, "restSeconds": 150 },
+          { "exerciseId": "hip-thrust", "targetSets": 4, "targetReps": "8-12", "targetRpe": 8.5, "restSeconds": 120 },
+          { "exerciseId": "hack-squat", "targetSets": 3, "targetReps": "10-12", "targetRpe": 8.5, "restSeconds": 120 },
+          { "exerciseId": "leg-extension", "targetSets": 3, "targetReps": "12-15", "targetRpe": 9, "restSeconds": 75 },
+          { "exerciseId": "plank", "targetSets": 3, "targetReps": "45-60 sn", "targetRpe": 8, "restSeconds": 60 }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "full-body-3d",
+    "name": "Tüm Vücut (Full Body 3 Gün)",
+    "subtitle": "Haftada 3 günle tüm kasları dengeli geliştiren başlangıç-orta programı",
+    "level": "Başlangıç",
+    "daysPerWeek": 3,
+    "equipmentHint": "Orta boy spor salonu",
+    "days": [
+      {
+        "id": "fb-day-a",
+        "name": "Tüm Vücut A",
+        "focus": "Squat, Yatay İtiş, Dikey Çekiş, Core",
+        "warmupId": "full_body",
+        "cooldownId": "full_stretch",
+        "estimatedMinutes": 50,
+        "exercises": [
+          { "exerciseId": "leg-press-45", "targetSets": 3, "targetReps": "10-12", "targetRpe": 8, "restSeconds": 120 },
+          { "exerciseId": "chest-press-machine", "targetSets": 3, "targetReps": "10-12", "targetRpe": 8, "restSeconds": 90 },
+          { "exerciseId": "lat-pulldown", "targetSets": 3, "targetReps": "10-12", "targetRpe": 8, "restSeconds": 90 },
+          { "exerciseId": "dumbbell-lateral-raise", "targetSets": 3, "targetReps": "12-15", "targetRpe": 8.5, "restSeconds": 60 },
+          { "exerciseId": "plank", "targetSets": 3, "targetReps": "45 sn", "targetRpe": 8, "restSeconds": 60 }
+        ]
+      },
+      {
+        "id": "fb-day-b",
+        "name": "Tüm Vücut B",
+        "focus": "Arka Zincir, Üst Göğüs, Yatay Çekiş, Kol",
+        "warmupId": "full_body",
+        "cooldownId": "full_stretch",
+        "estimatedMinutes": 50,
+        "exercises": [
+          { "exerciseId": "romanian-deadlift", "targetSets": 3, "targetReps": "8-10", "targetRpe": 8, "restSeconds": 120 },
+          { "exerciseId": "incline-dumbbell-press", "targetSets": 3, "targetReps": "10-12", "targetRpe": 8, "restSeconds": 90 },
+          { "exerciseId": "seated-cable-row", "targetSets": 3, "targetReps": "10-12", "targetRpe": 8, "restSeconds": 90 },
+          { "exerciseId": "dumbbell-hammer-curl", "targetSets": 2, "targetReps": "12-15", "targetRpe": 8.5, "restSeconds": 60, "supersetGroup": "A" },
+          { "exerciseId": "triceps-rope-pushdown", "targetSets": 2, "targetReps": "12-15", "targetRpe": 8.5, "restSeconds": 60, "supersetGroup": "A" }
+        ]
+      },
+      {
+        "id": "fb-day-c",
+        "name": "Tüm Vücut C",
+        "focus": "Kalça, Omuz, Sırt, İzolasyon",
+        "warmupId": "full_body",
+        "cooldownId": "full_stretch",
+        "estimatedMinutes": 50,
+        "exercises": [
+          { "exerciseId": "hip-thrust", "targetSets": 3, "targetReps": "10-12", "targetRpe": 8, "restSeconds": 120 },
+          { "exerciseId": "shoulder-press-machine", "targetSets": 3, "targetReps": "10-12", "targetRpe": 8, "restSeconds": 90 },
+          { "exerciseId": "chest-supported-row-machine", "targetSets": 3, "targetReps": "10-12", "targetRpe": 8.5, "restSeconds": 90 },
+          { "exerciseId": "seated-leg-curl", "targetSets": 3, "targetReps": "12-15", "targetRpe": 8.5, "restSeconds": 75 },
+          { "exerciseId": "cable-crunch", "targetSets": 3, "targetReps": "12-15", "targetRpe": 8.5, "restSeconds": 60 }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "home-minimal-3d",
+    "name": "Ev & Minimal Ekipman (3 Gün)",
+    "subtitle": "Sadece dambıl, barfiks barı, direnç bandı ve mat ile tam program",
+    "level": "Başlangıç",
+    "daysPerWeek": 3,
+    "equipmentHint": "Ev / Minimal ekipman",
+    "days": [
+      {
+        "id": "home-push-legs",
+        "name": "Ev Gün 1: İtiş & Bacak",
+        "focus": "Göğüs, Omuz, Ön Bacak, Core",
+        "warmupId": "full_body",
+        "cooldownId": "full_stretch",
+        "estimatedMinutes": 40,
+        "exercises": [
+          { "exerciseId": "goblet-squat", "targetSets": 4, "targetReps": "10-15", "targetRpe": 8.5, "restSeconds": 90 },
+          { "exerciseId": "dumbbell-floor-press", "targetSets": 4, "targetReps": "10-12", "targetRpe": 8.5, "restSeconds": 90 },
+          { "exerciseId": "seated-dumbbell-shoulder-press", "targetSets": 3, "targetReps": "10-12", "targetRpe": 8.5, "restSeconds": 75 },
+          { "exerciseId": "dumbbell-lateral-raise", "targetSets": 3, "targetReps": "12-15", "targetRpe": 9, "restSeconds": 60 },
+          { "exerciseId": "plank", "targetSets": 3, "targetReps": "45-60 sn", "targetRpe": 8, "restSeconds": 45 }
+        ]
+      },
+      {
+        "id": "home-pull-core",
+        "name": "Ev Gün 2: Çekiş & Core",
+        "focus": "Sırt, Biceps, Karın",
+        "warmupId": "upper_pull",
+        "cooldownId": "upper_stretch",
+        "estimatedMinutes": 40,
+        "exercises": [
+          { "exerciseId": "pull-up", "targetSets": 4, "targetReps": "6-10", "targetRpe": 8.5, "restSeconds": 120, "note": "Gerekirse direnç bandından destek al." },
+          { "exerciseId": "one-arm-dumbbell-row", "targetSets": 3, "targetReps": "10-12", "targetRpe": 8.5, "restSeconds": 75 },
+          { "exerciseId": "dumbbell-hammer-curl", "targetSets": 3, "targetReps": "12-15", "targetRpe": 9, "restSeconds": 60 },
+          { "exerciseId": "dead-bug", "targetSets": 3, "targetReps": "10-12", "targetRpe": 8, "restSeconds": 45 }
+        ]
+      },
+      {
+        "id": "home-lower-full",
+        "name": "Ev Gün 3: Alt Vücut & Kompleks",
+        "focus": "Arka Bacak, Kalça, Göğüs, Omuz",
+        "warmupId": "lower_body",
+        "cooldownId": "lower_stretch",
+        "estimatedMinutes": 42,
+        "exercises": [
+          { "exerciseId": "dumbbell-bulgarian-split-squat", "targetSets": 3, "targetReps": "10-12", "targetRpe": 8.5, "restSeconds": 90 },
+          { "exerciseId": "dumbbell-floor-press", "targetSets": 3, "targetReps": "12-15", "targetRpe": 9, "restSeconds": 75 },
+          { "exerciseId": "one-arm-dumbbell-row", "targetSets": 3, "targetReps": "12-15", "targetRpe": 8.5, "restSeconds": 75 },
+          { "exerciseId": "dumbbell-hammer-curl", "targetSets": 3, "targetReps": "12-15", "targetRpe": 9, "restSeconds": 60 },
+          { "exerciseId": "dead-bug", "targetSets": 3, "targetReps": "12-14", "targetRpe": 8, "restSeconds": 45 }
+        ]
+      }
+    ]
+  }
+]

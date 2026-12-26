@@ -1,0 +1,275 @@
+export type EquipmentCategory =
+  | 'machine'
+  | 'cable'
+  | 'free_weight'
+  | 'bodyweight'
+  | 'bench_rack';
+
+export type ExerciseCategory = 'compound' | 'isolation' | 'bodyweight';
+
+export type MuscleId =
+  | 'chest'
+  | 'upper_chest'
+  | 'lats'
+  | 'upper_back'
+  | 'front_delts'
+  | 'side_delts'
+  | 'rear_delts'
+  | 'biceps'
+  | 'triceps'
+  | 'forearms'
+  | 'quads'
+  | 'hamstrings'
+  | 'glutes'
+  | 'calves'
+  | 'abs'
+  | 'obliques'
+  | 'lower_back';
+
+export interface EquipmentItem {
+  id: string;
+  name: string;
+  englishName: string;
+  category: EquipmentCategory;
+  icon: string;
+  description: string;
+  setupSummary: string;
+  inCommercialGym: boolean;
+  inMediumGym: boolean;
+  inHomeMinimal: boolean;
+}
+
+export interface MachineSetup {
+  seatHeight: string;
+  pinAndWeight: string;
+  gripAndStance: string;
+  bodyPosition: string;
+  safetyCheck: string;
+}
+
+export interface CommonMistake {
+  mistake: string;
+  fix: string;
+}
+
+export interface AlternativeRef {
+  exerciseId: string;
+  reason: string;
+}
+
+export interface Exercise {
+  id: string;
+  name: string;
+  englishName: string;
+  equipmentId: string;
+  secondaryEquipmentIds: string[];
+  category: ExerciseCategory;
+  difficulty: 'Başlangıç' | 'Orta' | 'İleri';
+  primaryMuscles: MuscleId[];
+  secondaryMuscles: MuscleId[];
+  machineSetup: MachineSetup;
+  executionSteps: string[];
+  breathing: string;
+  tempo: string;
+  tempoNote: string;
+  commonMistakes: CommonMistake[];
+  proTips: string[];
+  alternatives: AlternativeRef[];
+  defaultRestSeconds: number;
+  defaultSets: number;
+  defaultRepRange: string;
+  animationType: string;
+}
+
+export interface ProgramExercise {
+  exerciseId: string;
+  targetSets: number;
+  targetReps: string;
+  targetRpe: number;
+  restSeconds: number;
+  supersetGroup?: string;
+  note?: string;
+}
+
+export interface ProgramDay {
+  id: string;
+  name: string;
+  focus: string;
+  warmupId: string;
+  cooldownId: string;
+  estimatedMinutes: number;
+  weekdayLabel?: string;
+  recoveryTip?: string;
+  exercises: ProgramExercise[];
+}
+
+export interface Program {
+  id: string;
+  name: string;
+  subtitle: string;
+  level: string;
+  daysPerWeek: number;
+  equipmentHint: string;
+  gymId?: string;
+  isCustom?: boolean;
+  days: ProgramDay[];
+}
+
+export interface GymFacility {
+  id: string;
+  name: string;
+  city: string;
+  address: string;
+  phone: string;
+  sourceUrl: string;
+  hours: string;
+  closedDays: string[];
+  equipmentBrand: string;
+  analysisSummary: string;
+  recoveryAmenities: string[];
+  verifiedEquipmentIds: string[];
+  unverifiedEquipmentIds: string[];
+  availableEquipmentIds: string[];
+  isCustom: boolean;
+}
+
+export type ProgramGoal = 'hypertrophy' | 'fat_loss' | 'strength' | 'conditioning';
+export type ProgramFocus = 'balanced' | 'upper_push' | 'back_shoulders' | 'legs_glutes' | 'core_posture';
+
+export interface ProgramGeneratorConfig {
+  goal: ProgramGoal;
+  daysPerWeek: 2 | 3 | 4 | 5 | 6;
+  level: 'Başlangıç' | 'Orta' | 'İleri';
+  durationMinutes: 40 | 55 | 75;
+  focus: ProgramFocus;
+  includeCardio: boolean;
+  respectClosedDays: boolean;
+}
+
+export interface WarmupDrill {
+  name: string;
+  durationOrReps: string;
+  cue: string;
+}
+
+export interface RampStep {
+  percent: number;
+  reps: string;
+  note: string;
+}
+
+export interface WarmupRoutine {
+  id: string;
+  name: string;
+  durationMinutes: number;
+  description: string;
+  drills: WarmupDrill[];
+  rampProtocol: RampStep[];
+}
+
+export interface StretchItem {
+  name: string;
+  durationSeconds: number;
+  targetMuscle: string;
+  cue: string;
+}
+
+export interface CooldownRoutine {
+  id: string;
+  name: string;
+  durationMinutes: number;
+  stretches: StretchItem[];
+}
+
+export type SetType = 'N' | 'W' | 'D' | 'SS' | 'F';
+
+export interface WorkoutSetLog {
+  id: string;
+  type: SetType;
+  weight: number;
+  reps: number;
+  rpe?: number;
+  completed: boolean;
+}
+
+export interface ExerciseLog {
+  id: string;
+  exerciseId: string;
+  targetReps: string;
+  targetRpe?: number;
+  restSeconds: number;
+  supersetGroup?: string;
+  note?: string;
+  sets: WorkoutSetLog[];
+}
+
+export interface WorkoutSession {
+  id: string;
+  programId?: string;
+  dayId?: string;
+  name: string;
+  startedAt: string; // ISO
+  endedAt?: string; // ISO
+  durationSeconds: number;
+  estimatedCalories: number;
+  avgHeartRate?: number;
+  warmupId?: string;
+  cooldownId?: string;
+  exercises: ExerciseLog[];
+}
+
+export interface BodyMeasurement {
+  id: string;
+  date: string; // YYYY-MM-DD
+  weightKg: number;
+  bodyFatPercent?: number;
+  chestCm?: number;
+  waistCm?: number;
+  armCm?: number;
+  thighCm?: number;
+  shoulderCm?: number;
+}
+
+export interface NutritionEntry {
+  id: string;
+  date: string; // YYYY-MM-DD
+  name: string;
+  calories: number;
+  proteinG: number;
+  carbsG: number;
+  fatG: number;
+  time: string;
+}
+
+export interface NutritionTargets {
+  calories: number;
+  proteinG: number;
+  carbsG: number;
+  fatG: number;
+  waterMl: number;
+}
+
+export type GymProfilePreset = 'commercial' | 'medium' | 'home' | 'custom';
+
+export interface GymProfile {
+  preset: GymProfilePreset;
+  name: string;
+  availableEquipmentIds: string[];
+}
+
+export interface AppState {
+  activeProgramId: string;
+  nextDayIndex: number;
+  activeGymId: string;
+  savedGyms: GymFacility[];
+  customPrograms: Program[];
+  gymProfile: GymProfile;
+  sessions: WorkoutSession[];
+  activeWorkout: WorkoutSession | null;
+  measurements: BodyMeasurement[];
+  nutritionEntries: NutritionEntry[];
+  waterByDate: Record<string, number>;
+  nutritionTargets: NutritionTargets;
+}
+
+export type NavTab = 'dashboard' | 'library' | 'workout' | 'progress' | 'body' | 'profile';
