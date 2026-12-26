@@ -9,6 +9,7 @@ import {
   Watch,
 } from 'lucide-react';
 import { EXERCISE_MAP, PROGRAMS } from '@/data/catalog';
+import { speakTurkish } from '@/engines/coach';
 import { getOverloadSuggestion } from '@/engines/overload';
 import { createEmptyState, createSeedState } from '@/engines/seedData';
 import { playRestFinishedAlert, playSetCompleteClick } from '@/engines/sound';
@@ -62,6 +63,11 @@ export function App() {
       setRestRemaining((prev) => {
         if (prev <= 1) {
           playRestFinishedAlert();
+          if (state.voiceCoachEnabled) {
+            const nextEx = state.activeWorkout?.exercises.find((e) => e.sets.some((s) => !s.completed));
+            const nextName = nextEx ? EXERCISE_MAP[nextEx.exerciseId]?.name.split('(')[0].trim() : '';
+            speakTurkish(nextName ? `Dinlenme bitti. Sıradaki hareket: ${nextName}.` : 'Dinlenme bitti. Yeni sete geçebilirsin.');
+          }
           setRestFinishedPulse(true);
           setTimeout(() => setRestFinishedPulse(false), 3500);
           return 0;
@@ -70,7 +76,7 @@ export function App() {
       });
     }, 1000);
     return () => clearInterval(id);
-  }, [restRemaining > 0]);
+  }, [restRemaining > 0, state.voiceCoachEnabled]);
 
   const startRest = (seconds: number) => {
     playSetCompleteClick();
@@ -399,6 +405,10 @@ export function App() {
               state={state}
               restRemaining={restRemaining}
               restFinishedPulse={restFinishedPulse}
+              voiceCoachEnabled={!!state.voiceCoachEnabled}
+              onToggleVoiceCoach={() =>
+                setState((prev) => ({ ...prev, voiceCoachEnabled: !prev.voiceCoachEnabled }))
+              }
               onStartDay={handleStartDay}
               onStartEmpty={handleStartEmpty}
               onUpdateWorkout={(next) => setState((prev) => ({ ...prev, activeWorkout: next }))}
@@ -440,6 +450,9 @@ export function App() {
                   nutritionEntries: prev.nutritionEntries.filter((n) => n.id !== id),
                 }))
               }
+              onUpdateTargets={(nutritionTargets, userBiometrics) =>
+                setState((prev) => ({ ...prev, nutritionTargets, userBiometrics }))
+              }
             />
           )}
 
@@ -452,6 +465,13 @@ export function App() {
               onSaveGym={handleSaveGym}
               onUpdateGym={handleUpdateGym}
               onSaveProgram={handleSaveProgram}
+              onDeleteProgram={(programId) =>
+                setState((prev) => ({
+                  ...prev,
+                  customPrograms: prev.customPrograms.filter((p) => p.id !== programId),
+                  activeProgramId: prev.activeProgramId === programId ? 'ppl-hypertrophy' : prev.activeProgramId,
+                }))
+              }
               onLoadDemoData={() => setState(createSeedState())}
               onClearData={() => setState(createEmptyState())}
               onImportState={(next) => setState(next)}

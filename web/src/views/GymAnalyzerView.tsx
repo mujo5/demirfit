@@ -1,7 +1,11 @@
 import React, { useRef, useState } from 'react';
 import {
+  ArrowDown,
+  ArrowUp,
   Building2,
+  Calendar,
   CalendarOff,
+  Camera,
   Check,
   CheckCircle2,
   Clock,
@@ -19,8 +23,15 @@ import {
   Waves,
 } from 'lucide-react';
 import { EQUIPMENT, EQUIPMENT_CATEGORY_LABELS, EXERCISE_MAP } from '@/data/catalog';
+import { downloadTextFile, generateProgramICS } from '@/engines/exportIntegrations';
 import { analyzeGymInput } from '@/engines/gymAnalyzer';
 import { generateProgramForGym } from '@/engines/programGenerator';
+import {
+  analyzeMachinePhotoWithGemini,
+  getStoredGeminiKey,
+  setStoredGeminiKey,
+  type VisionMachineResult,
+} from '@/engines/visionAnalyzer';
 import type {
   AppState,
   GymFacility,
@@ -37,6 +48,7 @@ interface GymAnalyzerViewProps {
   onSaveGym: (gym: GymFacility, makeActive?: boolean) => void;
   onUpdateGym: (gym: GymFacility) => void;
   onSaveProgram: (program: Program, activateNow: boolean) => void;
+  onDeleteProgram: (programId: string) => void;
   onLoadDemoData: () => void;
   onClearData: () => void;
   onImportState: (next: AppState) => void;
@@ -49,6 +61,7 @@ export const GymAnalyzerView: React.FC<GymAnalyzerViewProps> = ({
   onSaveGym,
   onUpdateGym,
   onSaveProgram,
+  onDeleteProgram,
   onLoadDemoData,
   onClearData,
   onImportState,
@@ -56,6 +69,16 @@ export const GymAnalyzerView: React.FC<GymAnalyzerViewProps> = ({
   const [subTab, setSubTab] = useState<'gym' | 'analyze' | 'generator'>(initialSubTab);
   const [notice, setNotice] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const photoRef = useRef<HTMLInputElement>(null);
+
+  // Camera / AI vision machine scanner state
+  const [geminiKey, setGeminiKey] = useState(() => getStoredGeminiKey());
+  const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string | null>(null);
+  const [visionLoading, setVisionLoading] = useState(false);
+  const [visionResult, setVisionResult] = useState<VisionMachineResult | null>(null);
+  const [visionError, setVisionError] = useState<string | null>(null);
+  const [manualEqPick, setManualEqPick] = useState('leg_press_machine');
+  const [calendarStartHour, setCalendarStartHour] = useState(18);
 
   // Analyzer form state
   const [gymName, setGymName] = useState('');
@@ -155,6 +178,66 @@ export const GymAnalyzerView: React.FC<GymAnalyzerViewProps> = ({
     const prog = generateProgramForGym(activeGym, genConfig);
     setPreviewProgram(prog);
     flash(`${activeGym.name} aletlerine %100 uyumlu ${genConfig.daysPerWeek} günlük plan üretildi.`);
+  };
+
+  const handlePhotoSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (photoPreviewUrl) URL.revokeObjectURL(photoPreviewUrl);
+    setPhotoPreviewUrl(URL.createObjectURL(file));
+    setVisionResult(null);
+    setVisionError(null);
+
+    if (!geminiKey.trim()) {
+      setVisionError('API anahtarı girilmediği için fotoğraf önizleme modunda açıldı. İstersen aşağıdan aleti manuel ekle veya kendi Gemini API anahtarını gir.');
+      return;
+    }
+
+    setVisionLoading(true);
+    try {
+      const result = await analyzeMachinePhotoWithGemini(file, geminiKey);
+      setVisionResult(result);
+      flash(`Alet tanındı: ${result.detectedNameTR}`);
+    } catch (err) {
+      setVisionError(err instanceof Error ? err.message : 'Fotoğraf analiz edilemedi.');
+    } finally {
+      setVisionLoading(false);
+    }
+  };
+
+  const moveExerciseInPreview = (dayId: string, idx: number, dir: -1 | 1) => {
+    if (!previewProgram) return;
+    setPreviewProgram({
+      ...previewProgram,
+      days: previewProgram.days.map((d) => {
+        if (d.id !== dayId) return d;
+        const target = idx + dir;
+        if (target < 0 || target >= d.exercises.length) return d;
+        const next = [...d.exercises];
+        [next[idx], next[target]] = [next[target], next[idx]];
+        return { ...d, exercises: next };
+      }),
+    });
+  };
+
+  const removeExerciseInPreview = (dayId: string, idx: number) => {
+    if (!previewProgram) return;
+    setPreviewProgram({
+      ...previewProgram,
+      days: previewProgram.days.map((d) =>
+        d.id === dayId ? { ...d, exercises: d.exercises.filter((_, i) => i !== idx) } : d,
+      ),
+    });
+  };
+
+  const exportProgramToCalendar = (program: Program) => {
+    const ics = generateProgramICS(program, activeGym, calendarStartHour);
+    downloadTextFile(
+      `demirfit-${activeGym.id}-${program.daysPerWeek}gun.ics`,
+      ics,
+      'text/calendar;charset=utf-8',
+    );
+    flash('Takvim (.ics) dosyası indirildi — iPhone/Mac Takvim uygulamasına ekle!');
   };
 
   const handleExport = () => {
@@ -395,6 +478,89 @@ export const GymAnalyzerView: React.FC<GymAnalyzerViewProps> = ({
               </div>
             </div>
           )}
+
+          {/* Camera / Photo Machine Scanner */}
+          <div className="rounded-3xl border border-[#232736] bg-[#12141c] p-5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="flex items-center gap-2 text-sm font-bold text-white">
+                  <Camera className="h-4 w-4 text-sky-400" />
+                  Kamerayla / Fotoğrafla Alet Tanı
+                </h3>
+                <p className="text-[11px] text-slate-400">
+                  Salondaki herhangi bir makinenin fotoğrafını çek; opsiyonel Gemini API anahtarınla otomatik tanınsın ve doğrulanmış listeye eklensin.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => photoRef.current?.click()}
+                className="flex items-center gap-1.5 rounded-xl bg-sky-400 px-3.5 py-2 text-xs font-bold text-[#090a0f] hover:bg-sky-300"
+              >
+                <Camera className="h-3.5 w-3.5" /> Fotoğraf Çek / Seç
+              </button>
+              <input ref={photoRef} type="file" accept="image/*" capture="environment" onChange={handlePhotoSelected} className="hidden" />
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <input
+                type="password"
+                value={geminiKey}
+                onChange={(e) => {
+                  setGeminiKey(e.target.value);
+                  setStoredGeminiKey(e.target.value);
+                }}
+                placeholder="Opsiyonel Gemini API anahtarı (sadece cihazında saklanır)"
+                className="flex-1 min-w-[220px] rounded-xl border border-[#232736] bg-[#0e1017] px-3 py-2 text-[11px] text-white"
+              />
+              <div className="flex items-center gap-1.5">
+                <select
+                  value={manualEqPick}
+                  onChange={(e) => setManualEqPick(e.target.value)}
+                  className="rounded-xl border border-[#232736] bg-[#0e1017] px-2.5 py-2 text-[11px] text-slate-200"
+                >
+                  {EQUIPMENT.map((e) => (
+                    <option key={e.id} value={e.id}>{e.name.split('(')[0].trim()}</option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => setUnverifiedAnswer(manualEqPick, true)}
+                  className="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 text-[11px] font-bold text-emerald-300"
+                >
+                  Ekle ✓
+                </button>
+              </div>
+            </div>
+
+            {(photoPreviewUrl || visionLoading || visionResult || visionError) && (
+              <div className="grid gap-3 rounded-2xl border border-[#232736] bg-[#0e1017] p-3 sm:grid-cols-[120px_1fr]">
+                {photoPreviewUrl && (
+                  <img src={photoPreviewUrl} alt="Çekilen makine" className="h-24 w-full rounded-xl object-cover" />
+                )}
+                <div className="text-xs space-y-1.5">
+                  {visionLoading && <p className="text-sky-300">Görsel analiz ediliyor...</p>}
+                  {visionError && <p className="text-amber-300">{visionError}</p>}
+                  {visionResult && (
+                    <>
+                      <div className="font-bold text-white">
+                        {visionResult.detectedNameTR}{' '}
+                        <span className="text-[10px] font-mono text-emerald-400">(%{Math.round(visionResult.confidence * 100)})</span>
+                      </div>
+                      <p className="text-[11px] text-slate-400">Marka tahmini: {visionResult.brandGuess}</p>
+                      <p className="text-[11px] text-emerald-300">⚙ {visionResult.setupTipTR}</p>
+                      <button
+                        type="button"
+                        onClick={() => setUnverifiedAnswer(visionResult.equipmentId, true)}
+                        className="rounded-lg bg-emerald-400 px-3 py-1 text-[11px] font-bold text-[#090a0f]"
+                      >
+                        Doğrulanmış Olarak Salona Ekle ✓
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
 
           {/* Full Equipment Checklist */}
           <div className="rounded-3xl border border-[#232736] bg-[#12141c] p-5 space-y-3">
@@ -718,16 +884,36 @@ export const GymAnalyzerView: React.FC<GymAnalyzerViewProps> = ({
                   <h3 className="text-lg font-bold text-white">{previewProgram.name}</h3>
                   <p className="text-xs text-slate-400">{previewProgram.subtitle}</p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onSaveProgram(previewProgram, true);
-                    flash('Program kaydedildi ve Bugün ekranında aktif edildi!');
-                  }}
-                  className="rounded-xl bg-emerald-400 px-5 py-2.5 text-xs font-bold text-[#090a0f] hover:bg-emerald-300"
-                >
-                  Kaydet ve Bugüne Uygula ✓
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    value={calendarStartHour}
+                    onChange={(e) => setCalendarStartHour(Number(e.target.value))}
+                    className="rounded-xl border border-[#2a3042] bg-[#181b26] px-2.5 py-2 text-[11px] text-slate-200"
+                    title="Antrenman başlangıç saati"
+                  >
+                    {[7, 9, 12, 16, 17, 18, 19, 20].map((h) => (
+                      <option key={h} value={h}>{String(h).padStart(2, '0')}:00</option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => exportProgramToCalendar(previewProgram)}
+                    className="flex items-center gap-1.5 rounded-xl border border-sky-500/40 bg-sky-500/15 px-3.5 py-2.5 text-xs font-bold text-sky-200 hover:bg-sky-500/25"
+                  >
+                    <Calendar className="h-3.5 w-3.5" />
+                    Apple Takvim (.ics)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSaveProgram(previewProgram, true);
+                      flash('Program kaydedildi ve Bugün ekranında aktif edildi!');
+                    }}
+                    className="rounded-xl bg-emerald-400 px-5 py-2.5 text-xs font-bold text-[#090a0f] hover:bg-emerald-300"
+                  >
+                    Kaydet ve Bugüne Uygula ✓
+                  </button>
+                </div>
               </div>
 
               <div className="grid gap-3 md:grid-cols-2">
@@ -738,15 +924,20 @@ export const GymAnalyzerView: React.FC<GymAnalyzerViewProps> = ({
                       <span className="text-[11px] text-slate-400">~{day.estimatedMinutes} dk</span>
                     </div>
                     <p className="text-[11px] text-emerald-400">{day.focus}</p>
-                    <ul className="space-y-1 pt-1">
-                      {day.exercises.map((pe) => {
+                    <ul className="space-y-1.5 pt-1">
+                      {day.exercises.map((pe, idx) => {
                         const ex = EXERCISE_MAP[pe.exerciseId];
                         return (
-                          <li key={pe.exerciseId} className="flex items-center justify-between text-xs text-slate-200">
-                            <span>• {ex ? ex.name.split('(')[0].trim() : pe.exerciseId}</span>
-                            <span className="font-mono text-[11px] text-slate-400">
-                              {pe.targetSets}×{pe.targetReps}
-                            </span>
+                          <li key={`${pe.exerciseId}-${idx}`} className="flex items-center justify-between gap-2 text-xs text-slate-200">
+                            <span className="truncate">• {ex ? ex.name.split('(')[0].trim() : pe.exerciseId}</span>
+                            <div className="flex items-center gap-1 shrink-0">
+                              <span className="font-mono text-[10px] text-slate-400 mr-1">
+                                {pe.targetSets}×{pe.targetReps}
+                              </span>
+                              <button type="button" onClick={() => moveExerciseInPreview(day.id, idx, -1)} className="rounded bg-[#1a1f2e] p-0.5 text-slate-400 hover:text-white"><ArrowUp className="h-3 w-3" /></button>
+                              <button type="button" onClick={() => moveExerciseInPreview(day.id, idx, 1)} className="rounded bg-[#1a1f2e] p-0.5 text-slate-400 hover:text-white"><ArrowDown className="h-3 w-3" /></button>
+                              <button type="button" onClick={() => removeExerciseInPreview(day.id, idx)} className="rounded bg-[#1a1f2e] p-0.5 text-slate-500 hover:text-rose-400"><Trash2 className="h-3 w-3" /></button>
+                            </div>
                           </li>
                         );
                       })}
@@ -756,6 +947,49 @@ export const GymAnalyzerView: React.FC<GymAnalyzerViewProps> = ({
                         {day.recoveryTip}
                       </div>
                     )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Saved Custom Programs */}
+          {state.customPrograms.length > 0 && (
+            <div className="rounded-3xl border border-[#232736] bg-[#12141c] p-5 space-y-3">
+              <h3 className="text-sm font-bold text-white">Kayıtlı Özel Programların ({state.customPrograms.length})</h3>
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                {state.customPrograms.map((prog) => (
+                  <div key={prog.id} className="flex items-center justify-between gap-2 rounded-2xl border border-[#232736] bg-[#0e1017] p-3">
+                    <div className="min-w-0">
+                      <div className="truncate text-xs font-bold text-white">{prog.name}</div>
+                      <div className="truncate text-[10px] text-slate-400">{prog.daysPerWeek} gün · {prog.equipmentHint}</div>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => exportProgramToCalendar(prog)}
+                        className="rounded-lg border border-sky-500/30 bg-sky-500/10 px-2 py-1 text-[10px] font-semibold text-sky-300"
+                      >
+                        .ics
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onSaveProgram(prog, true);
+                          flash(`${prog.name} aktif edildi.`);
+                        }}
+                        className="rounded-lg bg-emerald-500/20 px-2 py-1 text-[10px] font-semibold text-emerald-300"
+                      >
+                        Kullan
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onDeleteProgram(prog.id)}
+                        className="rounded-lg p-1 text-slate-500 hover:text-rose-400"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>

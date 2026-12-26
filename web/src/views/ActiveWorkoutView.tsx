@@ -6,15 +6,20 @@ import {
   ChevronDown,
   ChevronUp,
   Copy,
+  Download,
+  ExternalLink,
   Flame,
   Link2,
   Play,
   Plus,
   Settings2,
   SkipForward,
+  Sun,
   Timer,
   Trash2,
   Trophy,
+  Volume2,
+  VolumeX,
   Watch,
   X,
 } from 'lucide-react';
@@ -27,8 +32,11 @@ import {
   SET_TYPE_META,
   WARMUP_MAP,
 } from '@/data/catalog';
+import { acquireWakeLock, isWakeLockSupported, releaseWakeLock, speakTurkish } from '@/engines/coach';
 import { findAlternatives, isExerciseAvailable } from '@/engines/equipment';
-import { calculatePlates, getOverloadSuggestion } from '@/engines/overload';
+import { buildAppleShortcutRunUrl, downloadTextFile, exportSessionsCSV } from '@/engines/exportIntegrations';
+import { calculatePlates, estimated1RM, getOverloadSuggestion } from '@/engines/overload';
+import { playRestFinishedAlert, playSetCompleteClick } from '@/engines/sound';
 import { buildAppleHealthShortcutPayload } from '@/engines/storage';
 import { calculatePersonalRecords, calculateSessionTonnage } from '@/engines/volume';
 import { ExerciseAnimationSVG } from '@/components/ExerciseAnimationSVG';
@@ -45,6 +53,8 @@ interface ActiveWorkoutViewProps {
   state: AppState;
   restRemaining: number;
   restFinishedPulse: boolean;
+  voiceCoachEnabled: boolean;
+  onToggleVoiceCoach: () => void;
   onStartDay: (programId: string, day: ProgramDay) => void;
   onStartEmpty: () => void;
   onUpdateWorkout: (next: WorkoutSession) => void;
@@ -69,6 +79,8 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
   state,
   restRemaining,
   restFinishedPulse,
+  voiceCoachEnabled,
+  onToggleVoiceCoach,
   onStartDay,
   onStartEmpty,
   onUpdateWorkout,
@@ -81,6 +93,8 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
   onSetProgram,
 }) => {
   const [warmupOpen, setWarmupOpen] = useState(false);
+  const [checkedWarmups, setCheckedWarmups] = useState<Record<string, boolean>>({});
+  const [wakeLockActive, setWakeLockActive] = useState(false);
   const [openSetupIds, setOpenSetupIds] = useState<Record<string, boolean>>({});
   const [swapTargetLogId, setSwapTargetLogId] = useState<string | null>(null);
   const [plateWeight, setPlateWeight] = useState<number | null>(null);
@@ -91,6 +105,37 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
     newPrNames: string[];
   } | null>(null);
   const [copiedShortcut, setCopiedShortcut] = useState(false);
+  const [showShortcutGuide, setShowShortcutGuide] = useState(false);
+  const [activeStretchName, setActiveStretchName] = useState<string | null>(null);
+  const [stretchRemaining, setStretchRemaining] = useState(0);
+  const [completedStretches, setCompletedStretches] = useState<Record<string, boolean>>({});
+
+  React.useEffect(() => {
+    if (!activeStretchName || stretchRemaining <= 0) return;
+    const id = window.setInterval(() => {
+      setStretchRemaining((prev) => {
+        if (prev <= 1) {
+          playRestFinishedAlert();
+          if (voiceCoachEnabled) speakTurkish(`${activeStretchName} tamamlandı.`);
+          setCompletedStretches((c) => ({ ...c, [activeStretchName]: true }));
+          setActiveStretchName(null);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(id);
+  }, [activeStretchName, stretchRemaining, voiceCoachEnabled]);
+
+  const toggleWakeLock = async () => {
+    if (wakeLockActive) {
+      await releaseWakeLock();
+      setWakeLockActive(false);
+    } else {
+      const ok = await acquireWakeLock();
+      setWakeLockActive(ok);
+    }
+  };
 
   const availableSet = useMemo(
     () => new Set(state.gymProfile.availableEquipmentIds),
@@ -146,14 +191,35 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
             </div>
           )}
 
-          <div className="mt-5 flex flex-wrap justify-center gap-2.5">
+          <div className="mt-5 flex flex-wrap justify-center gap-2">
+            <a
+              href={buildAppleShortcutRunUrl(finishedSummary.session)}
+              className="flex items-center gap-1.5 rounded-xl bg-sky-400 px-4 py-2.5 text-xs font-bold text-[#090a0f] hover:bg-sky-300"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+              Apple Sağlık&apos;a Gönder
+            </a>
             <button
               type="button"
               onClick={handleCopyHealthPayload}
               className="flex items-center gap-1.5 rounded-xl border border-[#2a3042] bg-[#181b26] px-4 py-2.5 text-xs font-semibold text-slate-200 hover:border-emerald-400/60"
             >
               <Copy className="h-3.5 w-3.5 text-emerald-400" />
-              {copiedShortcut ? 'Kopyalandı!' : 'Apple Sağlık / Kestirmeler JSON Kopyala'}
+              {copiedShortcut ? 'Kopyalandı!' : 'JSON Kopyala'}
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                downloadTextFile(
+                  `demirfit-seans-${new Date().toISOString().slice(0, 10)}.csv`,
+                  exportSessionsCSV([...state.sessions]),
+                  'text/csv;charset=utf-8',
+                )
+              }
+              className="flex items-center gap-1.5 rounded-xl border border-[#2a3042] bg-[#181b26] px-4 py-2.5 text-xs font-semibold text-slate-200 hover:border-emerald-400/60"
+            >
+              <Download className="h-3.5 w-3.5 text-orange-400" />
+              CSV İndir
             </button>
             <button
               type="button"
@@ -163,24 +229,73 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
               Tamam
             </button>
           </div>
+
+          <button
+            type="button"
+            onClick={() => setShowShortcutGuide((v) => !v)}
+            className="mt-3 text-[11px] text-sky-300 underline"
+          >
+            {showShortcutGuide ? 'Kestirme kurulum rehberini gizle' : 'iPhone Kestirmeler (Apple Sağlık) 3 adımlı kurulum rehberi'}
+          </button>
+          {showShortcutGuide && (
+            <ol className="mt-2 mx-auto max-w-md rounded-xl border border-[#232736] bg-[#0e1017] p-3 text-left text-[11px] text-slate-300 space-y-1">
+              <li>1. iPhone&apos;da <strong>Kestirmeler</strong> uygulamasını aç ve <strong>&quot;DemirFit Kaydet&quot;</strong> adında yeni kestirme oluştur.</li>
+              <li>2. <strong>Sözlükten Değer Al</strong> (<code>Shortcut Input</code>) → <code>activeEnergyBurnedKcal</code> ve <code>durationMinutes</code> alanlarını oku.</li>
+              <li>3. <strong>Antrenmanı Kaydet (Log Workout)</strong> aksiyonunu ekle: Tür = <em>Geleneksel Kuvvet Antrenmanı</em>. Artık her bitişte tek dokunuşla Apple Sağlık&apos;a yazılır!</li>
+            </ol>
+          )}
         </div>
 
-        {/* Cooldown Stretch Routine */}
+        {/* Interactive Cooldown Stretch Routine */}
         {cooldown && (
           <div className="rounded-3xl border border-[#232736] bg-[#12141c] p-5">
             <h2 className="text-base font-bold text-white">{cooldown.name} ({cooldown.durationMinutes} dk)</h2>
-            <p className="text-xs text-slate-400 mb-4">Toparlanmayı hızlandırmak için statik esnetmeleri uygula.</p>
+            <p className="text-xs text-slate-400 mb-4">Her esnetmenin zamanlayıcısını tek tıkla başlat; süre bitince sesli uyarı al.</p>
             <div className="grid gap-2.5 sm:grid-cols-2">
-              {cooldown.stretches.map((st) => (
-                <div key={st.name} className="rounded-2xl border border-[#232736] bg-[#0e1017] p-3">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-white">{st.name}</span>
-                    <span className="font-mono text-emerald-400">{st.durationSeconds} sn</span>
+              {cooldown.stretches.map((st) => {
+                const isActive = activeStretchName === st.name;
+                const isDone = !!completedStretches[st.name];
+                return (
+                  <div
+                    key={st.name}
+                    className={`rounded-2xl border p-3 transition ${
+                      isDone
+                        ? 'border-emerald-500/40 bg-emerald-500/10'
+                        : isActive
+                        ? 'border-orange-400 bg-orange-500/10'
+                        : 'border-[#232736] bg-[#0e1017]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="font-semibold text-white">{st.name}</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (isActive) {
+                            setActiveStretchName(null);
+                            setStretchRemaining(0);
+                          } else {
+                            playSetCompleteClick();
+                            setActiveStretchName(st.name);
+                            setStretchRemaining(st.durationSeconds);
+                          }
+                        }}
+                        className={`rounded-lg px-2.5 py-1 font-mono text-[10px] font-bold ${
+                          isDone
+                            ? 'bg-emerald-400 text-[#090a0f]'
+                            : isActive
+                            ? 'bg-orange-400 text-[#090a0f]'
+                            : 'bg-[#1a1f2e] text-emerald-300'
+                        }`}
+                      >
+                        {isDone ? 'Bitti ✓' : isActive ? `${stretchRemaining} sn` : `Başlat (${st.durationSeconds}s)`}
+                      </button>
+                    </div>
+                    <div className="mt-0.5 text-[10px] text-orange-300">{st.targetMuscle}</div>
+                    <p className="mt-1 text-[11px] text-slate-400">{st.cue}</p>
                   </div>
-                  <div className="mt-0.5 text-[10px] text-orange-300">{st.targetMuscle}</div>
-                  <p className="mt-1 text-[11px] text-slate-400">{st.cue}</p>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}
@@ -436,6 +551,32 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
           </div>
 
           <div className="flex items-center gap-1.5">
+            {isWakeLockSupported() && (
+              <button
+                type="button"
+                onClick={toggleWakeLock}
+                title={wakeLockActive ? 'Ekran açık tutma aktif' : 'Antrenman boyunca ekranı açık tut'}
+                className={`flex items-center gap-1 rounded-xl border px-2 py-2 text-xs font-semibold ${
+                  wakeLockActive
+                    ? 'border-amber-400/50 bg-amber-500/15 text-amber-300'
+                    : 'border-[#2b3145] bg-[#181b26] text-slate-400 hover:text-white'
+                }`}
+              >
+                <Sun className="h-3.5 w-3.5" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onToggleVoiceCoach}
+              title={voiceCoachEnabled ? 'Sesli Koç açık (AirPods)' : 'Sesli Koç kapalı'}
+              className={`flex items-center gap-1 rounded-xl border px-2 py-2 text-xs font-semibold ${
+                voiceCoachEnabled
+                  ? 'border-sky-400/50 bg-sky-500/15 text-sky-300'
+                  : 'border-[#2b3145] bg-[#181b26] text-slate-400 hover:text-white'
+              }`}
+            >
+              {voiceCoachEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+            </button>
             <button
               type="button"
               onClick={onOpenWatch}
@@ -492,34 +633,56 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
             </div>
             {warmupOpen ? <ChevronUp className="h-4 w-4 text-slate-400" /> : <ChevronDown className="h-4 w-4 text-slate-400" />}
           </button>
-          {warmupOpen && (
-            <div className="border-t border-[#232736] p-4 space-y-3">
-              <div className="grid gap-2 sm:grid-cols-2">
-                {warmup.drills.map((d) => (
-                  <div key={d.name} className="rounded-xl border border-[#232736] bg-[#0e1017] p-2.5 text-xs">
-                    <div className="flex items-center justify-between font-semibold text-white">
-                      <span>{d.name}</span>
-                      <span className="text-orange-300 text-[10px]">{d.durationOrReps}</span>
-                    </div>
-                    <p className="mt-1 text-[11px] text-slate-400">{d.cue}</p>
+          {warmupOpen && (() => {
+            const firstCompWeight = workout.exercises[0]?.sets.find((s) => s.type !== 'W')?.weight ?? 60;
+            return (
+              <div className="border-t border-[#232736] p-4 space-y-3">
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {warmup.drills.map((d) => {
+                    const checked = !!checkedWarmups[d.name];
+                    return (
+                      <button
+                        key={d.name}
+                        type="button"
+                        onClick={() => setCheckedWarmups((p) => ({ ...p, [d.name]: !p[d.name] }))}
+                        className={`flex items-start gap-2 rounded-xl border p-2.5 text-left text-xs transition ${
+                          checked ? 'border-emerald-500/40 bg-emerald-500/10' : 'border-[#232736] bg-[#0e1017]'
+                        }`}
+                      >
+                        <span className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border ${checked ? 'border-emerald-400 bg-emerald-400 text-[#090a0f]' : 'border-slate-600'}`}>
+                          {checked && <Check className="h-3 w-3 stroke-[3]" />}
+                        </span>
+                        <div className="flex-1">
+                          <div className="flex items-center justify-between font-semibold text-white">
+                            <span>{d.name}</span>
+                            <span className="text-orange-300 text-[10px]">{d.durationOrReps}</span>
+                          </div>
+                          <p className="mt-1 text-[11px] text-slate-400">{d.cue}</p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-3">
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-emerald-400 mb-1.5">
+                    Otomatik Ağırlık Rampa Protokolü (İlk hareket: {firstCompWeight} kg baz alındı)
                   </div>
-                ))}
-              </div>
-              <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-3">
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-emerald-400 mb-1.5">
-                  Ağırlık Rampa Protokolü (İlk bileşik hareket öncesi)
+                  <div className="grid gap-2 sm:grid-cols-3">
+                    {warmup.rampProtocol.map((r) => {
+                      const calcKg = Math.round(((firstCompWeight * r.percent) / 100) / 2.5) * 2.5;
+                      return (
+                        <div key={r.percent} className="rounded-lg bg-black/25 p-2 text-[11px]">
+                          <span className="font-mono font-bold text-emerald-300">{calcKg} kg</span>{' '}
+                          <span className="font-mono text-white">(%{r.percent} × {r.reps})</span>
+                          <p className="mt-0.5 text-slate-400">{r.note}</p>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
-                <div className="grid gap-2 sm:grid-cols-3">
-                  {warmup.rampProtocol.map((r) => (
-                    <div key={r.percent} className="text-[11px]">
-                      <span className="font-mono font-bold text-white">%{r.percent} × {r.reps}</span>
-                      <p className="text-slate-400">{r.note}</p>
-                    </div>
-                  ))}
-                </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
         </div>
       )}
 
@@ -722,6 +885,40 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                   </div>
                 ))}
               </div>
+
+              {/* Exercise personal note (e.g. seat/pin reminder) & Live 1RM */}
+              {(() => {
+                const bestSet = exLog.sets
+                  .filter((s) => s.completed && s.type !== 'W' && s.reps > 0)
+                  .reduce<{ e1rm: number; w: number; r: number } | null>((acc, s) => {
+                    const val = estimated1RM(s.weight, s.reps);
+                    return !acc || val > acc.e1rm ? { e1rm: val, w: s.weight, r: s.reps } : acc;
+                  }, null);
+                return (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      type="text"
+                      value={exLog.note ?? ''}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        onUpdateWorkout({
+                          ...workout,
+                          exercises: workout.exercises.map((item) =>
+                            item.id === exLog.id ? { ...item, note: val } : item,
+                          ),
+                        });
+                      }}
+                      placeholder="Kişisel makine notu (örn. Koltuk 4, pim 55 kg)..."
+                      className="flex-1 min-w-[200px] rounded-xl border border-[#232736] bg-[#0e1017] px-3 py-1.5 text-[11px] text-slate-200 placeholder:text-slate-600 focus:border-emerald-400 focus:outline-none"
+                    />
+                    {bestSet && bestSet.e1rm > 0 && (
+                      <span className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 font-mono text-[10px] font-bold text-emerald-300">
+                        Tahmini 1RM: {bestSet.e1rm} kg
+                      </span>
+                    )}
+                  </div>
+                );
+              })()}
 
               <button
                 type="button"

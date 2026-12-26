@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { Calendar, ChevronDown, ChevronUp, Flame, Trophy } from 'lucide-react';
+import { Calendar, ChevronDown, ChevronUp, Download, Flame, Trophy } from 'lucide-react';
 import { EXERCISE_MAP, EXERCISES, MUSCLE_LABELS } from '@/data/catalog';
+import { downloadTextFile, exportSessionsCSV } from '@/engines/exportIntegrations';
 import {
   calculatePersonalRecords,
   calculateSessionTonnage,
@@ -218,10 +219,27 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
 
       {/* Workout History */}
       <div className="rounded-3xl border border-[#232736] bg-[#12141c] p-5 space-y-3">
-        <h2 className="flex items-center gap-2 text-base font-bold text-white">
-          <Calendar className="h-4 w-4 text-emerald-400" />
-          Antrenman Geçmişi ({sortedSessions.length})
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="flex items-center gap-2 text-base font-bold text-white">
+            <Calendar className="h-4 w-4 text-emerald-400" />
+            Antrenman Geçmişi ({sortedSessions.length})
+          </h2>
+          {sortedSessions.length > 0 && (
+            <button
+              type="button"
+              onClick={() =>
+                downloadTextFile(
+                  `demirfit-gecmis-${new Date().toISOString().slice(0, 10)}.csv`,
+                  exportSessionsCSV(state.sessions),
+                  'text/csv;charset=utf-8',
+                )
+              }
+              className="flex items-center gap-1.5 rounded-xl border border-[#2a3042] bg-[#181b26] px-3 py-1.5 text-[11px] font-semibold text-slate-200 hover:border-emerald-400/50"
+            >
+              <Download className="h-3.5 w-3.5 text-emerald-400" /> CSV İndir
+            </button>
+          )}
+        </div>
 
         {sortedSessions.length === 0 ? (
           <p className="text-xs text-slate-500">Henüz kayıtlı antrenman yok.</p>

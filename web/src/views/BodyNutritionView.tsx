@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { Droplets, Plus, Scale, Trash2, Utensils } from 'lucide-react';
-import type { AppState, BodyMeasurement, NutritionEntry } from '@/types/models';
+import { Calculator, ChevronDown, ChevronUp, Droplets, Plus, Scale, Trash2, Utensils } from 'lucide-react';
+import { calculateTDEEAndTargets } from '@/engines/tdee';
+import type { AppState, BodyMeasurement, NutritionEntry, NutritionTargets, UserBiometrics } from '@/types/models';
 
 interface BodyNutritionViewProps {
   state: AppState;
@@ -8,6 +9,7 @@ interface BodyNutritionViewProps {
   onAddWater: (date: string, deltaMl: number) => void;
   onAddMeal: (meal: NutritionEntry) => void;
   onDeleteMeal: (id: string) => void;
+  onUpdateTargets: (targets: NutritionTargets, bio: UserBiometrics) => void;
 }
 
 const QUICK_MEALS = [
@@ -25,8 +27,24 @@ export const BodyNutritionView: React.FC<BodyNutritionViewProps> = ({
   onAddWater,
   onAddMeal,
   onDeleteMeal,
+  onUpdateTargets,
 }) => {
   const today = new Date().toISOString().slice(0, 10);
+  const [tdeeOpen, setTdeeOpen] = useState(false);
+  const [tdeeSavedNotice, setTdeeSavedNotice] = useState(false);
+  const [bio, setBio] = useState<UserBiometrics>(
+    state.userBiometrics ?? {
+      gender: 'male',
+      age: 29,
+      heightCm: 178,
+      weightKg: state.measurements[state.measurements.length - 1]?.weightKg ?? 80,
+      activity: 'moderate',
+      goal: 'cut',
+    },
+  );
+
+  const tdeeResult = useMemo(() => calculateTDEEAndTargets(bio), [bio]);
+
   const [weightInput, setWeightInput] = useState('');
   const [waistInput, setWaistInput] = useState('');
   const [fatInput, setFatInput] = useState('');
@@ -180,8 +198,93 @@ export const BodyNutritionView: React.FC<BodyNutritionViewProps> = ({
       <div>
         <h1 className="text-2xl font-bold text-white">Vücut Ölçümleri & Günlük Beslenme</h1>
         <p className="text-xs text-slate-400">
-          Kilo/bel trendi, günlük kalori/protein/su halkaları ve hızlı Türkçe öğün ekleme.
+          Kişisel TDEE/Makro hesaplayıcı, kilo trendi, makro halkaları ve hızlı Türkçe öğün kayıtları.
         </p>
+      </div>
+
+      {/* Collapsible TDEE / Macro Calculator */}
+      <div className="rounded-3xl border border-emerald-500/30 bg-[#12141c] overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setTdeeOpen((v) => !v)}
+          className="flex w-full items-center justify-between px-5 py-3.5 text-left"
+        >
+          <div className="flex items-center gap-2">
+            <Calculator className="h-4 w-4 text-emerald-400" />
+            <span className="text-sm font-bold text-white">Kişisel Kalori / Protein / Su Hesaplayıcı (BMR & TDEE)</span>
+          </div>
+          {tdeeOpen ? <ChevronUp className="h-4 w-4 text-slate-400" /> : <ChevronDown className="h-4 w-4 text-slate-400" />}
+        </button>
+
+        {tdeeOpen && (
+          <div className="border-t border-[#232736] p-5 space-y-4">
+            <div className="grid gap-2.5 grid-cols-2 sm:grid-cols-3 lg:grid-cols-6">
+              <label className="text-xs space-y-1">
+                <span className="text-slate-400">Cinsiyet</span>
+                <select value={bio.gender} onChange={(e) => setBio({ ...bio, gender: e.target.value as 'male'|'female' })} className="w-full rounded-xl border border-[#232736] bg-[#0e1017] px-2.5 py-2 text-white">
+                  <option value="male">Erkek</option>
+                  <option value="female">Kadın</option>
+                </select>
+              </label>
+              <label className="text-xs space-y-1">
+                <span className="text-slate-400">Yaş</span>
+                <input type="number" value={bio.age} onChange={(e) => setBio({ ...bio, age: Number(e.target.value) })} className="w-full rounded-xl border border-[#232736] bg-[#0e1017] px-2.5 py-2 text-white" />
+              </label>
+              <label className="text-xs space-y-1">
+                <span className="text-slate-400">Boy (cm)</span>
+                <input type="number" value={bio.heightCm} onChange={(e) => setBio({ ...bio, heightCm: Number(e.target.value) })} className="w-full rounded-xl border border-[#232736] bg-[#0e1017] px-2.5 py-2 text-white" />
+              </label>
+              <label className="text-xs space-y-1">
+                <span className="text-slate-400">Kilo (kg)</span>
+                <input type="number" step="0.5" value={bio.weightKg} onChange={(e) => setBio({ ...bio, weightKg: Number(e.target.value) })} className="w-full rounded-xl border border-[#232736] bg-[#0e1017] px-2.5 py-2 text-white" />
+              </label>
+              <label className="text-xs space-y-1">
+                <span className="text-slate-400">Aktivite</span>
+                <select value={bio.activity} onChange={(e) => setBio({ ...bio, activity: e.target.value as UserBiometrics['activity'] })} className="w-full rounded-xl border border-[#232736] bg-[#0e1017] px-2.5 py-2 text-white">
+                  <option value="sedentary">Hareketsiz</option>
+                  <option value="light">Hafif (1–2 gün)</option>
+                  <option value="moderate">Orta (3–4 gün)</option>
+                  <option value="active">Aktif (5–6 gün)</option>
+                  <option value="athlete">Atlet (7 gün)</option>
+                </select>
+              </label>
+              <label className="text-xs space-y-1">
+                <span className="text-slate-400">Hedef</span>
+                <select value={bio.goal} onChange={(e) => setBio({ ...bio, goal: e.target.value as UserBiometrics['goal'] })} className="w-full rounded-xl border border-[#232736] bg-[#0e1017] px-2.5 py-2 text-white">
+                  <option value="cut">Yağ Yakımı (Definasyon)</option>
+                  <option value="maintain">Kilo Koruma</option>
+                  <option value="bulk">Temiz Kas (Lean Bulk)</option>
+                </select>
+              </label>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#232736] bg-[#0e1017] p-4">
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-3 text-xs font-mono">
+                  <span className="text-slate-400">BMR: <strong className="text-white">{tdeeResult.bmr}</strong></span>
+                  <span className="text-slate-400">TDEE: <strong className="text-white">{tdeeResult.tdee}</strong></span>
+                  <span className="text-orange-400">Hedef: <strong>{tdeeResult.targets.calories} kcal</strong></span>
+                  <span className="text-emerald-400">P: <strong>{tdeeResult.targets.proteinG}g</strong></span>
+                  <span className="text-sky-400">K: <strong>{tdeeResult.targets.carbsG}g</strong></span>
+                  <span className="text-rose-400">Y: <strong>{tdeeResult.targets.fatG}g</strong></span>
+                  <span className="text-cyan-400">Su: <strong>{tdeeResult.targets.waterMl}ml</strong></span>
+                </div>
+                <p className="text-[11px] text-slate-400">{tdeeResult.goalNote}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  onUpdateTargets(tdeeResult.targets, bio);
+                  setTdeeSavedNotice(true);
+                  setTimeout(() => setTdeeSavedNotice(false), 2500);
+                }}
+                className="rounded-xl bg-emerald-400 px-4 py-2 text-xs font-bold text-[#090a0f] hover:bg-emerald-300"
+              >
+                {tdeeSavedNotice ? 'Hedefler Uygulandı ✓' : 'Günlük Hedeflere Uygula'}
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Macro Rings */}
@@ -200,18 +303,10 @@ export const BodyNutritionView: React.FC<BodyNutritionViewProps> = ({
           <span>Su: {todayWater} / {state.nutritionTargets.waterMl} ml</span>
         </div>
         <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={() => onAddWater(today, 250)}
-            className="rounded-xl bg-sky-400 px-3 py-1.5 text-xs font-bold text-[#090a0f] hover:bg-sky-300"
-          >
+          <button type="button" onClick={() => onAddWater(today, 250)} className="rounded-xl bg-sky-400 px-3 py-1.5 text-xs font-bold text-[#090a0f] hover:bg-sky-300">
             +250 ml
           </button>
-          <button
-            type="button"
-            onClick={() => onAddWater(today, 500)}
-            className="rounded-xl bg-sky-500/30 border border-sky-400/50 px-3 py-1.5 text-xs font-bold text-sky-200 hover:bg-sky-500/40"
-          >
+          <button type="button" onClick={() => onAddWater(today, 500)} className="rounded-xl bg-sky-500/30 border border-sky-400/50 px-3 py-1.5 text-xs font-bold text-sky-200 hover:bg-sky-500/40">
             +500 ml
           </button>
         </div>
@@ -225,7 +320,6 @@ export const BodyNutritionView: React.FC<BodyNutritionViewProps> = ({
             Günlük Öğün Kayıtları
           </h2>
 
-          {/* Quick Turkish meal buttons */}
           <div className="flex flex-wrap gap-1.5">
             {QUICK_MEALS.map((qm) => (
               <button
@@ -246,15 +340,8 @@ export const BodyNutritionView: React.FC<BodyNutritionViewProps> = ({
             ))}
           </div>
 
-          {/* Custom meal form */}
           <form onSubmit={handleAddCustomMeal} className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <input
-              type="text"
-              placeholder="Öğün adı"
-              value={mealName}
-              onChange={(e) => setMealName(e.target.value)}
-              className="col-span-2 rounded-xl border border-[#232736] bg-[#0e1017] px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none sm:col-span-4"
-            />
+            <input type="text" placeholder="Öğün adı" value={mealName} onChange={(e) => setMealName(e.target.value)} className="col-span-2 rounded-xl border border-[#232736] bg-[#0e1017] px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none sm:col-span-4" />
             <input type="number" placeholder="kcal" value={mealCal} onChange={(e) => setMealCal(e.target.value)} className="rounded-xl border border-[#232736] bg-[#0e1017] px-2.5 py-2 text-xs text-white" />
             <input type="number" placeholder="Protein g" value={mealPro} onChange={(e) => setMealPro(e.target.value)} className="rounded-xl border border-[#232736] bg-[#0e1017] px-2.5 py-2 text-xs text-white" />
             <input type="number" placeholder="Karb g" value={mealCarb} onChange={(e) => setMealCarb(e.target.value)} className="rounded-xl border border-[#232736] bg-[#0e1017] px-2.5 py-2 text-xs text-white" />
@@ -264,7 +351,6 @@ export const BodyNutritionView: React.FC<BodyNutritionViewProps> = ({
             </button>
           </form>
 
-          {/* Meal list */}
           <div className="space-y-1.5">
             {todayMeals.map((m) => (
               <div key={m.id} className="flex items-center justify-between rounded-xl border border-[#232736] bg-[#0e1017] px-3 py-2 text-xs">

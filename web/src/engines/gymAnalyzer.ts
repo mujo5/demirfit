@@ -9,57 +9,62 @@ export interface GymAnalysisInput {
   brandHint?: string;
 }
 
-const EQUIPMENT_RULES: Array<{ equipmentId: string; keywords: RegExp }> = [
-  { equipmentId: 'barbell', keywords: /\b(halter|barbell|olimpik bar|olympic bar|bench press)\b/i },
-  { equipmentId: 'ez_bar', keywords: /\b(ez bar|z bar|açılı bar|curl bar)\b/i },
-  { equipmentId: 'dumbbell', keywords: /\b(dambıl|dambil|dumbbell|dumbell|serbest ağırlık)\b/i },
-  { equipmentId: 'flat_bench', keywords: /\b(düz sehpa|flat bench|bench sehpası|ağırlık sehpası|sehpa)\b/i },
-  { equipmentId: 'incline_bench', keywords: /\b(eğimli sehpa|incline bench|ayarlanabilir sehpa|açılı sehpa)\b/i },
-  { equipmentId: 'squat_rack', keywords: /\b(squat rack|power rack|power cage|halter rafı)\b/i },
-  { equipmentId: 'smith_machine', keywords: /\b(smith|smith machine|raylı bar)\b/i },
-  { equipmentId: 'chest_press_machine', keywords: /\b(chest press|göğüs pres|gogus pres|incline press machine)\b/i },
-  { equipmentId: 'pec_deck_machine', keywords: /\b(pec deck|kelebek|chest fly|göğüs açış)\b/i },
-  { equipmentId: 'cable_crossover', keywords: /\b(cable|kablo|crossover|makara|istasyon|multi station)\b/i },
-  { equipmentId: 'lat_pulldown_machine', keywords: /\b(lat pulldown|pulldown|kanat makinesi|sırt çekiş|sirt cekis)\b/i },
-  { equipmentId: 'seated_cable_row', keywords: /\b(cable row|seated row|oturarak kürek|kürek makinesi|kurek)\b/i },
-  { equipmentId: 'row_machine', keywords: /\b(row machine|chest supported|göğüs destekli|t-bar|t bar)\b/i },
-  { equipmentId: 'assisted_pullup_dip', keywords: /\b(assisted pull|destekli barfiks|destekli dips)\b/i },
-  { equipmentId: 'leg_press_machine', keywords: /\b(leg press|bacak pres|45 derece)\b/i },
-  { equipmentId: 'hack_squat_machine', keywords: /\b(hack squat)\b/i },
-  { equipmentId: 'leg_extension_machine', keywords: /\b(leg extension|ön bacak|on bacak|quadriceps makine)\b/i },
-  { equipmentId: 'leg_curl_machine', keywords: /\b(leg curl|arka bacak|hamstring makine|lying curl|seated curl)\b/i },
-  { equipmentId: 'calf_raise_machine', keywords: /\b(calf raise|calf|baldır makine|baldir)\b/i },
-  { equipmentId: 'shoulder_press_machine', keywords: /\b(shoulder press|omuz pres)\b/i },
-  { equipmentId: 'preacher_curl_machine', keywords: /\b(preacher|scott curl|biceps makine)\b/i },
-  { equipmentId: 'dip_station', keywords: /\b(dips|dip station|paralel bar|captains chair|captain's chair)\b/i },
-  { equipmentId: 'pullup_bar', keywords: /\b(barfiks|pull-up|pullup|chin up)\b/i },
-  { equipmentId: 'hyperextension_bench', keywords: /\b(hyperextension|hyper extension|roma sandalyesi|roman chair|bel sehpası|bel uzatma|back extension)\b/i },
-  { equipmentId: 'decline_ab_bench', keywords: /\b(decline|mekik sehpası|mekik|karın sehpası|ab bench|sit-up bench)\b/i },
-  { equipmentId: 'treadmill', keywords: /\b(koşu bandı|kosu bandi|treadmill|kardiyo)\b/i },
-  { equipmentId: 'recumbent_bike', keywords: /\b(yatay bisiklet|recumbent|kondisyon bisikleti|bisiklet)\b/i },
-  { equipmentId: 'elliptical', keywords: /\b(eliptik|elliptical|cross trainer)\b/i },
-  { equipmentId: 'resistance_band', keywords: /\b(direnç bandı|direnc bandi|pilates bandı|resistance band)\b/i },
-  { equipmentId: 'exercise_mat', keywords: /\b(mat|minder|pilates|esneme|yoga|core alanı)\b/i },
+const EQUIPMENT_RULES: Array<{ equipmentId: string; keywords: string[] }> = [
+  { equipmentId: 'barbell', keywords: ['halter', 'barbell', 'olimpik bar', 'olympic bar', 'bench press'] },
+  { equipmentId: 'ez_bar', keywords: ['ez bar', 'z bar', 'açılı bar', 'acili bar', 'curl bar'] },
+  { equipmentId: 'dumbbell', keywords: ['dambıl', 'dambil', 'dumbbell', 'dumbell', 'serbest ağırlık', 'serbest agirlik'] },
+  { equipmentId: 'flat_bench', keywords: ['düz sehpa', 'duz sehpa', 'flat bench', 'bench sehpası', 'bench sehpasi', 'ağırlık sehpası', 'agirlik sehpasi'] },
+  { equipmentId: 'incline_bench', keywords: ['eğimli sehpa', 'egimli sehpa', 'incline bench', 'ayarlanabilir sehpa', 'açılı sehpa'] },
+  { equipmentId: 'squat_rack', keywords: ['squat rack', 'power rack', 'power cage', 'halter rafı', 'halter rafi'] },
+  { equipmentId: 'smith_machine', keywords: ['smith machine', 'smith', 'raylı bar', 'rayli bar'] },
+  { equipmentId: 'chest_press_machine', keywords: ['chest press', 'göğüs pres', 'gogus pres'] },
+  { equipmentId: 'pec_deck_machine', keywords: ['pec deck', 'kelebek', 'chest fly', 'göğüs açış', 'gogus acis'] },
+  { equipmentId: 'cable_crossover', keywords: ['cable crossover', 'kablo istasyonu', 'cable', 'kablo', 'crossover', 'makara', 'multi station'] },
+  { equipmentId: 'lat_pulldown_machine', keywords: ['lat pulldown', 'pulldown', 'kanat makinesi', 'sırt çekiş', 'sirt cekis'] },
+  { equipmentId: 'seated_cable_row', keywords: ['cable row', 'seated row', 'oturarak kürek', 'kürek makinesi', 'kurek makinesi'] },
+  { equipmentId: 'row_machine', keywords: ['row machine', 'chest supported', 'göğüs destekli', 'gogus destekli', 't-bar'] },
+  { equipmentId: 'assisted_pullup_dip', keywords: ['assisted pull', 'destekli barfiks', 'destekli dips'] },
+  { equipmentId: 'leg_press_machine', keywords: ['leg press', 'bacak pres', '45 derece'] },
+  { equipmentId: 'hack_squat_machine', keywords: ['hack squat'] },
+  { equipmentId: 'leg_extension_machine', keywords: ['leg extension', 'ön bacak', 'on bacak'] },
+  { equipmentId: 'leg_curl_machine', keywords: ['leg curl', 'arka bacak', 'lying curl', 'seated curl'] },
+  { equipmentId: 'calf_raise_machine', keywords: ['calf raise', 'baldır makine', 'baldir makine'] },
+  { equipmentId: 'shoulder_press_machine', keywords: ['shoulder press', 'omuz pres'] },
+  { equipmentId: 'preacher_curl_machine', keywords: ['preacher curl', 'preacher', 'scott curl', 'biceps makine'] },
+  { equipmentId: 'dip_station', keywords: ['dip station', 'paralel bar', "captain's chair", 'dips'] },
+  { equipmentId: 'pullup_bar', keywords: ['barfiks', 'pull-up', 'pullup', 'chin up'] },
+  { equipmentId: 'hyperextension_bench', keywords: ['hyperextension', 'hyper extension', 'roma sandalyesi', 'roman chair', 'bel sehpası', 'bel sehpasi', 'bel uzatma', 'back extension'] },
+  { equipmentId: 'decline_ab_bench', keywords: ['decline', 'mekik sehpası', 'mekik sehpasi', 'karın sehpası', 'karin sehpasi', 'ab bench', 'sit-up bench', 'mekik'] },
+  { equipmentId: 'treadmill', keywords: ['koşu bandı', 'kosu bandi', 'treadmill'] },
+  { equipmentId: 'recumbent_bike', keywords: ['yatay bisiklet', 'recumbent', 'kondisyon bisikleti', 'bisiklet'] },
+  { equipmentId: 'elliptical', keywords: ['eliptik', 'elliptical', 'cross trainer'] },
+  { equipmentId: 'resistance_band', keywords: ['direnç bandı', 'direnc bandi', 'pilates bandı', 'resistance band'] },
+  { equipmentId: 'exercise_mat', keywords: ['egzersiz matı', 'minder', 'pilates', 'esneme', 'yoga', 'core alanı'] },
 ];
 
-const RECOVERY_RULES: Array<{ label: string; keywords: RegExp }> = [
-  { label: 'Yüzme Havuzu', keywords: /\b(havuz|yüzme|yuzme|olimpik)\b/i },
-  { label: 'Türk Hamamı', keywords: /\b(hamam)\b/i },
-  { label: 'Sauna', keywords: /\b(sauna)\b/i },
-  { label: 'Buhar Odası', keywords: /\b(buhar odası|buhar)\b/i },
-  { label: 'Jakuzi', keywords: /\b(jakuzi)\b/i },
-  { label: 'Reformer Pilates', keywords: /\b(reformer|aletli pilates)\b/i },
-  { label: 'Grup Ders Stüdyosu', keywords: /\b(zumba|step|aerobik|spinning)\b/i },
+const RECOVERY_RULES: Array<{ label: string; keywords: string[] }> = [
+  { label: 'Yüzme Havuzu', keywords: ['yüzme havuzu', 'havuz', 'yüzme', 'yuzme', 'olimpik'] },
+  { label: 'Türk Hamamı', keywords: ['hamam'] },
+  { label: 'Sauna', keywords: ['sauna'] },
+  { label: 'Buhar Odası', keywords: ['buhar odası', 'buhar odasi', 'buhar'] },
+  { label: 'Jakuzi', keywords: ['jakuzi'] },
+  { label: 'Reformer Pilates', keywords: ['reformer', 'aletli pilates'] },
+  { label: 'Grup Ders Stüdyosu', keywords: ['zumba', 'step', 'aerobik', 'spinning'] },
 ];
 
 const WEEKDAYS = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
 
 export function detectClosedDays(text: string): string[] {
   const closed: string[] = [];
+  const lower = text.toLocaleLowerCase('tr-TR');
   for (const day of WEEKDAYS) {
-    const pattern = new RegExp(`${day}[^.\\n]{0,35}(kapalı|kapali|bakım|bakim|tadilat)`, 'i');
-    if (pattern.test(text)) {
-      closed.push(day);
+    const dayLower = day.toLocaleLowerCase('tr-TR');
+    const idx = lower.indexOf(dayLower);
+    if (idx !== -1) {
+      const snippet = lower.slice(idx, idx + 45);
+      if (snippet.includes('kapalı') || snippet.includes('kapali') || snippet.includes('bakım') || snippet.includes('tadilat')) {
+        closed.push(day);
+      }
     }
   }
   return closed;
@@ -67,9 +72,10 @@ export function detectClosedDays(text: string): string[] {
 
 function detectBrand(text: string, hint?: string): string {
   if (hint && hint.trim()) return hint.trim();
+  const lower = text.toLocaleLowerCase('tr-TR');
   const known = ['Diesel Fitness', 'Technogym', 'Life Fitness', 'Matrix', 'Precor', 'Hammer Strength', 'Cybex', 'Panatta', 'Star Trac', 'Impulse', 'SportsArt'];
   for (const brand of known) {
-    if (new RegExp(brand, 'i').test(text)) return brand;
+    if (lower.includes(brand.toLocaleLowerCase('tr-TR'))) return brand;
   }
   return 'Karma / Belirtilmedi';
 }
@@ -77,9 +83,10 @@ function detectBrand(text: string, hint?: string): string {
 export function analyzeGymInput(input: GymAnalysisInput): GymFacility {
   const url = (input.url ?? '').trim();
   const combined = `${input.name} ${url} ${input.descriptionText} ${input.brandHint ?? ''}`;
+  const lower = combined.toLocaleLowerCase('tr-TR');
 
   // Known preset URL check (Berlika Spor Tesisi)
-  if (/berlika-spor-tesisi/i.test(url) || (/berlika/i.test(input.name) && input.descriptionText.trim().length < 25)) {
+  if (lower.includes('berlika-spor-tesisi') || (lower.includes('berlika') && input.descriptionText.trim().length < 25)) {
     const berlika = GYM_MAP['berlika-meram'];
     return {
       ...berlika,
@@ -92,14 +99,13 @@ export function analyzeGymInput(input: GymAnalysisInput): GymFacility {
 
   const matchedEq = new Set<string>();
   for (const rule of EQUIPMENT_RULES) {
-    if (rule.keywords.test(combined)) {
+    if (rule.keywords.some((kw) => lower.includes(kw))) {
       matchedEq.add(rule.equipmentId);
     }
   }
 
-  // If general "fitness salonu" or "ağırlık makineleri" mentioned without explicit machine list, seed balanced defaults as unverified
   const unverifiedEq = new Set<string>();
-  if (/\b(fitness|spor salonu|ağırlık|agirlik|vücut geliştirme|istasyon|makine)\b/i.test(combined) && matchedEq.size < 6) {
+  if (['fitness', 'spor salonu', 'ağırlık', 'agirlik', 'vücut geliştirme', 'istasyon'].some((kw) => lower.includes(kw)) && matchedEq.size < 6) {
     [
       'chest_press_machine',
       'lat_pulldown_machine',
@@ -116,12 +122,10 @@ export function analyzeGymInput(input: GymAnalysisInput): GymFacility {
     });
   }
 
-  // Always include exercise_mat if indoor gym
   if (matchedEq.size > 0 || unverifiedEq.size > 0) {
     matchedEq.add('exercise_mat');
   }
 
-  // If user pasted a very sparse note, default to dumbbell + mat
   if (matchedEq.size === 0 && unverifiedEq.size === 0) {
     matchedEq.add('dumbbell');
     matchedEq.add('exercise_mat');
@@ -131,7 +135,7 @@ export function analyzeGymInput(input: GymAnalysisInput): GymFacility {
 
   const recoveryAmenities: string[] = [];
   for (const rec of RECOVERY_RULES) {
-    if (rec.keywords.test(combined)) {
+    if (rec.keywords.some((kw) => lower.includes(kw))) {
       recoveryAmenities.push(rec.label);
     }
   }

@@ -257,6 +257,15 @@ export interface GymProfile {
   availableEquipmentIds: string[];
 }
 
+export interface UserBiometrics {
+  gender: 'male' | 'female';
+  age: number;
+  heightCm: number;
+  weightKg: number;
+  activity: 'sedentary' | 'light' | 'moderate' | 'active' | 'athlete';
+  goal: 'cut' | 'maintain' | 'bulk';
+}
+
 export interface AppState {
   activeProgramId: string;
   nextDayIndex: number;
@@ -270,6 +279,8 @@ export interface AppState {
   nutritionEntries: NutritionEntry[];
   waterByDate: Record<string, number>;
   nutritionTargets: NutritionTargets;
+  userBiometrics?: UserBiometrics;
+  voiceCoachEnabled?: boolean;
 }
 
 export type NavTab = 'dashboard' | 'library' | 'workout' | 'progress' | 'body' | 'profile';

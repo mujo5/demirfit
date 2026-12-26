@@ -54,7 +54,7 @@ struct ActiveWorkoutView: View {
                 .navigationBarTitleDisplayMode(.inline)
             } else {
                 List {
-                    ForEach(store.catalog.programs) { program in
+                    ForEach(store.allPrograms) { program in
                         Section(program.name) {
                             ForEach(program.days) { day in
                                 Button {

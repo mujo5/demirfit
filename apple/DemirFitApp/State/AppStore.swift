@@ -7,6 +7,9 @@ public final class AppStore: ObservableObject {
 
     @Published public var activeProgramId: String = "ppl-hypertrophy"
     @Published public var nextDayIndex: Int = 0
+    @Published public var activeGymId: String = "berlika-meram"
+    @Published public var savedGyms: [GymFacility]
+    @Published public var customPrograms: [Program] = []
     @Published public var gymProfile: GymProfile
     @Published public var sessions: [WorkoutSession] = []
     @Published public var activeWorkout: WorkoutSession?
@@ -14,23 +17,32 @@ public final class AppStore: ObservableObject {
     @Published public var nutritionEntries: [NutritionEntry] = []
     @Published public var waterByDate: [String: Int] = [:]
     @Published public var nutritionTargets = DailyNutritionTargets()
+    @Published public var userBiometrics = UserBiometrics()
     @Published public var restEndDate: Date?
 
-    private let storageKey = "demirfit_ios_state_v1"
+    private let storageKey = "demirfit_ios_state_v2"
 
     public struct Snapshot: Codable {
         var activeProgramId: String
         var nextDayIndex: Int
+        var activeGymId: String
+        var savedGyms: [GymFacility]
+        var customPrograms: [Program]
         var gymProfile: GymProfile
         var sessions: [WorkoutSession]
         var measurements: [BodyMeasurement]
         var nutritionEntries: [NutritionEntry]
         var waterByDate: [String: Int]
         var nutritionTargets: DailyNutritionTargets
+        var userBiometrics: UserBiometrics?
     }
 
     public init() {
-        self.gymProfile = EquipmentMatcherEngine.presetProfile(.commercial)
+        let initialGyms = CatalogRepository.shared.gyms
+        self.savedGyms = initialGyms
+        let berlika = initialGyms.first(where: { $0.id == "berlika-meram" }) ?? initialGyms[0]
+        self.activeGymId = berlika.id
+        self.gymProfile = berlika.toGymProfile()
         load()
         WatchConnectivityManager.shared.onCompletedSetFromWatch = { [weak self] event in
             Task { @MainActor in
@@ -39,16 +51,28 @@ public final class AppStore: ObservableObject {
         }
     }
 
+    public var allPrograms: [Program] {
+        customPrograms + catalog.programs
+    }
+
+    public var activeGym: GymFacility {
+        savedGyms.first(where: { $0.id == activeGymId }) ?? savedGyms[0]
+    }
+
     public func persist() {
         let snap = Snapshot(
             activeProgramId: activeProgramId,
             nextDayIndex: nextDayIndex,
+            activeGymId: activeGymId,
+            savedGyms: savedGyms,
+            customPrograms: customPrograms,
             gymProfile: gymProfile,
             sessions: sessions,
             measurements: measurements,
             nutritionEntries: nutritionEntries,
             waterByDate: waterByDate,
-            nutritionTargets: nutritionTargets
+            nutritionTargets: nutritionTargets,
+            userBiometrics: userBiometrics
         )
         if let data = try? JSONEncoder().encode(snap) {
             UserDefaults.standard.set(data, forKey: storageKey)
@@ -62,21 +86,89 @@ public final class AppStore: ObservableObject {
         }
         activeProgramId = snap.activeProgramId
         nextDayIndex = snap.nextDayIndex
+        activeGymId = snap.activeGymId
+        savedGyms = snap.savedGyms.isEmpty ? catalog.gyms : snap.savedGyms
+        customPrograms = snap.customPrograms
         gymProfile = snap.gymProfile
         sessions = snap.sessions
         measurements = snap.measurements
         nutritionEntries = snap.nutritionEntries
         waterByDate = snap.waterByDate
         nutritionTargets = snap.nutritionTargets
+        if let bio = snap.userBiometrics { userBiometrics = bio }
     }
 
     public var currentProgram: Program {
-        catalog.programs.first(where: { $0.id == activeProgramId }) ?? catalog.programs[0]
+        allPrograms.first(where: { $0.id == activeProgramId }) ?? allPrograms[0]
     }
 
     public var nextProgramDay: ProgramDay {
         let prog = currentProgram
         return prog.days[nextDayIndex % prog.days.count]
+    }
+
+    public func selectGym(_ gymId: String) {
+        guard let gym = savedGyms.first(where: { $0.id == gymId }) else { return }
+        activeGymId = gym.id
+        gymProfile = gym.toGymProfile()
+        persist()
+    }
+
+    public func verifyEquipment(_ equipmentId: String, exists: Bool) {
+        guard let idx = savedGyms.firstIndex(where: { $0.id == activeGymId }) else { return }
+        let g = savedGyms[idx]
+        var avail = Set(g.availableEquipmentIds)
+        var verified = Set(g.verifiedEquipmentIds)
+        var unverified = Set(g.unverifiedEquipmentIds)
+        unverified.remove(equipmentId)
+        if exists {
+            avail.insert(equipmentId)
+            verified.insert(equipmentId)
+        } else {
+            avail.remove(equipmentId)
+            verified.remove(equipmentId)
+        }
+        let updated = GymFacility(
+            id: g.id,
+            name: g.name,
+            city: g.city,
+            address: g.address,
+            phone: g.phone,
+            sourceUrl: g.sourceUrl,
+            hours: g.hours,
+            closedDays: g.closedDays,
+            equipmentBrand: g.equipmentBrand,
+            analysisSummary: g.analysisSummary,
+            recoveryAmenities: g.recoveryAmenities,
+            verifiedEquipmentIds: Array(verified),
+            unverifiedEquipmentIds: Array(unverified),
+            availableEquipmentIds: Array(avail),
+            isCustom: g.isCustom
+        )
+        savedGyms[idx] = updated
+        gymProfile = updated.toGymProfile()
+        persist()
+    }
+
+    public func generateAndActivateProgram(daysPerWeek: Int = 4, goal: TrainingGoal = .hypertrophy, includeCardio: Bool = true) {
+        let prog = ProgramGeneratorEngine.generateProgram(
+            for: activeGym,
+            daysPerWeek: daysPerWeek,
+            goal: goal,
+            includeCardio: includeCardio,
+            catalog: catalog
+        )
+        customPrograms.removeAll { $0.id == prog.id }
+        customPrograms.insert(prog, at: 0)
+        activeProgramId = prog.id
+        nextDayIndex = 0
+        persist()
+    }
+
+    public func applyBiometricsTargets(_ bio: UserBiometrics) {
+        userBiometrics = bio
+        nutritionTargets = TDEEEngine.calculate(bio).targets
+        persist()
     }
 
     public func startWorkout(program: Program, day: ProgramDay) {
@@ -226,18 +318,8 @@ public final class AppStore: ObservableObject {
     }
 
     public func toggleEquipment(_ equipmentId: String) {
-        var set = Set(gymProfile.availableEquipmentIds)
-        if set.contains(equipmentId) {
-            set.remove(equipmentId)
-        } else {
-            set.insert(equipmentId)
-        }
-        gymProfile = GymProfile(
-            preset: .custom,
-            name: "Özel Ekipman Profili",
-            availableEquipmentIds: Array(set)
-        )
-        persist()
+        let currentlyOn = gymProfile.availableEquipmentIds.contains(equipmentId)
+        verifyEquipment(equipmentId, exists: !currentlyOn)
     }
 
     public func addWater(ml: Int) {
