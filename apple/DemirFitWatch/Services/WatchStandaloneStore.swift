@@ -10,6 +10,7 @@ public final class WatchStandaloneStore: ObservableObject {
     public let catalog = CatalogRepository.shared
 
     private let lastPerfKey = "demirfit_watch_last_perf_v1"
+    private let machineNotesKey = "demirfit_watch_machine_notes_v1"
 
     @Published public var activeGym: GymFacility
     @Published public var activeProgram: Program
@@ -17,6 +18,9 @@ public final class WatchStandaloneStore: ObservableObject {
     @Published public var currentExerciseIndex: Int = 0
     @Published public var currentSetIndex: Int = 0
     @Published public var lastPerformanceByExercise: [String: WatchLastPerformance] = [:]
+    @Published public var machineNotesByExercise: [String: String] = [:]
+    @Published public var mesocycleWeek: Int = 1
+    @Published public var isDeloadActive: Bool = false
 
     private init() {
         let berlika = catalog.gymById["berlika-meram"] ?? catalog.gyms[0]
@@ -29,6 +33,41 @@ public final class WatchStandaloneStore: ObservableObject {
             catalog: catalog
         )
         loadLastPerformances()
+        loadMachineNotes()
+    }
+
+    private func loadMachineNotes() {
+        guard let data = UserDefaults.standard.data(forKey: machineNotesKey),
+              let decoded = try? JSONDecoder().decode([String: String].self, from: data) else {
+            return
+        }
+        machineNotesByExercise = decoded
+    }
+
+    private func saveMachineNotes() {
+        if let data = try? JSONEncoder().encode(machineNotesByExercise) {
+            UserDefaults.standard.set(data, forKey: machineNotesKey)
+        }
+    }
+
+    public func setMachineNote(_ note: String, for exerciseId: String) {
+        let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty {
+            machineNotesByExercise.removeValue(forKey: exerciseId)
+        } else {
+            machineNotesByExercise[exerciseId] = trimmed
+        }
+        saveMachineNotes()
+    }
+
+    public func mergeSyncedMachineNotes(_ map: [String: String]) {
+        for (exId, note) in map {
+            let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmed.isEmpty {
+                machineNotesByExercise[exId] = trimmed
+            }
+        }
+        saveMachineNotes()
     }
 
     private func loadLastPerformances() {
@@ -106,15 +145,26 @@ public final class WatchStandaloneStore: ObservableObject {
     }
 
     public func startDay(_ day: ProgramDay) {
+        let mesoState = MesocycleState(totalWeeks: 5, currentWeek: mesocycleWeek, isDeloadActive: isDeloadActive)
+        let prescription = MesocycleEngine.prescription(for: mesoState)
+        let applyingDeload = isDeloadActive || mesocycleWeek >= mesoState.totalWeeks
+
         let logs = day.exercises.map { pe in
             let target = suggestedStartTarget(for: pe.exerciseId)
-            let sets = (0..<pe.targetSets).map { _ in
-                WorkoutSetLog(type: .normal, weight: target.weight, reps: target.reps, rpe: target.rpe, completed: false)
+            let scaledWeight: Double = {
+                guard applyingDeload && target.weight > 0 else { return target.weight }
+                return ((target.weight * prescription.weightMultiplier) / 2.5).rounded() * 2.5
+            }()
+            let scaledSets = applyingDeload ? max(2, Int((Double(pe.targetSets) * prescription.setMultiplier).rounded())) : pe.targetSets
+            let scaledRpe = applyingDeload ? prescription.targetRpe : target.rpe
+
+            let sets = (0..<scaledSets).map { _ in
+                WorkoutSetLog(type: .normal, weight: scaledWeight, reps: target.reps, rpe: scaledRpe, completed: false)
             }
             return ExerciseLog(
                 exerciseId: pe.exerciseId,
                 targetReps: pe.targetReps,
-                targetRpe: pe.targetRpe,
+                targetRpe: applyingDeload ? prescription.targetRpe : pe.targetRpe,
                 restSeconds: pe.restSeconds,
                 sets: sets
             )

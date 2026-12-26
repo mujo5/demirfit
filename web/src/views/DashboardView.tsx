@@ -8,14 +8,16 @@ import {
   Flame,
   Play,
   Sliders,
+  Smartphone,
   Sparkles,
   TrendingUp,
   Wand2,
   Watch,
   Waves,
+  X,
   Zap,
 } from 'lucide-react';
-import { EXERCISE_MAP, PROGRAMS } from '@/data/catalog';
+import { buildExerciseMap, EQUIPMENT, EXERCISES, PROGRAMS } from '@/data/catalog';
 import { isExerciseAvailable } from '@/engines/equipment';
 import { detectDeloadNeed, getMesocyclePrescription } from '@/engines/mesocycle';
 import { calculateMuscleRecovery, recommendBestNextDay } from '@/engines/recovery';
@@ -47,6 +49,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 }) => {
   const [swimLapsInput, setSwimLapsInput] = useState(12);
   const [recoveryNotice, setRecoveryNotice] = useState<string | null>(null);
+  const [showPwaHint, setShowPwaHint] = useState<boolean>(() => {
+    try {
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches;
+      return !isStandalone && localStorage.getItem('demirfit_pwa_hint_dismissed') !== '1';
+    } catch {
+      return false;
+    }
+  });
+
+  const exerciseMap = useMemo(
+    () => buildExerciseMap(state.customExercises),
+    [state.customExercises],
+  );
 
   const allPrograms = [...state.customPrograms, ...PROGRAMS];
   const activeProgram = allPrograms.find((p) => p.id === state.activeProgramId) ?? allPrograms[0];
@@ -69,7 +84,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const deloadSignal = useMemo(() => detectDeloadNeed(state.sessions), [state.sessions]);
 
   const unavailableCount = nextDay.exercises.filter((pe) => {
-    const ex = EXERCISE_MAP[pe.exerciseId];
+    const ex = exerciseMap[pe.exerciseId];
     return ex && !isExerciseAvailable(ex, availableSet);
   }).length;
 
@@ -131,6 +146,32 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       )}
 
+      {showPwaHint && (
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-sky-500/30 bg-sky-500/10 px-4 py-2.5 text-xs text-sky-200">
+          <div className="flex items-center gap-2">
+            <Smartphone className="h-4 w-4 shrink-0 text-sky-400" />
+            <span>
+              <strong>iPhone&apos;da tam ekran uygulama gibi kullan:</strong> Safari <em>Paylaş</em> → <em>Ana Ekrana Ekle</em>. Çevrimdışı da çalışır.
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setShowPwaHint(false);
+              try {
+                localStorage.setItem('demirfit_pwa_hint_dismissed', '1');
+              } catch {
+                // ignore
+              }
+            }}
+            aria-label="Kapat"
+            className="rounded-lg p-1 text-sky-300/70 hover:bg-sky-500/20 hover:text-white"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+
       {/* Hero Next Workout Card */}
       <div className="relative overflow-hidden rounded-3xl border border-[#232736] bg-gradient-to-br from-[#141926] via-[#12141c] to-[#0d1512] p-5 sm:p-6">
         <div className="pointer-events-none absolute -right-12 -top-12 h-52 w-52 rounded-full bg-emerald-500/10 blur-3xl" />
@@ -167,7 +208,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             {/* Quick exercise preview chips */}
             <div className="flex flex-wrap gap-1.5 pt-1">
               {nextDay.exercises.map((pe) => {
-                const ex = EXERCISE_MAP[pe.exerciseId];
+                const ex = exerciseMap[pe.exerciseId];
                 if (!ex) return null;
                 const avail = isExerciseAvailable(ex, availableSet);
                 return (
@@ -480,7 +521,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div>
             <h4 className="font-semibold text-white">Detaylı Alet & Hareket Ansiklopedisi</h4>
             <p className="mt-0.5 text-xs text-slate-400">
-              30 ekipman · 40 hareket · koltuk/pim ayarı, nefes, hatalar ve animasyonlar
+              {EQUIPMENT.length} ekipman · {EXERCISES.length + state.customExercises.length} hareket · koltuk/pim ayarı, nefes, hatalar ve animasyonlar
             </p>
           </div>
           <ArrowRight className="h-5 w-5 text-slate-500 group-hover:text-emerald-400 group-hover:translate-x-1 transition" />

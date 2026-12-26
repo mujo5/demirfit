@@ -295,6 +295,10 @@ export function createSeedState(): AppState {
     savedGyms: GYMS.map((g) => ({ ...g })),
     customPrograms: [berlikaProgram],
     customExercises: [],
+    exerciseNotes: {
+      'chest-press-machine': 'Koltuk 4, tutamak nötr, pim 55 kg',
+      'lat-pulldown': 'Diz pedi en alt 2. kademe, geniş tutuş',
+    },
     mesocycle: {
       name: 'Berlika Hipertrofi Blok 1',
       totalWeeks: 5,
@@ -351,6 +355,7 @@ export function createEmptyState(): AppState {
     savedGyms: GYMS.map((g) => ({ ...g })),
     customPrograms: [],
     customExercises: [],
+    exerciseNotes: {},
     mesocycle: {
       name: 'Blok 1',
       totalWeeks: 5,

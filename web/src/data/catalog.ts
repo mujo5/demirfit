@@ -29,6 +29,14 @@ export const EXERCISE_MAP: Record<string, Exercise> = Object.fromEntries(
   EXERCISES.map((e) => [e.id, e]),
 );
 
+export function getAllExercises(customExercises: Exercise[] = []): Exercise[] {
+  return [...customExercises, ...EXERCISES];
+}
+
+export function buildExerciseMap(customExercises: Exercise[] = []): Record<string, Exercise> {
+  return Object.fromEntries(getAllExercises(customExercises).map((e) => [e.id, e]));
+}
+
 export const GYM_MAP: Record<string, GymFacility> = Object.fromEntries(
   GYMS.map((g) => [g.id, g]),
 );

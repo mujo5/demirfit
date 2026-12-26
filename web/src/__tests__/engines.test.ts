@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { ALL_MUSCLES, EQUIPMENT, EXERCISE_MAP, EXERCISES, GYMS } from '@/data/catalog';
+import { ALL_MUSCLES, buildExerciseMap, EQUIPMENT, EXERCISE_MAP, EXERCISES, GYMS } from '@/data/catalog';
+import {
+  calculate28DayActivity,
+  calculateMuscleBalance,
+  calculateRollingWeightAverage,
+  calculateTonnageSeries,
+  calculateWeeklyNutritionAdherence,
+} from '@/engines/analytics';
 import { buildPresetProfile, findAlternatives, isExerciseAvailable } from '@/engines/equipment';
 import { exportSessionsCSV, generateProgramICS } from '@/engines/exportIntegrations';
 import { analyzeGymInput } from '@/engines/gymAnalyzer';
@@ -7,9 +14,10 @@ import { detectDeloadNeed, getMesocyclePrescription } from '@/engines/mesocycle'
 import { calculatePlates, estimated1RM, getOverloadSuggestion } from '@/engines/overload';
 import { generateProgramForGym } from '@/engines/programGenerator';
 import { calculateMuscleRecovery, recommendBestNextDay } from '@/engines/recovery';
+import { loadState } from '@/engines/storage';
 import { calculateTDEEAndTargets } from '@/engines/tdee';
 import { calculatePersonalRecords, calculateWeeklyMuscleVolume } from '@/engines/volume';
-import type { WorkoutSession } from '@/types/models';
+import type { Exercise, WorkoutSession } from '@/types/models';
 
 describe('DemirFit Engines', () => {
   it('computes Epley 1RM, barbell plates and progressive overload accurately', () => {
@@ -263,5 +271,216 @@ describe('DemirFit Engines', () => {
     const signal = detectDeloadNeed(heavySessions);
     expect(signal.recommended).toBe(true);
     expect(signal.recentAvgRpe).toBe(9.5);
+  });
+
+  it('includes custom exercises in catalog map, weekly volume and muscle recovery', () => {
+    const customEx: Exercise = {
+      id: 'custom-ex-berlika-hip',
+      name: 'Berlika Abductor Makinesi',
+      englishName: 'Berlika Abductor Machine',
+      equipmentId: 'chest_press_machine',
+      secondaryEquipmentIds: [],
+      category: 'isolation',
+      difficulty: 'Başlangıç',
+      primaryMuscles: ['glutes'],
+      secondaryMuscles: ['hamstrings'],
+      machineSetup: {
+        seatHeight: '3',
+        pinAndWeight: '40 kg',
+        gripAndStance: 'Doğal',
+        bodyPosition: 'Dik',
+        safetyCheck: 'Yavaş bırak',
+      },
+      executionSteps: ['Kontrollü aç ve kapat.'],
+      breathing: 'Açarken nefes ver.',
+      tempo: '2-1-2-0',
+      tempoNote: 'Test',
+      commonMistakes: [],
+      proTips: [],
+      alternatives: [],
+      defaultRestSeconds: 60,
+      defaultSets: 3,
+      defaultRepRange: '12-15',
+      animationType: 'bench_press',
+    };
+
+    const map = buildExerciseMap([customEx]);
+    expect(map['custom-ex-berlika-hip']?.name).toBe('Berlika Abductor Makinesi');
+
+    const session: WorkoutSession = {
+      id: 'custom-s1',
+      name: 'Özel Gün',
+      startedAt: new Date(Date.now() - 2 * 3600000).toISOString(),
+      endedAt: new Date(Date.now() - 1 * 3600000).toISOString(),
+      durationSeconds: 1800,
+      estimatedCalories: 180,
+      exercises: [
+        {
+          id: 'ce1',
+          exerciseId: customEx.id,
+          targetReps: '12-15',
+          restSeconds: 60,
+          sets: [
+            { id: 'cs1', type: 'N', weight: 40, reps: 15, rpe: 8, completed: true },
+            { id: 'cs2', type: 'N', weight: 40, reps: 15, rpe: 8, completed: true },
+          ],
+        },
+      ],
+    };
+
+    const vol = calculateWeeklyMuscleVolume([session], 7, [customEx]);
+    expect(vol.glutes.sets).toBe(2);
+    expect(vol.hamstrings.sets).toBe(1);
+
+    const rec = calculateMuscleRecovery([session], [customEx]);
+    expect(rec.glutes.readinessPercent).toBeLessThan(100);
+  });
+
+  it('analyzes balanced and push-dominant muscle balance ratios', () => {
+    const emptyVol = calculateWeeklyMuscleVolume([]);
+    const balancedVol = {
+      ...emptyVol,
+      chest: { muscle: 'chest' as const, sets: 6, status: 'Bakım' as const },
+      lats: { muscle: 'lats' as const, sets: 6, status: 'Bakım' as const },
+      quads: { muscle: 'quads' as const, sets: 6, status: 'Bakım' as const },
+      hamstrings: { muscle: 'hamstrings' as const, sets: 3, status: 'Eksik' as const },
+      glutes: { muscle: 'glutes' as const, sets: 3, status: 'Eksik' as const },
+    };
+    const balanced = calculateMuscleBalance(balancedVol);
+    expect(balanced.pushPullStatus).toBe('Dengeli');
+    expect(balanced.legStatus).toBe('Dengeli');
+
+    const pushHeavyVol = {
+      ...emptyVol,
+      chest: { muscle: 'chest' as const, sets: 12, status: 'Optimal' as const },
+      triceps: { muscle: 'triceps' as const, sets: 4, status: 'Bakım' as const },
+      lats: { muscle: 'lats' as const, sets: 4, status: 'Bakım' as const },
+    };
+    const pushHeavy = calculateMuscleBalance(pushHeavyVol);
+    expect(pushHeavy.pushPullStatus).toBe('İtiş Baskın');
+    expect(pushHeavy.pushPullRatio).toBeGreaterThan(1.25);
+  });
+
+  it('builds tonnage series and 28-day activity cells with combined strength+recovery days', () => {
+    const now = Date.UTC(2026, 11, 26, 20, 0, 0);
+    const todayStr = new Date(now).toISOString().slice(0, 10);
+    const sessions: WorkoutSession[] = [
+      {
+        id: 'ts1',
+        name: 'Kuvvet 1',
+        startedAt: `${todayStr}T18:00:00.000Z`,
+        endedAt: `${todayStr}T19:00:00.000Z`,
+        durationSeconds: 3600,
+        estimatedCalories: 350,
+        exercises: [
+          {
+            id: 'te1',
+            exerciseId: 'barbell-bench-press',
+            targetReps: '6-8',
+            restSeconds: 120,
+            sets: [
+              { id: 'tset1', type: 'N', weight: 80, reps: 10, completed: true },
+              { id: 'tset2', type: 'W', weight: 40, reps: 10, completed: true },
+            ],
+          },
+        ],
+      },
+    ];
+    const series = calculateTonnageSeries(sessions, 8);
+    expect(series).toHaveLength(1);
+    expect(series[0].tonnage).toBe(800);
+    expect(series[0].workingSets).toBe(1);
+
+    const grid = calculate28DayActivity(
+      sessions,
+      [
+        {
+          id: 'cr-t1',
+          date: todayStr,
+          type: 'swim_25m',
+          title: 'Berlika Havuz',
+          durationMinutes: 20,
+          laps: 10,
+          meters: 250,
+        },
+      ],
+      now,
+    );
+    expect(grid).toHaveLength(28);
+    const last = grid[grid.length - 1];
+    expect(last.kind).toBe('both');
+    expect(last.swimMeters).toBe(250);
+    expect(last.strengthCount).toBe(1);
+  });
+
+  it('computes 7-day rolling weight average and weekly nutrition adherence', () => {
+    const rolling = calculateRollingWeightAverage(
+      [
+        { id: 'm1', date: '2026-12-20', weightKg: 82 },
+        { id: 'm2', date: '2026-12-21', weightKg: 80 },
+        { id: 'm3', date: '2026-12-22', weightKg: 78 },
+      ],
+      3,
+    );
+    expect(rolling[2].rollingAvgKg).toBe(80);
+
+    const now = Date.UTC(2026, 11, 26, 12, 0, 0);
+    const adh = calculateWeeklyNutritionAdherence(
+      [
+        { id: 'n1', date: '2026-12-25', name: 'Öğün', calories: 2000, proteinG: 160, carbsG: 200, fatG: 60, time: '12:00' },
+        { id: 'n2', date: '2026-12-26', name: 'Öğün', calories: 2400, proteinG: 180, carbsG: 240, fatG: 70, time: '12:00' },
+      ],
+      { calories: 2500, proteinG: 170, carbsG: 260, fatG: 75, waterMl: 3000 },
+      7,
+      now,
+    );
+    expect(adh.loggedDays).toBe(2);
+    expect(adh.avgCalories).toBe(2200);
+    expect(adh.avgProteinG).toBe(170);
+    expect(adh.proteinAdherencePct).toBe(100);
+  });
+
+  it('scales weights and set counts cleanly when deload prescription is active', () => {
+    const prescription = getMesocyclePrescription({
+      name: 'Deload Test',
+      totalWeeks: 5,
+      currentWeek: 5,
+      isDeloadActive: false,
+      startedAt: '2026-12-01',
+    });
+    const scaledWeight = Math.round(((80 * prescription.weightMultiplier) / 2.5)) * 2.5;
+    const scaledSets = Math.max(2, Math.round(4 * prescription.setMultiplier));
+    expect(scaledWeight).toBe(67.5);
+    expect(scaledSets).toBe(2);
+  });
+
+  it('migrates legacy storage without exerciseNotes cleanly', () => {
+    const store = new Map<string, string>();
+    const prev = (globalThis as { localStorage?: unknown }).localStorage;
+    (globalThis as { localStorage?: unknown }).localStorage = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => store.set(k, v),
+      removeItem: (k: string) => store.delete(k),
+    };
+    try {
+      store.set(
+        'demirfit_v1_state',
+        JSON.stringify({
+          activeProgramId: 'ppl-hypertrophy',
+          nextDayIndex: 0,
+          sessions: [],
+          measurements: [],
+          nutritionEntries: [],
+          waterByDate: {},
+          nutritionTargets: { calories: 2500, proteinG: 160, carbsG: 250, fatG: 75, waterMl: 3000 },
+        }),
+      );
+      const migrated = loadState();
+      expect(migrated.exerciseNotes).toEqual({});
+      expect(migrated.customExercises).toEqual([]);
+      expect(migrated.activeGymId).toBe('berlika-meram');
+    } finally {
+      (globalThis as { localStorage?: unknown }).localStorage = prev;
+    }
   });
 });

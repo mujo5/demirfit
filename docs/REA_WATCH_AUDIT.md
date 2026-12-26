@@ -92,3 +92,47 @@ v4'te tek büyük JS paketi yerine v6'da `manualChunks` + `React.lazy` ile parç
 - **Web Test & Build:** Vitest **9/9 PASS**; `VITE_BASE_PATH=/demirfit/ npm run build` **0 hata, 0 >500 kB uyarısı**.
 - **Native Apple (Swift 6.1.2 CLT):** `DemirFitCore` `swift build` (`3.24s`), `verify_core_v6` (`ALL DEMIRFITCORE V6 FLAGSHIP ASSERTIONS PASSED!`), 4 target (`DemirFitApp`, `DemirFitWatch`, `DemirFitWatchWidgets`, `DemirFitWidgets`) için `swiftc -parse` **0 hata**.
 - **Apple Watch SE Notu:** v5'te eklenen `WatchDeviceProfile`, `WatchVoiceCoach`, 3 yönlü Digital Crown değiştirici, gerçek `distanceSwimming` 25m tur sayacı, yerel `UserDefaults` ağırlık hafızası ve sauna ısı/conta uyarıları korunmuş; `WatchHomeView.swift` üzerine kayıtlı ağırlık sayısı rozeti eklenmiştir.
+
+---
+
+## 6. DemirFit v7 — Ultimate Flagship REA Artifact Denetimi
+
+Tarih: 2026-12-27  
+Kullanılan Araç: `rea@7.0.0`  
+İncelenen Artifact: `/Users/muhsin/.gemini/antigravity/scratch/demirfit/web/dist`  
+Kök SHA-256: `f4b9b110feb01f9192134d4b18afc79bfcda3a491ed6d123ce5b0a34c6f6197f`
+
+### 6.1 Yayın Sızıntısı Denetimi (`audit-release-exposure`)
+- **Evidence ID:** `ev_b3b2683b3f64b826213a83fd6f37726bb32b070ae6d8c58b57364b69b08aef40`
+- **Özet Durum:** `exposed: 0` · `not_observed: 2` · `unknown: 7` · `not_assessed: 1` · `no_exposure_observed_in_assessed_checks: true`
+- **Sınırlar:** `unknown` ve `not_assessed` kontroller nedeniyle mutlak güvenlik iddiası taşımaz; yalnızca değerlendirilen kontrollerde sızıntı gözlenmediğini belgeler.
+
+### 6.2 JavaScript Uygulama Grafiği (`analyze-javascript-application`)
+- **Parent Evidence ID:** `ev_536d58901e0d81552905d9899ddc113e5c07782d0371b98b5e3bbac85e3016f0`
+- **Summary Evidence ID:** `ev_b820b313c2c8bc9a66d2da6532ca3af2904f1ae0454af70bc287889a3fb1e979`
+- **Kapsam & İstatistikler:**
+  - İlgili dosya: **14** (`index.html`, `manifest.json`, `sw.js`, 11 JS parçası)
+  - Okunan toplam metin: **656.469 byte** (`invalid_utf8_files: 0`)
+  - Parse edilen JS dosyası: **12** (`skipped_javascript_files: 0`, `parse_failures: 0`)
+  - Ziyaret edilen AST düğümü: **129.547**
+  - Bulgu sayısı: **357** (`application_unknowns: 0`, Electron IPC/preload sayaçlarının tamamı `0`)
+  - Semantik kapsam: `partial` (`semantic_unknowns: 29740`)
+
+### 6.3 Code-Splitting Özeti (0 >500 kB Vite Uyarısı)
+- `assets/index-DFfAPLWA.js`: `335.42 kB` (`98.77 kB` gzip)
+- `assets/catalog-data-C181Ak46.js`: `156.57 kB`
+- `assets/GymAnalyzerView-B-F82719.js`: `38.80 kB`
+- `assets/vendor-icons-WaU1FJ2A.js`: `35.95 kB`
+- `assets/EquipmentLibraryView-CFbfkCr3.js`: `18.77 kB`
+- `assets/BodyNutritionView-B66K9_Mt.js`: `18.72 kB`
+- `assets/ProgressView-CqKkNryZ.js`: `17.08 kB`
+- `assets/WatchCompanionModal-Dd-1-Y8_.js`: `15.24 kB`
+- `assets/MuscleMapSVG-D9IS8M1Y.js`: `9.14 kB`
+- `assets/vendor-react-fSyoPS5c.js`: `4.22 kB`
+- `assets/analytics-DR94hDYJ.js`: `3.38 kB`
+
+### 6.4 v7 Doğrulama Özeti
+- **Katalog:** `30` ekipman (`30/30`), `52` hareket (`17/17` kas), `0` hata.
+- **Web Test & Build:** Vitest **15/15 PASS**; `tsc --noEmit` ve `VITE_BASE_PATH=/demirfit/ npm run build` **0 hata, 0 >500 kB uyarısı**.
+- **Native Apple (Swift 6.1.2 CLT):** `DemirFitCore` `swift build` (`3.80s`), `verify_core_v7` (`ALL DEMIRFITCORE V7 FLAGSHIP ASSERTIONS PASSED!`), 4 target (`DemirFitApp`, `DemirFitWatch`, `DemirFitWatchWidgets`, `DemirFitWidgets`) için `swiftc -parse` **0 hata**.
+- **Yeni v7 Yetenekleri:** Özel egzersiz uçtan uca entegrasyonu (düzenle/sil/hacim/toparlanma), kalıcı kişisel makine ayar notları (`exerciseNotes` + Watch SE `UserDefaults`), otomatik Deload ölçekleme (Web + Watch), Push/Pull ve Quad/Arka Bacak kas dengesi, 28 günlük aktivite ısı takvimi, seans tonaj trendi, 7 günlük ağırlık hareketli ortalaması, haftalık beslenme uyumu, hareket sıralama/çıkarma, tek tıkla önceki set doldurma, PWA `demirfit-pwa-v7` offline sertleştirme ve iOS Ana Ekrana Ekle rehberi.

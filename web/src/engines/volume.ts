@@ -1,5 +1,5 @@
-import { ALL_MUSCLES, EXERCISE_MAP } from '@/data/catalog';
-import type { MuscleId, WorkoutSession } from '@/types/models';
+import { ALL_MUSCLES, buildExerciseMap } from '@/data/catalog';
+import type { Exercise, MuscleId, WorkoutSession } from '@/types/models';
 import { estimated1RM } from '@/engines/overload';
 
 export type VolumeStatus = 'Eksik' | 'Bakım' | 'Optimal' | 'Yüksek';
@@ -20,8 +20,10 @@ export function getVolumeStatus(sets: number): VolumeStatus {
 export function calculateWeeklyMuscleVolume(
   sessions: WorkoutSession[],
   days = 7,
+  customExercises: Exercise[] = [],
 ): Record<MuscleId, MuscleVolumeInfo> {
   const cutoff = Date.now() - days * 24 * 60 * 60 * 1000;
+  const exerciseMap = buildExerciseMap(customExercises);
   const totals: Record<MuscleId, number> = Object.fromEntries(
     ALL_MUSCLES.map((m) => [m, 0]),
   ) as Record<MuscleId, number>;
@@ -31,7 +33,7 @@ export function calculateWeeklyMuscleVolume(
     if (new Date(session.startedAt).getTime() < cutoff) continue;
 
     for (const exLog of session.exercises) {
-      const exercise = EXERCISE_MAP[exLog.exerciseId];
+      const exercise = exerciseMap[exLog.exerciseId];
       if (!exercise) continue;
       const workingSets = exLog.sets.filter((s) => s.completed && s.type !== 'W').length;
       if (workingSets === 0) continue;

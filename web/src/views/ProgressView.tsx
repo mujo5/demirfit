@@ -1,6 +1,22 @@
 import React, { useMemo, useState } from 'react';
-import { Calendar, ChevronDown, ChevronUp, Download, Flame, Trophy, Waves } from 'lucide-react';
-import { EXERCISE_MAP, EXERCISES, MUSCLE_LABELS } from '@/data/catalog';
+import {
+  BarChart3,
+  Calendar,
+  ChevronDown,
+  ChevronUp,
+  Download,
+  Flame,
+  Scale,
+  Trash2,
+  Trophy,
+  Waves,
+} from 'lucide-react';
+import { buildExerciseMap, getAllExercises, MUSCLE_LABELS } from '@/data/catalog';
+import {
+  calculate28DayActivity,
+  calculateMuscleBalance,
+  calculateTonnageSeries,
+} from '@/engines/analytics';
 import { downloadTextFile, exportSessionsCSV } from '@/engines/exportIntegrations';
 import { calculateMuscleRecovery } from '@/engines/recovery';
 import {
@@ -15,31 +31,63 @@ import type { AppState, MuscleId } from '@/types/models';
 interface ProgressViewProps {
   state: AppState;
   onOpenExerciseDetail: (exerciseId: string) => void;
+  onDeleteSession?: (id: string) => void;
+  onDeleteCardioLog?: (id: string) => void;
 }
 
 export const ProgressView: React.FC<ProgressViewProps> = ({
   state,
   onOpenExerciseDetail,
+  onDeleteSession,
+  onDeleteCardioLog,
 }) => {
   const [selectedMuscle, setSelectedMuscle] = useState<MuscleId | null>(null);
   const [mapMode, setMapMode] = useState<'heatmap' | 'recovery'>('recovery');
   const [chartExerciseId, setChartExerciseId] = useState<string>('barbell-bench-press');
   const [expandedSessionId, setExpandedSessionId] = useState<string | null>(null);
 
-  const volumeMap = useMemo(() => calculateWeeklyMuscleVolume(state.sessions, 7), [state.sessions]);
+  const allExercises = useMemo(
+    () => getAllExercises(state.customExercises),
+    [state.customExercises],
+  );
+  const exerciseMap = useMemo(
+    () => buildExerciseMap(state.customExercises),
+    [state.customExercises],
+  );
+
+  const volumeMap = useMemo(
+    () => calculateWeeklyMuscleVolume(state.sessions, 7, state.customExercises),
+    [state.sessions, state.customExercises],
+  );
   const recoveryMap = useMemo(
     () => calculateMuscleRecovery(state.sessions, state.customExercises),
     [state.sessions, state.customExercises],
   );
+  const muscleBalance = useMemo(() => calculateMuscleBalance(volumeMap), [volumeMap]);
+  const tonnageSeries = useMemo(() => calculateTonnageSeries(state.sessions, 8), [state.sessions]);
+  const activity28 = useMemo(
+    () => calculate28DayActivity(state.sessions, state.cardioRecoveryLogs),
+    [state.sessions, state.cardioRecoveryLogs],
+  );
+  const activeDays28 = activity28.filter((d) => d.kind !== 'rest').length;
+
   const prs = useMemo(() => calculatePersonalRecords(state.sessions), [state.sessions]);
   const prList = useMemo(
     () => Object.values(prs).sort((a, b) => b.max1RM - a.max1RM),
     [prs],
   );
 
+  const effectiveChartExerciseId = useMemo(
+    () =>
+      prList.some((p) => p.exerciseId === chartExerciseId)
+        ? chartExerciseId
+        : (prList[0]?.exerciseId ?? chartExerciseId),
+    [prList, chartExerciseId],
+  );
+
   const history = useMemo(
-    () => get1RMHistory(state.sessions, chartExerciseId),
-    [state.sessions, chartExerciseId],
+    () => get1RMHistory(state.sessions, effectiveChartExerciseId),
+    [state.sessions, effectiveChartExerciseId],
   );
 
   const sortedSessions = useMemo(
@@ -48,7 +96,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
   );
 
   const muscleExercises = selectedMuscle
-    ? EXERCISES.filter((e) => e.primaryMuscles.includes(selectedMuscle))
+    ? allExercises.filter((e) => e.primaryMuscles.includes(selectedMuscle))
     : [];
 
   // Build simple crisp SVG line chart points
@@ -207,11 +255,11 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-base font-bold text-white">Tahmini 1RM Gelişimi</h2>
               <select
-                value={chartExerciseId}
+                value={effectiveChartExerciseId}
                 onChange={(e) => setChartExerciseId(e.target.value)}
                 className="rounded-xl border border-[#232736] bg-[#0e1017] px-2.5 py-1.5 text-xs text-slate-200 focus:border-emerald-400 focus:outline-none"
               >
-                {EXERCISES.filter((e) => prList.some((p) => p.exerciseId === e.id)).map((ex) => (
+                {allExercises.filter((e) => prList.some((p) => p.exerciseId === e.id)).map((ex) => (
                   <option key={ex.id} value={ex.id}>
                     {ex.name.split('(')[0].trim()}
                   </option>
@@ -229,7 +277,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
             </h2>
             <div className="grid max-h-[220px] gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
               {prList.slice(0, 8).map((pr) => {
-                const ex = EXERCISE_MAP[pr.exerciseId];
+                const ex = exerciseMap[pr.exerciseId];
                 if (!ex) return null;
                 return (
                   <button
@@ -251,6 +299,139 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                 );
               })}
             </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Deep Analytics Row: 28-Day Activity, Tonnage Trend, Muscle Balance */}
+      <div className="grid gap-4 lg:grid-cols-3">
+        {/* 28-Day Activity Heatmap */}
+        <div className="rounded-3xl border border-[#232736] bg-[#12141c] p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="flex items-center gap-2 text-sm font-bold text-white">
+              <Calendar className="h-4 w-4 text-emerald-400" />
+              28 Günlük Aktivite Takvimi
+            </h2>
+            <span className="rounded-lg bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-300">
+              {activeDays28}/28 aktif
+            </span>
+          </div>
+          <div className="grid grid-cols-7 gap-1.5">
+            {activity28.map((cell) => {
+              const cls =
+                cell.kind === 'both'
+                  ? 'bg-gradient-to-br from-emerald-400 to-sky-400 text-[#090a0f]'
+                  : cell.kind === 'strength'
+                  ? 'bg-emerald-500/80 text-[#090a0f]'
+                  : cell.kind === 'recovery'
+                  ? 'bg-sky-500/70 text-[#090a0f]'
+                  : 'bg-[#0e1017] text-slate-600 border border-[#1d2130]';
+              return (
+                <div
+                  key={cell.date}
+                  title={`${cell.date} · Kuvvet: ${cell.strengthCount} · Havuz: ${cell.swimMeters}m · Sauna: ${cell.saunaCount}`}
+                  className={`flex h-9 flex-col items-center justify-center rounded-lg text-[9px] font-semibold ${cls}`}
+                >
+                  <span>{cell.date.slice(8)}</span>
+                  <span className="text-[8px] opacity-75">{cell.weekdayShort}</span>
+                </div>
+              );
+            })}
+          </div>
+          <div className="flex flex-wrap gap-2 text-[10px] text-slate-400">
+            <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-emerald-400" /> Kuvvet</span>
+            <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-sky-400" /> Havuz/Sauna</span>
+            <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-gradient-to-r from-emerald-400 to-sky-400" /> İkisi Birden</span>
+          </div>
+        </div>
+
+        {/* Tonnage Trend Bar Chart */}
+        <div className="rounded-3xl border border-[#232736] bg-[#12141c] p-5 space-y-3">
+          <h2 className="flex items-center gap-2 text-sm font-bold text-white">
+            <BarChart3 className="h-4 w-4 text-sky-400" />
+            Seans Tonaj Trendi (kg)
+          </h2>
+          {tonnageSeries.length === 0 ? (
+            <div className="flex h-40 items-center justify-center rounded-2xl border border-[#232736] bg-[#0e1017] text-xs text-slate-500">
+              Henüz tamamlanmış seans yok.
+            </div>
+          ) : (() => {
+            const maxT = Math.max(...tonnageSeries.map((p) => p.tonnage), 1);
+            return (
+              <div className="flex h-44 items-end gap-1.5 rounded-2xl border border-[#232736] bg-[#0e1017] p-3">
+                {tonnageSeries.map((pt) => {
+                  const pct = Math.max(8, Math.round((pt.tonnage / maxT) * 100));
+                  return (
+                    <div key={pt.id} className="flex flex-1 flex-col items-center gap-1 h-full justify-end">
+                      <span className="font-mono text-[9px] text-slate-300">
+                        {pt.tonnage >= 1000 ? `${(pt.tonnage / 1000).toFixed(1)}t` : pt.tonnage}
+                      </span>
+                      <div
+                        title={`${pt.name} (${pt.date}): ${pt.tonnage.toLocaleString('tr-TR')} kg · ${pt.workingSets} set`}
+                        className="w-full rounded-t-md bg-gradient-to-t from-emerald-500/70 to-sky-400 transition-all"
+                        style={{ height: `${pct}%` }}
+                      />
+                      <span className="font-mono text-[8px] text-slate-500">{pt.date.slice(5)}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })()}
+        </div>
+
+        {/* Muscle Balance Card */}
+        <div className="rounded-3xl border border-[#232736] bg-[#12141c] p-5 space-y-3">
+          <h2 className="flex items-center gap-2 text-sm font-bold text-white">
+            <Scale className="h-4 w-4 text-amber-400" />
+            Kas Dengesi (İtiş / Çekiş)
+          </h2>
+          <div className="space-y-2.5 text-xs">
+            <div className="rounded-xl border border-[#232736] bg-[#0e1017] p-3 space-y-1">
+              <div className="flex items-center justify-between">
+                <span className="font-semibold text-white">İtiş / Çekiş Oranı</span>
+                <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                  {muscleBalance.pushPullStatus}
+                </span>
+              </div>
+              <div className="flex items-center justify-between font-mono text-[11px] text-slate-300">
+                <span>İtiş: {muscleBalance.pushSets} set</span>
+                <span className="text-white font-bold">{muscleBalance.pushPullRatio}</span>
+                <span>Çekiş: {muscleBalance.pullSets} set</span>
+              </div>
+            </div>
+            <div className="rounded-xl border border-[#232736] bg-[#0e1017] p-3 space-y-1">
+              <div className="flex items-center justify-between">
+                <span className="font-semibold text-white">Ön / Arka Bacak</span>
+                <span className="rounded-full bg-sky-500/15 px-2 py-0.5 text-[10px] font-bold text-sky-300">
+                  {muscleBalance.legStatus}
+                </span>
+              </div>
+              <div className="flex items-center justify-between font-mono text-[11px] text-slate-300">
+                <span>Quad: {muscleBalance.quadSets} set</span>
+                <span className="text-white font-bold">{muscleBalance.quadPosteriorRatio}</span>
+                <span>Arka: {muscleBalance.hamGluteSets} set</span>
+              </div>
+            </div>
+            <p className="text-[11px] leading-relaxed text-slate-400">{muscleBalance.coachSummaryTR}</p>
+            {muscleBalance.weakestMuscles.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 pt-0.5">
+                {muscleBalance.weakestMuscles.map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => {
+                      setSelectedMuscle(m);
+                      const first = allExercises.find((e) => e.primaryMuscles.includes(m));
+                      if (first) onOpenExerciseDetail(first.id);
+                    }}
+                    className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-200 hover:bg-amber-500/20"
+                  >
+                    + {MUSCLE_LABELS[m]}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -280,8 +461,20 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                     <div className="font-semibold text-white">{log.title}</div>
                     <div className="text-[10px] text-slate-400">{log.date} · {log.durationMinutes} dk</div>
                   </div>
-                  <div className="font-mono text-[11px] text-cyan-300">
-                    {log.type === 'swim_25m' ? `${log.laps ?? 0} tur (${log.meters ?? 0}m)` : `${log.calories ?? 0} kcal`}
+                  <div className="flex items-center gap-2">
+                    <div className="font-mono text-[11px] text-cyan-300">
+                      {log.type === 'swim_25m' ? `${log.laps ?? 0} tur (${log.meters ?? 0}m)` : `${log.calories ?? 0} kcal`}
+                    </div>
+                    {onDeleteCardioLog && (
+                      <button
+                        type="button"
+                        onClick={() => onDeleteCardioLog(log.id)}
+                        title="Kaydı sil"
+                        className="text-slate-600 hover:text-rose-400"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
                   </div>
                 </div>
               ))}
@@ -339,13 +532,35 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                         </span>
                       </div>
                     </div>
-                    {expanded ? <ChevronUp className="h-4 w-4 text-slate-400" /> : <ChevronDown className="h-4 w-4 text-slate-400" />}
+                    <div className="flex items-center gap-2">
+                      {onDeleteSession && (
+                        <span
+                          role="button"
+                          tabIndex={0}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onDeleteSession(s.id);
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.stopPropagation();
+                              onDeleteSession(s.id);
+                            }
+                          }}
+                          title="Seansı sil"
+                          className="rounded-lg p-1 text-slate-600 hover:bg-rose-500/10 hover:text-rose-400"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </span>
+                      )}
+                      {expanded ? <ChevronUp className="h-4 w-4 text-slate-400" /> : <ChevronDown className="h-4 w-4 text-slate-400" />}
+                    </div>
                   </button>
 
                   {expanded && (
                     <div className="border-t border-[#232736] px-4 py-3 space-y-2">
                       {s.exercises.map((exLog) => {
-                        const ex = EXERCISE_MAP[exLog.exerciseId];
+                        const ex = exerciseMap[exLog.exerciseId];
                         if (!ex) return null;
                         return (
                           <div key={exLog.id} className="flex flex-wrap items-center justify-between gap-2 text-xs">

@@ -28,6 +28,8 @@ function migrateState(parsed: AppState): AppState {
     savedGyms: mergedGyms,
     customPrograms: Array.isArray(parsed.customPrograms) ? parsed.customPrograms : [],
     customExercises: Array.isArray(parsed.customExercises) ? parsed.customExercises : [],
+    exerciseNotes:
+      parsed.exerciseNotes && typeof parsed.exerciseNotes === 'object' ? parsed.exerciseNotes : {},
     mesocycle: parsed.mesocycle ?? {
       name: 'Berlika Hipertrofi Blok 1',
       totalWeeks: 5,

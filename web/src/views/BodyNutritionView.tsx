@@ -1,11 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import { Calculator, ChevronDown, ChevronUp, Droplets, Plus, Scale, Trash2, Utensils } from 'lucide-react';
+import { calculateRollingWeightAverage, calculateWeeklyNutritionAdherence } from '@/engines/analytics';
 import { calculateTDEEAndTargets } from '@/engines/tdee';
 import type { AppState, BodyMeasurement, NutritionEntry, NutritionTargets, UserBiometrics } from '@/types/models';
 
 interface BodyNutritionViewProps {
   state: AppState;
   onAddMeasurement: (m: BodyMeasurement) => void;
+  onDeleteMeasurement?: (id: string) => void;
   onAddWater: (date: string, deltaMl: number) => void;
   onAddMeal: (meal: NutritionEntry) => void;
   onDeleteMeal: (id: string) => void;
@@ -24,6 +26,7 @@ const QUICK_MEALS = [
 export const BodyNutritionView: React.FC<BodyNutritionViewProps> = ({
   state,
   onAddMeasurement,
+  onDeleteMeasurement,
   onAddWater,
   onAddMeal,
   onDeleteMeal,
@@ -61,7 +64,16 @@ export const BodyNutritionView: React.FC<BodyNutritionViewProps> = ({
     () => [...state.measurements].sort((a, b) => (a.date > b.date ? 1 : -1)),
     [state.measurements],
   );
+  const rollingWeights = useMemo(
+    () => calculateRollingWeightAverage(sortedMeasurements, 7),
+    [sortedMeasurements],
+  );
+  const weeklyAdherence = useMemo(
+    () => calculateWeeklyNutritionAdherence(state.nutritionEntries, state.nutritionTargets, 7),
+    [state.nutritionEntries, state.nutritionTargets],
+  );
   const latest = sortedMeasurements[sortedMeasurements.length - 1];
+  const latestRolling = rollingWeights[rollingWeights.length - 1];
   const first = sortedMeasurements[0];
   const weightDelta = latest && first ? Math.round((latest.weightKg - first.weightKg) * 10) / 10 : 0;
 
@@ -152,44 +164,65 @@ export const BodyNutritionView: React.FC<BodyNutritionViewProps> = ({
   };
 
   const renderWeightChart = () => {
-    if (sortedMeasurements.length === 0) {
+    if (rollingWeights.length === 0) {
       return <p className="text-xs text-slate-500">Grafik için ilk kilonu kaydet.</p>;
     }
     const w = 420;
-    const h = 130;
+    const h = 140;
     const padX = 28;
-    const padY = 20;
-    const vals = sortedMeasurements.map((m) => m.weightKg);
+    const padY = 22;
+    const vals = rollingWeights.flatMap((m) => [m.weightKg, m.rollingAvgKg]);
     const min = Math.min(...vals) - 0.8;
     const max = Math.max(...vals) + 0.8;
     const range = max - min || 1;
-    const pts = sortedMeasurements.map((m, i) => ({
+    const pts = rollingWeights.map((m, i) => ({
       ...m,
-      x: sortedMeasurements.length === 1 ? w / 2 : padX + (i / (sortedMeasurements.length - 1)) * (w - padX * 2),
+      x: rollingWeights.length === 1 ? w / 2 : padX + (i / (rollingWeights.length - 1)) * (w - padX * 2),
       y: h - padY - ((m.weightKg - min) / range) * (h - padY * 2),
+      avgY: h - padY - ((m.rollingAvgKg - min) / range) * (h - padY * 2),
     }));
     return (
-      <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-auto rounded-xl bg-[#0e1017] p-2 border border-[#232736]">
-        {pts.length > 1 && (
-          <polyline
-            fill="none"
-            stroke="#fb923c"
-            strokeWidth="2.5"
-            points={pts.map((p) => `${p.x},${p.y}`).join(' ')}
-          />
-        )}
-        {pts.map((p) => (
-          <g key={p.id}>
-            <circle cx={p.x} cy={p.y} r="4" fill="#fb923c" stroke="#090a0f" strokeWidth="2" />
-            <text x={p.x} y={p.y - 9} textAnchor="middle" fill="#f1f5f9" fontSize="10" fontWeight="600">
-              {p.weightKg}
-            </text>
-            <text x={p.x} y={h - 4} textAnchor="middle" fill="#64748b" fontSize="9">
-              {p.date.slice(5)}
-            </text>
-          </g>
-        ))}
-      </svg>
+      <div className="space-y-1.5">
+        <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-auto rounded-xl bg-[#0e1017] p-2 border border-[#232736]">
+          {pts.length > 1 && (
+            <polyline
+              fill="none"
+              stroke="#fb923c"
+              strokeWidth="2.5"
+              points={pts.map((p) => `${p.x},${p.y}`).join(' ')}
+            />
+          )}
+          {pts.length > 1 && (
+            <polyline
+              fill="none"
+              stroke="#34d399"
+              strokeWidth="2"
+              strokeDasharray="4 3"
+              points={pts.map((p) => `${p.x},${p.avgY}`).join(' ')}
+            />
+          )}
+          {pts.map((p) => (
+            <g key={p.id}>
+              <circle cx={p.x} cy={p.y} r="4" fill="#fb923c" stroke="#090a0f" strokeWidth="2" />
+              <text x={p.x} y={p.y - 9} textAnchor="middle" fill="#f1f5f9" fontSize="10" fontWeight="600">
+                {p.weightKg}
+              </text>
+              <text x={p.x} y={h - 4} textAnchor="middle" fill="#64748b" fontSize="9">
+                {p.date.slice(5)}
+              </text>
+            </g>
+          ))}
+        </svg>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-400">
+          <div className="flex items-center gap-3">
+            <span className="flex items-center gap-1"><span className="h-0.5 w-3 bg-orange-400 inline-block" /> Tartı</span>
+            <span className="flex items-center gap-1"><span className="h-0.5 w-3 border-t border-dashed border-emerald-400 inline-block" /> 7 günlük trend</span>
+          </div>
+          {latestRolling && (
+            <span className="font-mono text-emerald-300">Ort: {latestRolling.rollingAvgKg.toFixed(1)} kg</span>
+          )}
+        </div>
+      </div>
     );
   };
 
@@ -296,18 +329,34 @@ export const BodyNutritionView: React.FC<BodyNutritionViewProps> = ({
         {renderMacroRing('Su', todayWater, state.nutritionTargets.waterMl, '#0ea5e9', 'ml')}
       </div>
 
+      {/* Weekly Nutrition Adherence Summary */}
+      {weeklyAdherence.loggedDays > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#232736] bg-[#12141c] px-4 py-2.5 text-xs">
+          <span className="font-semibold text-slate-300">
+            Son 7 Gün Beslenme Özeti ({weeklyAdherence.loggedDays} kayıtlı gün)
+          </span>
+          <div className="flex flex-wrap items-center gap-3 font-mono text-[11px]">
+            <span className="text-orange-300">Ort. {weeklyAdherence.avgCalories} kcal</span>
+            <span className="text-emerald-300">Ort. {weeklyAdherence.avgProteinG}g P</span>
+            <span className="rounded-lg bg-emerald-500/15 px-2 py-0.5 text-emerald-300">
+              Protein Uyumu %{weeklyAdherence.proteinAdherencePct}
+            </span>
+          </div>
+        </div>
+      )}
+
       {/* Water Quick Add */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sky-500/30 bg-sky-500/10 px-4 py-3">
         <div className="flex items-center gap-2 text-sm font-semibold text-sky-200">
           <Droplets className="h-5 w-5 text-sky-400" />
           <span>Su: {todayWater} / {state.nutritionTargets.waterMl} ml</span>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button type="button" onClick={() => onAddWater(today, 250)} className="rounded-xl bg-sky-400 px-3 py-1.5 text-xs font-bold text-[#090a0f] hover:bg-sky-300">
             +250 ml
           </button>
           <button type="button" onClick={() => onAddWater(today, 500)} className="rounded-xl bg-sky-500/30 border border-sky-400/50 px-3 py-1.5 text-xs font-bold text-sky-200 hover:bg-sky-500/40">
-            +500 ml
+            +500 ml (Sauna/Havuz)
           </button>
         </div>
       </div>
@@ -412,6 +461,31 @@ export const BodyNutritionView: React.FC<BodyNutritionViewProps> = ({
               Kaydet
             </button>
           </form>
+
+          {sortedMeasurements.length > 0 && (
+            <div className="max-h-36 space-y-1.5 overflow-y-auto pr-1">
+              {[...sortedMeasurements].reverse().slice(0, 6).map((m) => (
+                <div key={m.id} className="flex items-center justify-between rounded-xl border border-[#232736] bg-[#0e1017] px-3 py-2 text-[11px]">
+                  <div className="flex items-center gap-2 font-mono">
+                    <span className="text-slate-400">{m.date}</span>
+                    <span className="font-bold text-white">{m.weightKg} kg</span>
+                    {m.bodyFatPercent !== undefined && <span className="text-orange-300">%{m.bodyFatPercent}</span>}
+                    {m.waistCm !== undefined && <span className="text-slate-400">Bel {m.waistCm}cm</span>}
+                  </div>
+                  {onDeleteMeasurement && (
+                    <button
+                      type="button"
+                      onClick={() => onDeleteMeasurement(m.id)}
+                      title="Ölçümü sil"
+                      className="text-slate-600 hover:text-rose-400"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>

@@ -18,10 +18,10 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import { EQUIPMENT_MAP, EXERCISE_MAP } from '@/data/catalog';
+import { buildExerciseMap, EQUIPMENT_MAP } from '@/data/catalog';
 import { speakTurkish } from '@/engines/coach';
 import { findAlternatives } from '@/engines/equipment';
-import type { WorkoutSession } from '@/types/models';
+import type { Exercise, WorkoutSession } from '@/types/models';
 
 type WatchSimMode = 'strength' | 'swim' | 'sauna';
 type WatchHardware = 'se' | 'ultra';
@@ -29,9 +29,11 @@ type WatchHardware = 'se' | 'ultra';
 interface WatchCompanionProps {
   activeWorkout: WorkoutSession | null;
   availableEquipmentIds?: string[];
+  customExercises?: Exercise[];
+  exerciseNotes?: Record<string, string>;
   restRemaining: number;
   restFinishedPulse: boolean;
-  onCompleteCurrentSet: () => void;
+  onCompleteCurrentSet: (rpe?: number) => void;
   onAdjustCurrentSet: (deltaWeight: number, deltaReps: number) => void;
   onSkipRest: () => void;
   onSwapCurrentExercise?: (newExerciseId: string) => void;
@@ -58,6 +60,8 @@ function fmtSec(sec: number): string {
 export const WatchCompanionModal: React.FC<WatchCompanionProps> = ({
   activeWorkout,
   availableEquipmentIds = [],
+  customExercises = [],
+  exerciseNotes = {},
   restRemaining,
   restFinishedPulse,
   onCompleteCurrentSet,
@@ -138,7 +142,9 @@ export const WatchCompanionModal: React.FC<WatchCompanionProps> = ({
     }
   }
 
-  const exercise = currentExLog ? EXERCISE_MAP[currentExLog.exerciseId] : null;
+  const exerciseMap = buildExerciseMap(customExercises);
+  const exercise = currentExLog ? exerciseMap[currentExLog.exerciseId] : null;
+  const savedMachineNote = exercise ? exerciseNotes[exercise.id]?.trim() : '';
   const equipment = exercise ? EQUIPMENT_MAP[exercise.equipmentId] : null;
   const zoneInfo = getKarvonenZone(heartRate);
   const hrrDrop = Math.max(0, peakHr - heartRate);
@@ -177,7 +183,7 @@ export const WatchCompanionModal: React.FC<WatchCompanionProps> = ({
     } else if (activeWorkout && currentSet) {
       setRepCount(0);
       if (voiceCoach) speakTurkish('Set tamamlandı. Dinlenme başladı.');
-      onCompleteCurrentSet();
+      onCompleteCurrentSet(rpeVal);
     }
   };
 
@@ -424,9 +430,9 @@ export const WatchCompanionModal: React.FC<WatchCompanionProps> = ({
                       </button>
                     )}
                   </div>
-                  {equipment && (
+                  {(savedMachineNote || equipment) && (
                     <p className="line-clamp-1 text-[9px] text-emerald-300/90 mt-0.5">
-                      ⚙ {equipment.setupSummary}
+                      ⚙ {savedMachineNote || equipment?.setupSummary}
                     </p>
                   )}
                 </div>

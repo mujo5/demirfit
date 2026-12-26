@@ -116,6 +116,15 @@ struct WatchActiveWorkoutView: View {
                 Text(activeExerciseName)
                     .font(.caption.bold())
                     .lineLimit(1)
+                if standaloneStore.isDeloadActive && workoutManager.mode == .strength {
+                    Text("Deload %85")
+                        .font(.system(size: 7, weight: .bold))
+                        .padding(.horizontal, 4)
+                        .padding(.vertical, 2)
+                        .background(Color.orange.opacity(0.25))
+                        .foregroundStyle(.orange)
+                        .clipShape(Capsule())
+                }
                 Spacer()
                 Button {
                     voiceCoach.isEnabled.toggle()
@@ -343,6 +352,22 @@ struct WatchActiveWorkoutView: View {
                 Text("Alet Kurulum")
                     .font(.caption.bold())
                     .foregroundStyle(Color(red: 0.20, green: 0.83, blue: 0.60))
+                if let exId = standaloneStore.currentExerciseLog?.exerciseId,
+                   let personalNote = standaloneStore.machineNotesByExercise[exId],
+                   !personalNote.isEmpty {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Kayıtlı Makine Ayarın")
+                            .font(.system(size: 9, weight: .bold))
+                            .foregroundStyle(.cyan)
+                        Text(personalNote)
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(.white)
+                    }
+                    .padding(6)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color.cyan.opacity(0.15))
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                }
                 if let setup = standaloneStore.currentExerciseMeta?.machineSetup {
                     Text("Koltuk: \(setup.seatHeight)")
                         .font(.system(size: 10))

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'demirfit-pwa-v2';
+const CACHE_NAME = 'demirfit-pwa-v7';
 const PRECACHE = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (event) => {
@@ -27,6 +27,17 @@ self.addEventListener('fetch', (event) => {
         }
         return res;
       })
-      .catch(() => caches.match(event.request).then((cached) => cached || caches.match('./index.html'))),
+      .catch(() =>
+        caches.match(event.request).then((cached) => {
+          if (cached) return cached;
+          if (event.request.mode === 'navigate') {
+            return caches.match('./index.html');
+          }
+          return new Response('Çevrimdışı kaynak bulunamadı.', {
+            status: 503,
+            statusText: 'Service Unavailable',
+          });
+        }),
+      ),
   );
 });

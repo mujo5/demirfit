@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import {
+  ArrowDown,
   ArrowLeftRight,
+  ArrowUp,
   Calculator,
   Check,
   ChevronDown,
@@ -13,6 +15,7 @@ import {
   Link2,
   Play,
   Plus,
+  Search,
   Settings2,
   SkipForward,
   Sun,
@@ -25,10 +28,10 @@ import {
   X,
 } from 'lucide-react';
 import {
+  buildExerciseMap,
   COOLDOWN_MAP,
   EQUIPMENT_MAP,
-  EXERCISE_MAP,
-  EXERCISES,
+  getAllExercises,
   PROGRAMS,
   SET_TYPE_META,
   WARMUP_MAP,
@@ -60,6 +63,7 @@ interface ActiveWorkoutViewProps {
   onStartDay: (programId: string, day: ProgramDay) => void;
   onStartEmpty: () => void;
   onUpdateWorkout: (next: WorkoutSession) => void;
+  onSaveExerciseNote: (exerciseId: string, note: string) => void;
   onFinishWorkout: (completed: WorkoutSession) => void;
   onDiscardWorkout: () => void;
   onStartRest: (seconds: number) => void;
@@ -86,6 +90,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
   onStartDay,
   onStartEmpty,
   onUpdateWorkout,
+  onSaveExerciseNote,
   onFinishWorkout,
   onDiscardWorkout,
   onStartRest,
@@ -101,6 +106,8 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
   const [swapTargetLogId, setSwapTargetLogId] = useState<string | null>(null);
   const [plateWeight, setPlateWeight] = useState<number | null>(null);
   const [addExerciseOpen, setAddExerciseOpen] = useState(false);
+  const [addExSearch, setAddExSearch] = useState('');
+  const [addExOnlyAvailable, setAddExOnlyAvailable] = useState(true);
   const [finishedSummary, setFinishedSummary] = useState<{
     session: WorkoutSession;
     tonnage: number;
@@ -142,6 +149,14 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
   const availableSet = useMemo(
     () => new Set(state.gymProfile.availableEquipmentIds),
     [state.gymProfile.availableEquipmentIds],
+  );
+  const allExercises = useMemo(
+    () => getAllExercises(state.customExercises),
+    [state.customExercises],
+  );
+  const exerciseMap = useMemo(
+    () => buildExerciseMap(state.customExercises),
+    [state.customExercises],
   );
 
   // If user just finished a workout, show summary + cooldown guide
@@ -380,7 +395,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                 <h3 className="mt-1 text-lg font-bold text-white">{day.name}</h3>
                 <ul className="mt-3 space-y-1.5">
                   {day.exercises.map((pe) => {
-                    const ex = EXERCISE_MAP[pe.exerciseId];
+                    const ex = exerciseMap[pe.exerciseId];
                     if (!ex) return null;
                     const avail = isExerciseAvailable(ex, availableSet);
                     return (
@@ -471,7 +486,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
   };
 
   const swapExercise = (logId: string, newExerciseId: string) => {
-    const newEx = EXERCISE_MAP[newExerciseId];
+    const newEx = exerciseMap[newExerciseId];
     if (!newEx) return;
     const suggestion = getOverloadSuggestion(newEx, state.sessions);
     const nextExercises = workout.exercises.map((exLog) => {
@@ -480,6 +495,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
         ...exLog,
         exerciseId: newExerciseId,
         restSeconds: newEx.defaultRestSeconds,
+        note: state.exerciseNotes[newExerciseId] ?? exLog.note,
         sets: exLog.sets.map((s) =>
           s.completed
             ? s
@@ -495,8 +511,24 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
     setSwapTargetLogId(null);
   };
 
+  const moveExercise = (logId: string, direction: -1 | 1) => {
+    const idx = workout.exercises.findIndex((e) => e.id === logId);
+    const target = idx + direction;
+    if (idx === -1 || target < 0 || target >= workout.exercises.length) return;
+    const next = [...workout.exercises];
+    [next[idx], next[target]] = [next[target], next[idx]];
+    onUpdateWorkout({ ...workout, exercises: next });
+  };
+
+  const removeExercise = (logId: string) => {
+    onUpdateWorkout({
+      ...workout,
+      exercises: workout.exercises.filter((e) => e.id !== logId),
+    });
+  };
+
   const addExerciseToWorkout = (exerciseId: string) => {
-    const ex = EXERCISE_MAP[exerciseId];
+    const ex = exerciseMap[exerciseId];
     if (!ex) return;
     const suggestion = getOverloadSuggestion(ex, state.sessions);
     const logId = `ex-${Date.now()}`;
@@ -505,6 +537,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
       exerciseId: ex.id,
       targetReps: ex.defaultRepRange,
       restSeconds: ex.defaultRestSeconds,
+      note: state.exerciseNotes[ex.id],
       sets: Array.from({ length: ex.defaultSets }, (_, i) => ({
         id: `${logId}-s${i}`,
         type: 'N',
@@ -515,6 +548,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
     };
     onUpdateWorkout({ ...workout, exercises: [...workout.exercises, newLog] });
     setAddExerciseOpen(false);
+    setAddExSearch('');
   };
 
   const handleFinish = () => {
@@ -535,7 +569,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
         const before = prevPrs[eid]?.max1RM ?? 0;
         return nextPrs[eid].max1RM > before && before > 0;
       })
-      .map((eid) => EXERCISE_MAP[eid]?.name.split('(')[0].trim() ?? eid);
+      .map((eid) => exerciseMap[eid]?.name.split('(')[0].trim() ?? eid);
 
     onFinishWorkout(completed);
     setFinishedSummary({
@@ -712,8 +746,8 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
 
       {/* Exercise Cards */}
       <div className="space-y-4">
-        {workout.exercises.map((exLog) => {
-          const ex = EXERCISE_MAP[exLog.exerciseId];
+        {workout.exercises.map((exLog, exIdx) => {
+          const ex = exerciseMap[exLog.exerciseId];
           if (!ex) return null;
           const eq = EQUIPMENT_MAP[ex.equipmentId];
           const avail = isExerciseAvailable(ex, availableSet);
@@ -767,6 +801,32 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                   >
                     <ArrowLeftRight className="h-3.5 w-3.5" />
                     Alet Dolu?
+                  </button>
+                  <button
+                    type="button"
+                    disabled={exIdx === 0}
+                    onClick={() => moveExercise(exLog.id, -1)}
+                    title="Yukarı taşı"
+                    className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#2a3042] bg-[#181b26] text-slate-300 disabled:opacity-30 hover:border-emerald-400/50"
+                  >
+                    <ArrowUp className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={exIdx === workout.exercises.length - 1}
+                    onClick={() => moveExercise(exLog.id, 1)}
+                    title="Aşağı taşı"
+                    className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#2a3042] bg-[#181b26] text-slate-300 disabled:opacity-30 hover:border-emerald-400/50"
+                  >
+                    <ArrowDown className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => removeExercise(exLog.id)}
+                    title="Hareketi çıkar"
+                    className="flex h-7 w-7 items-center justify-center rounded-lg border border-rose-500/30 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 </div>
               </div>
@@ -826,6 +886,31 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
 
                 return (
                   <div className="space-y-1.5">
+                    {prevSets.length > 0 && (
+                      <div className="flex justify-end">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const nextExercises = workout.exercises.map((item) =>
+                              item.id !== exLog.id
+                                ? item
+                                : {
+                                    ...item,
+                                    sets: item.sets.map((s, sIdx) => {
+                                      const ps = prevSets[sIdx];
+                                      if (s.completed || !ps) return s;
+                                      return { ...s, weight: ps.weight, reps: ps.reps };
+                                    }),
+                                  },
+                            );
+                            onUpdateWorkout({ ...workout, exercises: nextExercises });
+                          }}
+                          className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[10px] font-semibold text-emerald-300 hover:bg-emerald-500/20"
+                        >
+                          Öncekileri Doldur
+                        </button>
+                      </div>
+                    )}
                     <div className="grid grid-cols-[40px_60px_1fr_1fr_54px_38px_24px] gap-1 px-1 text-[9px] font-semibold uppercase tracking-wider text-slate-500">
                       <span>Tip</span>
                       <span className="text-center">Önceki</span>
@@ -951,27 +1036,33 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                     return !acc || val > acc.e1rm ? { e1rm: val, w: s.weight, r: s.reps } : acc;
                   }, null);
                 return (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <input
-                      type="text"
-                      value={exLog.note ?? ''}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        onUpdateWorkout({
-                          ...workout,
-                          exercises: workout.exercises.map((item) =>
-                            item.id === exLog.id ? { ...item, note: val } : item,
-                          ),
-                        });
-                      }}
-                      placeholder="Kişisel makine notu (örn. Koltuk 4, pim 55 kg)..."
-                      className="flex-1 min-w-[200px] rounded-xl border border-[#232736] bg-[#0e1017] px-3 py-1.5 text-[11px] text-slate-200 placeholder:text-slate-600 focus:border-emerald-400 focus:outline-none"
-                    />
-                    {bestSet && bestSet.e1rm > 0 && (
-                      <span className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 font-mono text-[10px] font-bold text-emerald-300">
-                        Tahmini 1RM: {bestSet.e1rm} kg
-                      </span>
-                    )}
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input
+                        type="text"
+                        value={exLog.note ?? ''}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          onSaveExerciseNote(exLog.exerciseId, val);
+                          onUpdateWorkout({
+                            ...workout,
+                            exercises: workout.exercises.map((item) =>
+                              item.id === exLog.id ? { ...item, note: val } : item,
+                            ),
+                          });
+                        }}
+                        placeholder="Kişisel makine notu (örn. Koltuk 4, pim 55 kg)..."
+                        className="flex-1 min-w-[200px] rounded-xl border border-[#232736] bg-[#0e1017] px-3 py-1.5 text-[11px] text-slate-200 placeholder:text-slate-600 focus:border-emerald-400 focus:outline-none"
+                      />
+                      {bestSet && bestSet.e1rm > 0 && (
+                        <span className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 font-mono text-[10px] font-bold text-emerald-300">
+                          Tahmini 1RM: {bestSet.e1rm} kg
+                        </span>
+                      )}
+                    </div>
+                    <p className="px-1 text-[9px] text-slate-500">
+                      Notun kalıcı kaydedilir; bir sonraki antrenmanda ve Watch ekranında otomatik hatırlanır.
+                    </p>
                   </div>
                 );
               })()}
@@ -1009,7 +1100,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
       {/* Swap Alternative Modal */}
       {swapTargetLogId && (() => {
         const log = workout.exercises.find((e) => e.id === swapTargetLogId);
-        const curEx = log ? EXERCISE_MAP[log.exerciseId] : null;
+        const curEx = log ? exerciseMap[log.exerciseId] : null;
         if (!curEx) return null;
         const alts = findAlternatives(
           curEx,
@@ -1094,34 +1185,78 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
       })()}
 
       {/* Add Exercise Modal */}
-      {addExerciseOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-3xl border border-[#232736] bg-[#12141c] p-5 space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-white">Antrenmana Hareket Ekle</h3>
-              <button type="button" onClick={() => setAddExerciseOpen(false)} className="text-slate-400 hover:text-white">
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <div className="max-h-[60vh] space-y-1.5 overflow-y-auto">
-              {EXERCISES.map((ex) => {
-                const avail = isExerciseAvailable(ex, availableSet);
-                return (
-                  <button
-                    key={ex.id}
-                    type="button"
-                    onClick={() => addExerciseToWorkout(ex.id)}
-                    className="flex w-full items-center justify-between rounded-xl border border-[#232736] bg-[#0e1017] px-3 py-2.5 text-left text-xs hover:border-emerald-400/60"
-                  >
-                    <span className="font-semibold text-white">{ex.name}</span>
-                    <span className={`h-2 w-2 rounded-full ${avail ? 'bg-emerald-400' : 'bg-amber-400'}`} />
-                  </button>
-                );
-              })}
+      {addExerciseOpen && (() => {
+        const q = addExSearch.trim().toLowerCase();
+        const filteredAddExercises = allExercises.filter((ex) => {
+          if (addExOnlyAvailable && !isExerciseAvailable(ex, availableSet)) return false;
+          if (!q) return true;
+          const eqName = EQUIPMENT_MAP[ex.equipmentId]?.name.toLowerCase() ?? '';
+          return (
+            ex.name.toLowerCase().includes(q) ||
+            ex.englishName.toLowerCase().includes(q) ||
+            eqName.includes(q)
+          );
+        });
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+            <div className="w-full max-w-md rounded-3xl border border-[#232736] bg-[#12141c] p-5 space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold text-white">
+                  Antrenmana Hareket Ekle ({filteredAddExercises.length})
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAddExerciseOpen(false);
+                    setAddExSearch('');
+                  }}
+                  className="text-slate-400 hover:text-white"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
+                <input
+                  type="text"
+                  value={addExSearch}
+                  onChange={(e) => setAddExSearch(e.target.value)}
+                  placeholder="Hareket veya alet ara..."
+                  className="w-full rounded-xl border border-[#232736] bg-[#0e1017] py-2 pl-8 pr-3 text-xs text-white placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none"
+                />
+              </div>
+              <label className="flex cursor-pointer items-center gap-2 text-[11px] text-slate-300 select-none">
+                <input
+                  type="checkbox"
+                  checked={addExOnlyAvailable}
+                  onChange={(e) => setAddExOnlyAvailable(e.target.checked)}
+                  className="accent-emerald-400"
+                />
+                Sadece salonumdaki aletleri göster
+              </label>
+              <div className="max-h-[55vh] space-y-1.5 overflow-y-auto">
+                {filteredAddExercises.map((ex) => {
+                  const avail = isExerciseAvailable(ex, availableSet);
+                  const isCustom = state.customExercises.some((c) => c.id === ex.id);
+                  return (
+                    <button
+                      key={ex.id}
+                      type="button"
+                      onClick={() => addExerciseToWorkout(ex.id)}
+                      className="flex w-full items-center justify-between gap-2 rounded-xl border border-[#232736] bg-[#0e1017] px-3 py-2.5 text-left text-xs hover:border-emerald-400/60"
+                    >
+                      <span className="truncate font-semibold text-white">
+                        {isCustom ? '★ ' : ''}{ex.name}
+                      </span>
+                      <span className={`h-2 w-2 shrink-0 rounded-full ${avail ? 'bg-emerald-400' : 'bg-amber-400'}`} />
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 };

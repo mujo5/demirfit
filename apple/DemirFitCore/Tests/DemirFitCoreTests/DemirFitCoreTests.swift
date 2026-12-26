@@ -53,4 +53,37 @@ final class DemirFitCoreTests: XCTestCase {
             }
         }
     }
+
+    func testTrainingAnalyticsEngine() {
+        let now = Date()
+        let benchSession = WorkoutSession(
+            name: "İtiş",
+            startedAt: now.addingTimeInterval(-3600 * 12),
+            endedAt: now.addingTimeInterval(-3600 * 11),
+            exercises: [
+                ExerciseLog(
+                    exerciseId: "barbell-bench-press",
+                    targetReps: "6-8",
+                    restSeconds: 150,
+                    sets: (0..<4).map { _ in WorkoutSetLog(type: .normal, weight: 80, reps: 8, completed: true) }
+                )
+            ]
+        )
+        let volume = MuscleVolumeEngine.weeklyMuscleVolume(sessions: [benchSession], referenceDate: now)
+        let balance = TrainingAnalyticsEngine.muscleBalance(from: volume)
+        XCTAssertEqual(balance.pushPullStatusTR, "İtiş Baskın")
+        XCTAssertGreaterThan(balance.pushSets, balance.pullSets)
+
+        let tonnage = TrainingAnalyticsEngine.tonnageSeries(sessions: [benchSession])
+        XCTAssertEqual(tonnage.count, 1)
+        XCTAssertEqual(tonnage[0].tonnageKg, 2560)
+
+        let weights = [
+            BodyMeasurement(date: now.addingTimeInterval(-86400 * 2), weightKg: 80.0),
+            BodyMeasurement(date: now.addingTimeInterval(-86400), weightKg: 79.0),
+            BodyMeasurement(date: now, weightKg: 78.0),
+        ]
+        let rolling = TrainingAnalyticsEngine.rollingWeightAverage(measurements: weights, window: 3)
+        XCTAssertEqual(rolling.last?.rollingAvgKg, 79.0)
+    }
 }

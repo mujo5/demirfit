@@ -5,10 +5,12 @@ import {
   CheckCircle2,
   Dumbbell,
   Lightbulb,
+  Pencil,
   Plus,
   Search,
   Settings2,
   ShieldCheck,
+  Trash2,
   Wind,
   X,
 } from 'lucide-react';
@@ -28,17 +30,23 @@ import type { Exercise, MuscleId } from '@/types/models';
 interface EquipmentLibraryViewProps {
   availableEquipmentIds: string[];
   customExercises?: Exercise[];
+  exerciseNotes?: Record<string, string>;
   selectedExerciseId: string | null;
   onSelectExercise: (id: string | null) => void;
   onAddCustomExercise?: (ex: Exercise) => void;
+  onUpdateCustomExercise?: (ex: Exercise) => void;
+  onDeleteCustomExercise?: (id: string) => void;
 }
 
 export const EquipmentLibraryView: React.FC<EquipmentLibraryViewProps> = ({
   availableEquipmentIds,
   customExercises = [],
+  exerciseNotes = {},
   selectedExerciseId,
   onSelectExercise,
   onAddCustomExercise,
+  onUpdateCustomExercise,
+  onDeleteCustomExercise,
 }) => {
   const [subTab, setSubTab] = useState<'exercises' | 'equipment'>('exercises');
   const [search, setSearch] = useState('');
@@ -46,6 +54,7 @@ export const EquipmentLibraryView: React.FC<EquipmentLibraryViewProps> = ({
   const [eqFilter, setEqFilter] = useState<string>('all');
   const [onlyAvailable, setOnlyAvailable] = useState(false);
   const [addModalOpen, setAddModalOpen] = useState(false);
+  const [editingExerciseId, setEditingExerciseId] = useState<string | null>(null);
   const [newName, setNewName] = useState('');
   const [newEqId, setNewEqId] = useState('dumbbell');
   const [newMuscle, setNewMuscle] = useState<MuscleId>('chest');
@@ -89,9 +98,44 @@ export const EquipmentLibraryView: React.FC<EquipmentLibraryViewProps> = ({
     ? allExercises.find((e) => e.id === selectedExerciseId) ?? null
     : null;
 
+  const handleOpenEditCustom = (ex: Exercise) => {
+    setEditingExerciseId(ex.id);
+    setNewName(ex.name);
+    setNewEqId(ex.equipmentId);
+    setNewMuscle(ex.primaryMuscles[0] ?? 'chest');
+    setNewSetup(ex.machineSetup.seatHeight);
+    setAddModalOpen(true);
+  };
+
   const handleSaveCustomExercise = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newName.trim() || !onAddCustomExercise) return;
+    if (!newName.trim()) return;
+
+    if (editingExerciseId && onUpdateCustomExercise) {
+      const existing = customExercises.find((c) => c.id === editingExerciseId);
+      if (existing) {
+        const updated: Exercise = {
+          ...existing,
+          name: newName.trim(),
+          englishName: newName.trim(),
+          equipmentId: newEqId,
+          primaryMuscles: [newMuscle],
+          machineSetup: {
+            ...existing.machineSetup,
+            seatHeight: newSetup.trim() || 'Vücut ölçüne göre konforlu yüksekliği ayarla.',
+          },
+        };
+        onUpdateCustomExercise(updated);
+        setEditingExerciseId(null);
+        setNewName('');
+        setNewSetup('');
+        setAddModalOpen(false);
+        onSelectExercise(updated.id);
+        return;
+      }
+    }
+
+    if (!onAddCustomExercise) return;
     const ex: Exercise = {
       id: `custom-ex-${Date.now()}`,
       name: newName.trim(),
@@ -140,6 +184,8 @@ export const EquipmentLibraryView: React.FC<EquipmentLibraryViewProps> = ({
     const eq = EQUIPMENT_MAP[ex.equipmentId];
     const available = isExerciseAvailable(ex, availableSet);
     const alternatives = findAlternatives(ex, availableEquipmentIds, [], 4);
+    const isCustom = ex.id.startsWith('custom-ex-') || customExercises.some((c) => c.id === ex.id);
+    const savedPersonalNote = exerciseNotes[ex.id]?.trim();
 
     return (
       <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 backdrop-blur-sm sm:items-center sm:p-4">
@@ -148,6 +194,11 @@ export const EquipmentLibraryView: React.FC<EquipmentLibraryViewProps> = ({
           <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-[#232736] bg-[#12141c]/95 px-5 py-4 backdrop-blur">
             <div>
               <div className="flex flex-wrap items-center gap-2">
+                {isCustom && (
+                  <span className="rounded-full bg-violet-500/20 px-2.5 py-0.5 text-[10px] font-semibold text-violet-300 border border-violet-500/30">
+                    Özel
+                  </span>
+                )}
                 <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold border ${
                   available
                     ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
@@ -167,16 +218,46 @@ export const EquipmentLibraryView: React.FC<EquipmentLibraryViewProps> = ({
                 {eq?.name} · Varsayılan {ex.defaultSets}×{ex.defaultRepRange} · Dinlenme {ex.defaultRestSeconds} sn
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => onSelectExercise(null)}
-              className="rounded-xl border border-[#232736] bg-[#181b26] p-2 text-slate-400 hover:text-white"
-            >
-              <X className="h-4 w-4" />
-            </button>
+            <div className="flex items-center gap-1.5">
+              {isCustom && onUpdateCustomExercise && (
+                <button
+                  type="button"
+                  onClick={() => handleOpenEditCustom(ex)}
+                  title="Özel hareketi düzenle"
+                  className="rounded-xl border border-[#232736] bg-[#181b26] p-2 text-sky-300 hover:border-sky-400/50"
+                >
+                  <Pencil className="h-4 w-4" />
+                </button>
+              )}
+              {isCustom && onDeleteCustomExercise && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onDeleteCustomExercise(ex.id);
+                    onSelectExercise(null);
+                  }}
+                  title="Özel hareketi sil"
+                  className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-2 text-rose-300 hover:bg-rose-500/20"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => onSelectExercise(null)}
+                className="rounded-xl border border-[#232736] bg-[#181b26] p-2 text-slate-400 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
           </div>
 
           <div className="space-y-5 p-5">
+            {savedPersonalNote && (
+              <div className="rounded-2xl border border-sky-500/35 bg-sky-500/10 px-4 py-3 text-xs text-sky-200">
+                <strong className="text-sky-300">Senin Kayıtlı Makine Ayarın:</strong> {savedPersonalNote}
+              </div>
+            )}
             {/* Animation + Muscle Map */}
             <div className="grid gap-4 md:grid-cols-2">
               <ExerciseAnimationSVG animationType={ex.animationType} />
@@ -425,9 +506,16 @@ export const EquipmentLibraryView: React.FC<EquipmentLibraryViewProps> = ({
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="rounded-md bg-[#1a1f2e] px-2 py-0.5 text-[10px] font-medium text-slate-300">
-                      {eq?.name.split('(')[0].trim()}
-                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="rounded-md bg-[#1a1f2e] px-2 py-0.5 text-[10px] font-medium text-slate-300">
+                        {eq?.name.split('(')[0].trim()}
+                      </span>
+                      {customExercises.some((c) => c.id === ex.id) && (
+                        <span className="rounded-md bg-violet-500/20 px-1.5 py-0.5 text-[9px] font-semibold text-violet-300">
+                          Özel
+                        </span>
+                      )}
+                    </div>
                     <span className={`h-2 w-2 rounded-full ${avail ? 'bg-emerald-400' : 'bg-amber-400'}`} title={avail ? 'Salonunda mevcut' : 'Profilde eksik'} />
                   </div>
                   <h3 className="mt-2.5 text-sm font-bold text-white group-hover:text-emerald-300 transition">
@@ -456,7 +544,7 @@ export const EquipmentLibraryView: React.FC<EquipmentLibraryViewProps> = ({
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {filteredEquipment.map((eq) => {
             const avail = availableSet.has(eq.id);
-            const exCount = EXERCISES.filter((e) => e.equipmentId === eq.id).length;
+            const exCount = allExercises.filter((e) => e.equipmentId === eq.id).length;
             return (
               <div
                 key={eq.id}
@@ -507,8 +595,17 @@ export const EquipmentLibraryView: React.FC<EquipmentLibraryViewProps> = ({
             className="w-full max-w-md rounded-3xl border border-[#232736] bg-[#12141c] p-5 space-y-3"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-white">Özel Alet / Hareket Ekle</h3>
-              <button type="button" onClick={() => setAddModalOpen(false)} className="text-slate-400 hover:text-white">
+              <h3 className="text-sm font-bold text-white">
+                {editingExerciseId ? 'Özel Hareketi Düzenle' : 'Özel Alet / Hareket Ekle'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => {
+                  setAddModalOpen(false);
+                  setEditingExerciseId(null);
+                }}
+                className="text-slate-400 hover:text-white"
+              >
                 <X className="h-4 w-4" />
               </button>
             </div>

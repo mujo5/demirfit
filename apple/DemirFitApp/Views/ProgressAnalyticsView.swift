@@ -26,6 +26,27 @@ struct ProgressAnalyticsView: View {
                 }
 
                 let volume = MuscleVolumeEngine.weeklyMuscleVolume(sessions: store.sessions, catalog: store.catalog)
+                let balance = TrainingAnalyticsEngine.muscleBalance(from: volume)
+                Section("Kas Dengesi (İtiş / Çekiş)") {
+                    HStack {
+                        Text("İtiş / Çekiş Oranı")
+                        Spacer()
+                        Text("\(String(format: "%.1f", balance.pushPullRatio)) (\(balance.pushPullStatusTR))")
+                            .font(.subheadline.bold().monospacedDigit())
+                            .foregroundStyle(balance.pushPullStatusTR == "Dengeli" ? .green : .orange)
+                    }
+                    HStack {
+                        Text("Ön / Arka Bacak")
+                        Spacer()
+                        Text("\(String(format: "%.1f", balance.quadPosteriorRatio)) (\(balance.legStatusTR))")
+                            .font(.subheadline.bold().monospacedDigit())
+                            .foregroundStyle(balance.legStatusTR == "Dengeli" ? .green : .orange)
+                    }
+                    Text(balance.coachSummaryTR)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
                 Section("Haftalık Kas Hacmi (Son 7 Gün)") {
                     ForEach(MuscleCatalog.labelsTR.keys.sorted(), id: \.self) { muscleId in
                         if let rec = volume[muscleId] {

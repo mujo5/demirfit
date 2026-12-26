@@ -293,6 +293,7 @@ export interface AppState {
   savedGyms: GymFacility[];
   customPrograms: Program[];
   customExercises: Exercise[];
+  exerciseNotes: Record<string, string>;
   mesocycle: MesocycleState;
   cardioRecoveryLogs: CardioRecoveryLog[];
   gymProfile: GymProfile;

@@ -8,8 +8,9 @@ import {
   TrendingUp,
   Watch,
 } from 'lucide-react';
-import { EXERCISE_MAP, PROGRAMS } from '@/data/catalog';
+import { buildExerciseMap, PROGRAMS } from '@/data/catalog';
 import { speakTurkish } from '@/engines/coach';
+import { getMesocyclePrescription } from '@/engines/mesocycle';
 import { getOverloadSuggestion } from '@/engines/overload';
 import { createEmptyState, createSeedState } from '@/engines/seedData';
 import { playRestFinishedAlert, playSetCompleteClick } from '@/engines/sound';
@@ -58,6 +59,8 @@ export function App() {
     saveState(state);
   }, [state]);
 
+  const exerciseMap = buildExerciseMap(state.customExercises);
+
   // Active workout elapsed timer (1s)
   useEffect(() => {
     if (!state.activeWorkout) return;
@@ -86,7 +89,7 @@ export function App() {
           playRestFinishedAlert();
           if (state.voiceCoachEnabled) {
             const nextEx = state.activeWorkout?.exercises.find((e) => e.sets.some((s) => !s.completed));
-            const nextName = nextEx ? EXERCISE_MAP[nextEx.exerciseId]?.name.split('(')[0].trim() : '';
+            const nextName = nextEx ? exerciseMap[nextEx.exerciseId]?.name.split('(')[0].trim() : '';
             speakTurkish(nextName ? `Dinlenme bitti. Sıradaki hareket: ${nextName}.` : 'Dinlenme bitti. Yeni sete geçebilirsin.');
           }
           setRestFinishedPulse(true);
@@ -106,6 +109,10 @@ export function App() {
   };
 
   const handleStartDay = (programId: string, day: ProgramDay) => {
+    const prescription = getMesocyclePrescription(state.mesocycle);
+    const isDeload =
+      state.mesocycle.isDeloadActive || state.mesocycle.currentWeek >= state.mesocycle.totalWeeks;
+
     const newSession: WorkoutSession = {
       id: `ws-${Date.now()}`,
       programId,
@@ -117,20 +124,27 @@ export function App() {
       warmupId: day.warmupId,
       cooldownId: day.cooldownId,
       exercises: day.exercises.map((pe, idx) => {
-        const ex = EXERCISE_MAP[pe.exerciseId];
+        const ex = exerciseMap[pe.exerciseId];
         const suggestion = ex ? getOverloadSuggestion(ex, state.sessions) : null;
-        const defaultWeight = suggestion?.suggestedWeight ?? (ex?.category === 'bodyweight' ? 0 : 20);
+        const baseWeight = suggestion?.suggestedWeight ?? (ex?.category === 'bodyweight' ? 0 : 20);
+        const defaultWeight =
+          isDeload && baseWeight > 0
+            ? Math.round((baseWeight * prescription.weightMultiplier) / 2.5) * 2.5
+            : baseWeight;
+        const targetSets = isDeload
+          ? Math.max(2, Math.round(pe.targetSets * prescription.setMultiplier))
+          : pe.targetSets;
         const defaultReps = suggestion?.suggestedReps ?? (Number(pe.targetReps.match(/\d+/)?.[0]) || 10);
         const logId = `log-${idx}-${Date.now()}`;
         return {
           id: logId,
           exerciseId: pe.exerciseId,
           targetReps: pe.targetReps,
-          targetRpe: pe.targetRpe,
+          targetRpe: isDeload ? prescription.targetRpe : pe.targetRpe,
           restSeconds: pe.restSeconds,
           supersetGroup: pe.supersetGroup,
-          note: pe.note,
-          sets: Array.from({ length: pe.targetSets }, (_, sIdx) => ({
+          note: state.exerciseNotes[pe.exerciseId] ?? pe.note,
+          sets: Array.from({ length: targetSets }, (_, sIdx) => ({
             id: `${logId}-s${sIdx}`,
             type: pe.supersetGroup ? 'SS' : 'N',
             weight: defaultWeight,
@@ -227,7 +241,7 @@ export function App() {
     }
   };
 
-  const handleWatchCompleteCurrentSet = () => {
+  const handleWatchCompleteCurrentSet = (rpe?: number) => {
     if (!state.activeWorkout) return;
     let foundRest = 90;
     let updated = false;
@@ -239,7 +253,11 @@ export function App() {
       foundRest = ex.restSeconds;
       return {
         ...ex,
-        sets: ex.sets.map((s, i) => (i === idx ? { ...s, completed: true } : s)),
+        sets: ex.sets.map((s, i) =>
+          i === idx
+            ? { ...s, completed: true, ...(rpe !== undefined ? { rpe } : {}) }
+            : s,
+        ),
       };
     });
     if (updated) {
@@ -402,6 +420,24 @@ export function App() {
             </div>
           </div>
 
+          {state.activeWorkout && tab !== 'workout' && (
+            <button
+              type="button"
+              onClick={() => setTab('workout')}
+              className="mb-4 flex w-full items-center justify-between rounded-2xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-2.5 text-left text-xs transition hover:bg-emerald-500/20"
+            >
+              <span className="flex items-center gap-2 font-semibold text-emerald-200 truncate">
+                <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-400 animate-pulse" />
+                <span className="truncate">Aktif Antrenman: {state.activeWorkout.name}</span>
+                <span className="font-mono text-emerald-300 shrink-0">
+                  {String(Math.floor(state.activeWorkout.durationSeconds / 60)).padStart(2, '0')}:
+                  {String(state.activeWorkout.durationSeconds % 60).padStart(2, '0')}
+                </span>
+              </span>
+              <span className="ml-2 shrink-0 font-bold text-emerald-300">Antrenmana Dön →</span>
+            </button>
+          )}
+
           {tab === 'dashboard' && (
             <DashboardView
               state={state}
@@ -427,12 +463,27 @@ export function App() {
               <EquipmentLibraryView
                 availableEquipmentIds={state.gymProfile.availableEquipmentIds}
                 customExercises={state.customExercises}
+                exerciseNotes={state.exerciseNotes}
                 selectedExerciseId={selectedExerciseId}
                 onSelectExercise={setSelectedExerciseId}
                 onAddCustomExercise={(ex: Exercise) =>
                   setState((prev) => ({
                     ...prev,
                     customExercises: [ex, ...prev.customExercises],
+                  }))
+                }
+                onUpdateCustomExercise={(ex: Exercise) =>
+                  setState((prev) => ({
+                    ...prev,
+                    customExercises: prev.customExercises.map((item) =>
+                      item.id === ex.id ? ex : item,
+                    ),
+                  }))
+                }
+                onDeleteCustomExercise={(id: string) =>
+                  setState((prev) => ({
+                    ...prev,
+                    customExercises: prev.customExercises.filter((item) => item.id !== id),
                   }))
                 }
               />
@@ -450,6 +501,12 @@ export function App() {
                 onStartDay={handleStartDay}
                 onStartEmpty={handleStartEmpty}
                 onUpdateWorkout={(next) => setState((prev) => ({ ...prev, activeWorkout: next }))}
+                onSaveExerciseNote={(exerciseId, note) =>
+                  setState((prev) => ({
+                    ...prev,
+                    exerciseNotes: { ...prev.exerciseNotes, [exerciseId]: note },
+                  }))
+                }
                 onFinishWorkout={handleFinishWorkout}
                 onDiscardWorkout={() => {
                   setRestRemaining(0);
@@ -464,7 +521,22 @@ export function App() {
             )}
 
             {tab === 'progress' && (
-              <ProgressView state={state} onOpenExerciseDetail={openExerciseDetail} />
+              <ProgressView
+                state={state}
+                onOpenExerciseDetail={openExerciseDetail}
+                onDeleteSession={(id) =>
+                  setState((prev) => ({
+                    ...prev,
+                    sessions: prev.sessions.filter((s) => s.id !== id),
+                  }))
+                }
+                onDeleteCardioLog={(id) =>
+                  setState((prev) => ({
+                    ...prev,
+                    cardioRecoveryLogs: prev.cardioRecoveryLogs.filter((l) => l.id !== id),
+                  }))
+                }
+              />
             )}
 
             {tab === 'body' && (
@@ -472,6 +544,12 @@ export function App() {
                 state={state}
                 onAddMeasurement={(m) =>
                   setState((prev) => ({ ...prev, measurements: [...prev.measurements, m] }))
+                }
+                onDeleteMeasurement={(id) =>
+                  setState((prev) => ({
+                    ...prev,
+                    measurements: prev.measurements.filter((m) => m.id !== id),
+                  }))
                 }
                 onAddWater={(date, delta) =>
                   setState((prev) => ({
@@ -551,6 +629,8 @@ export function App() {
           <WatchCompanionModal
             activeWorkout={state.activeWorkout}
             availableEquipmentIds={state.gymProfile.availableEquipmentIds}
+            customExercises={state.customExercises}
+            exerciseNotes={state.exerciseNotes}
             restRemaining={restRemaining}
             restFinishedPulse={restFinishedPulse}
             onCompleteCurrentSet={handleWatchCompleteCurrentSet}
@@ -560,7 +640,7 @@ export function App() {
               if (!state.activeWorkout) return;
               const targetIdx = state.activeWorkout.exercises.findIndex((ex) => ex.sets.some((s) => !s.completed));
               if (targetIdx === -1) return;
-              const newEx = EXERCISE_MAP[newExerciseId];
+              const newEx = exerciseMap[newExerciseId];
               if (!newEx) return;
               const nextExercises = state.activeWorkout.exercises.map((ex, i) =>
                 i === targetIdx
