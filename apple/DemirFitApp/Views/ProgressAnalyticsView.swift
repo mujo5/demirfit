@@ -7,6 +7,24 @@ struct ProgressAnalyticsView: View {
     var body: some View {
         NavigationStack {
             List {
+                let recovery = MuscleRecoveryEngine.calculateRecovery(sessions: store.sessions, catalog: store.catalog)
+                Section("Canlı Kas Toparlanma (%)") {
+                    ForEach(MuscleCatalog.labelsTR.keys.sorted(), id: \.self) { muscleId in
+                        if let rec = recovery[muscleId] {
+                            HStack {
+                                Text(MuscleCatalog.labelsTR[muscleId] ?? muscleId)
+                                Spacer()
+                                Text("%\(rec.readinessPercent)")
+                                    .font(.subheadline.bold().monospacedDigit())
+                                    .foregroundStyle(rec.readinessPercent >= 80 ? .green : (rec.readinessPercent >= 50 ? .orange : .pink))
+                                Text(rec.statusTR)
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                }
+
                 let volume = MuscleVolumeEngine.weeklyMuscleVolume(sessions: store.sessions, catalog: store.catalog)
                 Section("Haftalık Kas Hacmi (Son 7 Gün)") {
                     ForEach(MuscleCatalog.labelsTR.keys.sorted(), id: \.self) { muscleId in

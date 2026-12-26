@@ -22,6 +22,13 @@ struct WatchHomeView: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
 
+                let perfCount = standaloneStore.lastPerformanceByExercise.count
+                if perfCount > 0 {
+                    Text("Kayıtlı ağırlık: \(perfCount) hareket")
+                        .font(.system(size: 9))
+                        .foregroundStyle(.cyan)
+                }
+
                 if standaloneStore.isClosedToday {
                     Label("Pazartesi Kapalı", systemImage: "calendar.badge.exclamationmark")
                         .font(.caption2.bold())

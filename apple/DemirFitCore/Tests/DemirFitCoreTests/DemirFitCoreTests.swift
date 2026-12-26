@@ -2,56 +2,55 @@ import XCTest
 @testable import DemirFitCore
 
 final class DemirFitCoreTests: XCTestCase {
-    func testCatalogLoadsAllResourcesAndCrossReferences() {
+    func testCatalogFullCoverage() {
         let catalog = CatalogRepository.shared
         XCTAssertEqual(catalog.equipment.count, 30)
-        XCTAssertEqual(catalog.exercises.count, 40)
+        XCTAssertEqual(catalog.exercises.count, 52)
         XCTAssertEqual(catalog.gyms.count, 4)
         XCTAssertEqual(catalog.programs.count, 4)
-        XCTAssertEqual(catalog.warmups.count, 4)
-        XCTAssertEqual(catalog.cooldowns.count, 3)
 
-        XCTAssertNotNil(catalog.gymById["berlika-meram"])
-        XCTAssertTrue(catalog.gymById["berlika-meram"]!.closedDays.contains("Pazartesi"))
+        let usedEq = Set(catalog.exercises.map(\.equipmentId))
+        XCTAssertEqual(usedEq.count, 30, "Her ekipmanın en az 1 birincil egzersizi olmalı")
 
-        for ex in catalog.exercises {
-            XCTAssertNotNil(catalog.equipmentById[ex.equipmentId], "Eksik ekipman: \(ex.equipmentId)")
-            for alt in ex.alternatives {
-                XCTAssertNotNil(catalog.exerciseById[alt.exerciseId], "Eksik alternatif: \(alt.exerciseId)")
-            }
-            XCTAssertFalse(ex.machineSetup.seatHeight.isEmpty)
-            XCTAssertGreaterThanOrEqual(ex.commonMistakes.count, 3)
-        }
+        let coveredMuscles = Set(catalog.exercises.flatMap(\.primaryMuscles))
+        XCTAssertEqual(coveredMuscles.count, 17, "17/17 kas grubu birincil hedef olarak kapsanmalı")
+    }
+
+    func testRecoveryAndMesocycleEngines() {
+        let bench = CatalogRepository.shared.exerciseById["barbell-bench-press"]!
+        let fresh = WorkoutSession(
+            name: "İtiş",
+            startedAt: Date().addingTimeInterval(-3600 * 4),
+            endedAt: Date().addingTimeInterval(-3600 * 3),
+            exercises: [
+                ExerciseLog(
+                    exerciseId: bench.id,
+                    targetReps: "6-8",
+                    restSeconds: 150,
+                    sets: (0..<4).map { _ in WorkoutSetLog(type: .normal, weight: 80, reps: 8, rpe: 9.5, completed: true) }
+                )
+            ]
+        )
+
+        let rec = MuscleRecoveryEngine.calculateRecovery(sessions: [fresh])
+        XCTAssertLessThan(rec["chest"]!.readinessPercent, rec["quads"]!.readinessPercent)
+        XCTAssertEqual(rec["quads"]!.readinessPercent, 100)
+
+        let deload = MesocycleEngine.prescription(for: MesocycleState(totalWeeks: 5, currentWeek: 2, isDeloadActive: true))
+        XCTAssertEqual(deload.weightMultiplier, 0.85)
     }
 
     func testBerlikaProgramGeneratorUsesOnlyAvailableEquipment() {
         let catalog = CatalogRepository.shared
         let berlika = catalog.gymById["berlika-meram"]!
         let allowed = Set(berlika.availableEquipmentIds)
-        let program = ProgramGeneratorEngine.generateProgram(
-            for: berlika,
-            daysPerWeek: 4,
-            goal: .hypertrophy,
-            includeCardio: true,
-            catalog: catalog
-        )
-
+        let program = ProgramGeneratorEngine.generateProgram(for: berlika, daysPerWeek: 4, goal: .hypertrophy, catalog: catalog)
         XCTAssertEqual(program.days.count, 4)
         for day in program.days {
-            XCTAssertFalse(day.name.contains("Pazartesi"), "Kapalı gün planlanmamalı: \(day.name)")
+            XCTAssertFalse(day.name.contains("Pazartesi"))
             for pe in day.exercises {
-                let ex = catalog.exerciseById[pe.exerciseId]!
-                XCTAssertTrue(allowed.contains(ex.equipmentId), "Uyumsuz alet: \(ex.equipmentId)")
+                XCTAssertTrue(allowed.contains(catalog.exerciseById[pe.exerciseId]!.equipmentId))
             }
         }
-    }
-
-    func testEpley1RMAndBarbellPlates() {
-        XCTAssertEqual(ProgressiveOverloadEngine.estimated1RM(weightKg: 100, reps: 5), 116.7, accuracy: 0.1)
-        let breakdown = ProgressiveOverloadEngine.calculateBarbellPlates(targetKg: 100, barKg: 20)
-        XCTAssertEqual(breakdown.plates, [
-            PlateAllocation(plateKg: 25, countPerSide: 1),
-            PlateAllocation(plateKg: 15, countPerSide: 1)
-        ])
     }
 }

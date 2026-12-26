@@ -266,12 +266,35 @@ export interface UserBiometrics {
   goal: 'cut' | 'maintain' | 'bulk';
 }
 
+export interface MesocycleState {
+  name: string;
+  totalWeeks: 4 | 5 | 6;
+  currentWeek: number;
+  isDeloadActive: boolean;
+  startedAt: string;
+}
+
+export interface CardioRecoveryLog {
+  id: string;
+  date: string; // YYYY-MM-DD
+  type: 'swim_25m' | 'sauna_hamam' | 'cardio';
+  title: string;
+  durationMinutes: number;
+  laps?: number;
+  meters?: number;
+  calories?: number;
+  notes?: string;
+}
+
 export interface AppState {
   activeProgramId: string;
   nextDayIndex: number;
   activeGymId: string;
   savedGyms: GymFacility[];
   customPrograms: Program[];
+  customExercises: Exercise[];
+  mesocycle: MesocycleState;
+  cardioRecoveryLogs: CardioRecoveryLog[];
   gymProfile: GymProfile;
   sessions: WorkoutSession[];
   activeWorkout: WorkoutSession | null;

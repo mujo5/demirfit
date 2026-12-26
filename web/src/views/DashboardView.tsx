@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ArrowRight,
   CalendarOff,
@@ -12,12 +12,15 @@ import {
   TrendingUp,
   Wand2,
   Watch,
+  Waves,
   Zap,
 } from 'lucide-react';
 import { EXERCISE_MAP, PROGRAMS } from '@/data/catalog';
 import { isExerciseAvailable } from '@/engines/equipment';
+import { detectDeloadNeed, getMesocyclePrescription } from '@/engines/mesocycle';
+import { calculateMuscleRecovery, recommendBestNextDay } from '@/engines/recovery';
 import { calculateStreakDays, calculateWeeklyMuscleVolume } from '@/engines/volume';
-import type { AppState, NavTab, ProgramDay } from '@/types/models';
+import type { AppState, CardioRecoveryLog, MesocycleState, NavTab, ProgramDay } from '@/types/models';
 
 interface DashboardViewProps {
   state: AppState;
@@ -26,6 +29,8 @@ interface DashboardViewProps {
   onOpenWatch: () => void;
   onOpenExerciseDetail: (exerciseId: string) => void;
   onOpenGenerator: () => void;
+  onUpdateMesocycle: (next: MesocycleState) => void;
+  onAddCardioRecoveryLog: (log: CardioRecoveryLog) => void;
 }
 
 const TURKISH_WEEKDAYS = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
@@ -37,7 +42,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onOpenWatch,
   onOpenExerciseDetail,
   onOpenGenerator,
+  onUpdateMesocycle,
+  onAddCardioRecoveryLog,
 }) => {
+  const [swimLapsInput, setSwimLapsInput] = useState(12);
+  const [recoveryNotice, setRecoveryNotice] = useState<string | null>(null);
+
   const allPrograms = [...state.customPrograms, ...PROGRAMS];
   const activeProgram = allPrograms.find((p) => p.id === state.activeProgramId) ?? allPrograms[0];
   const dayIdx = state.nextDayIndex % activeProgram.days.length;
@@ -46,6 +56,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const availableSet = new Set(activeGym.availableEquipmentIds);
   const todayWeekday = TURKISH_WEEKDAYS[new Date().getDay()];
   const isClosedToday = activeGym.closedDays.includes(todayWeekday);
+
+  const recoveryMap = useMemo(
+    () => calculateMuscleRecovery(state.sessions, state.customExercises),
+    [state.sessions, state.customExercises],
+  );
+  const bestDay = useMemo(
+    () => recommendBestNextDay(activeProgram.days, recoveryMap, state.customExercises),
+    [activeProgram.days, recoveryMap, state.customExercises],
+  );
+  const mesoPrescription = useMemo(() => getMesocyclePrescription(state.mesocycle), [state.mesocycle]);
+  const deloadSignal = useMemo(() => detectDeloadNeed(state.sessions), [state.sessions]);
 
   const unavailableCount = nextDay.exercises.filter((pe) => {
     const ex = EXERCISE_MAP[pe.exerciseId];
@@ -254,6 +275,154 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
           <div className="mt-2 h-1.5 w-full rounded-full bg-[#1e2230] overflow-hidden">
             <div className="h-full rounded-full bg-sky-400 transition-all" style={{ width: `${watPct}%` }} />
+          </div>
+        </div>
+      </div>
+
+      {/* Mesocycle + Recovery Recommendation + Berlika Quick Pool/Sauna */}
+      <div className="grid gap-3 lg:grid-cols-3">
+        {/* Mesocycle & Deload Card */}
+        <div className="rounded-2xl border border-[#232736] bg-[#12141c] p-4 flex flex-col justify-between space-y-3">
+          <div>
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-bold text-white">Mezösiklus · Hafta {state.mesocycle.currentWeek}/{state.mesocycle.totalWeeks}</span>
+              <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                state.mesocycle.isDeloadActive ? 'bg-amber-500/20 text-amber-300' : 'bg-emerald-500/15 text-emerald-300'
+              }`}>
+                {mesoPrescription.phaseLabel}
+              </span>
+            </div>
+            <p className="mt-1.5 text-[11px] text-slate-400">{mesoPrescription.coachNoteTR}</p>
+            {deloadSignal.recommended && !state.mesocycle.isDeloadActive && (
+              <p className="mt-1.5 rounded-lg bg-amber-500/10 border border-amber-500/30 px-2 py-1 text-[10px] text-amber-200">
+                {deloadSignal.reasonTR}
+              </p>
+            )}
+          </div>
+          <div className="flex gap-1.5">
+            <button
+              type="button"
+              onClick={() =>
+                onUpdateMesocycle({
+                  ...state.mesocycle,
+                  currentWeek: (state.mesocycle.currentWeek % state.mesocycle.totalWeeks) + 1,
+                })
+              }
+              className="flex-1 rounded-xl border border-[#2a3042] bg-[#181b26] py-1.5 text-[11px] font-semibold text-slate-200 hover:border-emerald-400/50"
+            >
+              Haftayı İlerlet →
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                onUpdateMesocycle({
+                  ...state.mesocycle,
+                  isDeloadActive: !state.mesocycle.isDeloadActive,
+                })
+              }
+              className={`rounded-xl border px-3 py-1.5 text-[11px] font-semibold ${
+                state.mesocycle.isDeloadActive
+                  ? 'border-amber-400 bg-amber-500/20 text-amber-200'
+                  : 'border-[#2a3042] bg-[#181b26] text-slate-300'
+              }`}
+            >
+              {state.mesocycle.isDeloadActive ? 'Deload Açık' : 'Deload'}
+            </button>
+          </div>
+        </div>
+
+        {/* Recovery Recommendation */}
+        <div className="rounded-2xl border border-[#232736] bg-[#12141c] p-4 flex flex-col justify-between space-y-3">
+          <div>
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-bold text-white">Kas Hazırlığına Göre Öneri</span>
+              {bestDay && (
+                <span className="font-mono text-[11px] font-bold text-emerald-400">%{bestDay.avgReadiness} hazır</span>
+              )}
+            </div>
+            <p className="mt-1.5 text-sm font-semibold text-emerald-300">
+              {bestDay ? bestDay.day.name : nextDay.name}
+            </p>
+            <p className="mt-0.5 text-[11px] text-slate-400">
+              En taze kas grubu eşleşmesine göre bugün en yüksek performans alacağın gün.
+            </p>
+          </div>
+          {bestDay && (
+            <button
+              type="button"
+              onClick={() => onStartDay(activeProgram.id, bestDay.day)}
+              className="w-full rounded-xl bg-emerald-500/15 border border-emerald-500/40 py-1.5 text-[11px] font-bold text-emerald-300 hover:bg-emerald-500/25"
+            >
+              Önerilen Günü Başlat
+            </button>
+          )}
+        </div>
+
+        {/* Berlika Quick Pool / Sauna Log */}
+        <div className="rounded-2xl border border-sky-500/30 bg-[#12141c] p-4 flex flex-col justify-between space-y-2.5">
+          <div>
+            <div className="flex items-center justify-between text-xs">
+              <span className="flex items-center gap-1.5 font-bold text-white">
+                <Waves className="h-4 w-4 text-sky-400" />
+                Hızlı Havuz & Sauna
+              </span>
+              <span className="text-[10px] text-sky-300">25m × {swimLapsInput} = {swimLapsInput * 25}m</span>
+            </div>
+            <div className="mt-2 flex items-center gap-2">
+              <input
+                type="range"
+                min={4}
+                max={40}
+                step={2}
+                value={swimLapsInput}
+                onChange={(e) => setSwimLapsInput(Number(e.target.value))}
+                className="flex-1 accent-sky-400"
+              />
+            </div>
+            {recoveryNotice && (
+              <p className="mt-1 text-[10px] text-emerald-300">{recoveryNotice}</p>
+            )}
+          </div>
+          <div className="flex gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                const meters = swimLapsInput * 25;
+                onAddCardioRecoveryLog({
+                  id: `cr-${Date.now()}`,
+                  date: today,
+                  type: 'swim_25m',
+                  title: `${activeGym.name.split('(')[0].trim()} Havuz`,
+                  durationMinutes: Math.round(swimLapsInput * 1.4),
+                  laps: swimLapsInput,
+                  meters,
+                  calories: Math.round(meters * 0.48),
+                });
+                setRecoveryNotice(`+${meters}m havuz kaydedildi ✓`);
+                setTimeout(() => setRecoveryNotice(null), 2500);
+              }}
+              className="flex-1 rounded-xl bg-sky-400 py-1.5 text-[11px] font-bold text-[#090a0f]"
+            >
+              + Havuz Kaydet
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onAddCardioRecoveryLog({
+                  id: `cr-${Date.now()}`,
+                  date: today,
+                  type: 'sauna_hamam',
+                  title: 'Sauna / Hamam Toparlanma',
+                  durationMinutes: 12,
+                  calories: 35,
+                });
+                setRecoveryNotice('+12 dk sauna kaydedildi ✓');
+                setTimeout(() => setRecoveryNotice(null), 2500);
+              }}
+              className="rounded-xl bg-orange-500/20 border border-orange-500/40 px-2.5 py-1.5 text-[11px] font-bold text-orange-300"
+            >
+              +12d Sauna
+            </button>
           </div>
         </div>
       </div>

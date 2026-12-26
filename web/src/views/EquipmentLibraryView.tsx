@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Dumbbell,
   Lightbulb,
+  Plus,
   Search,
   Settings2,
   ShieldCheck,
@@ -26,27 +27,36 @@ import type { Exercise, MuscleId } from '@/types/models';
 
 interface EquipmentLibraryViewProps {
   availableEquipmentIds: string[];
+  customExercises?: Exercise[];
   selectedExerciseId: string | null;
   onSelectExercise: (id: string | null) => void;
-  onAddToQuickWorkout?: (exerciseId: string) => void;
+  onAddCustomExercise?: (ex: Exercise) => void;
 }
 
 export const EquipmentLibraryView: React.FC<EquipmentLibraryViewProps> = ({
   availableEquipmentIds,
+  customExercises = [],
   selectedExerciseId,
   onSelectExercise,
+  onAddCustomExercise,
 }) => {
   const [subTab, setSubTab] = useState<'exercises' | 'equipment'>('exercises');
   const [search, setSearch] = useState('');
   const [muscleFilter, setMuscleFilter] = useState<MuscleId | 'all'>('all');
   const [eqFilter, setEqFilter] = useState<string>('all');
   const [onlyAvailable, setOnlyAvailable] = useState(false);
+  const [addModalOpen, setAddModalOpen] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [newEqId, setNewEqId] = useState('dumbbell');
+  const [newMuscle, setNewMuscle] = useState<MuscleId>('chest');
+  const [newSetup, setNewSetup] = useState('');
 
+  const allExercises = useMemo(() => [...customExercises, ...EXERCISES], [customExercises]);
   const availableSet = useMemo(() => new Set(availableEquipmentIds), [availableEquipmentIds]);
 
   const filteredExercises = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return EXERCISES.filter((ex) => {
+    return allExercises.filter((ex) => {
       if (onlyAvailable && !isExerciseAvailable(ex, availableSet)) return false;
       if (eqFilter !== 'all' && ex.equipmentId !== eqFilter) return false;
       if (muscleFilter !== 'all' && !ex.primaryMuscles.includes(muscleFilter) && !ex.secondaryMuscles.includes(muscleFilter)) {
@@ -60,7 +70,7 @@ export const EquipmentLibraryView: React.FC<EquipmentLibraryViewProps> = ({
         eqName.includes(q)
       );
     });
-  }, [search, muscleFilter, eqFilter, onlyAvailable, availableSet]);
+  }, [allExercises, search, muscleFilter, eqFilter, onlyAvailable, availableSet]);
 
   const filteredEquipment = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -76,8 +86,55 @@ export const EquipmentLibraryView: React.FC<EquipmentLibraryViewProps> = ({
   }, [search, onlyAvailable, availableSet]);
 
   const selectedExercise: Exercise | null = selectedExerciseId
-    ? EXERCISES.find((e) => e.id === selectedExerciseId) ?? null
+    ? allExercises.find((e) => e.id === selectedExerciseId) ?? null
     : null;
+
+  const handleSaveCustomExercise = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newName.trim() || !onAddCustomExercise) return;
+    const ex: Exercise = {
+      id: `custom-ex-${Date.now()}`,
+      name: newName.trim(),
+      englishName: newName.trim(),
+      equipmentId: newEqId,
+      secondaryEquipmentIds: [],
+      category: 'compound',
+      difficulty: 'Orta',
+      primaryMuscles: [newMuscle],
+      secondaryMuscles: [],
+      machineSetup: {
+        seatHeight: newSetup.trim() || 'Vücut ölçüne göre konforlu yüksekliği ayarla.',
+        pinAndWeight: 'Kontrollü 10–12 tekrar çıkacak başlangıç ağırlığı seç.',
+        gripAndStance: 'Simetrik ve doğal eklem açısıyla kavra.',
+        bodyPosition: 'Omurga nötr, karın kasları aktif.',
+        safetyCheck: 'Set bitiminde ağırlığı kontrollü geri bırak.',
+      },
+      executionSteps: [
+        'Başlangıç pozisyonunda derin nefes alıp karnını sık.',
+        'Hedef kası hissederek kontrollü hareket et.',
+        'Tepe noktada 1 saniye sıkıp 2–3 saniyede geri dön.',
+      ],
+      breathing: 'Efor sırasında nefes ver, başlangıca dönerken nefes al.',
+      tempo: '2-0-1-1',
+      tempoNote: 'Özel eklenen hareket.',
+      commonMistakes: [
+        { mistake: 'Momentumla hızlı yapmak', fix: 'Kontrollü tempo koru.' },
+        { mistake: 'Nefesi tutmak', fix: 'Ritmik nefes alıp ver.' },
+        { mistake: 'Aşırı ağır seçmek', fix: 'Temiz form önceliklidir.' },
+      ],
+      proTips: ['İlk set öncesi koltuk ve pim numaranı antrenman notuna kaydet.'],
+      alternatives: [],
+      defaultRestSeconds: 90,
+      defaultSets: 3,
+      defaultRepRange: '10-12',
+      animationType: 'bench_press',
+    };
+    onAddCustomExercise(ex);
+    setNewName('');
+    setNewSetup('');
+    setAddModalOpen(false);
+    onSelectExercise(ex.id);
+  };
 
   const renderExerciseModal = (ex: Exercise) => {
     const eq = EQUIPMENT_MAP[ex.equipmentId];
@@ -274,25 +331,36 @@ export const EquipmentLibraryView: React.FC<EquipmentLibraryViewProps> = ({
           </p>
         </div>
 
-        <div className="flex rounded-xl border border-[#232736] bg-[#12141c] p-1">
-          <button
-            type="button"
-            onClick={() => setSubTab('exercises')}
-            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-              subTab === 'exercises' ? 'bg-emerald-400 text-[#090a0f]' : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            Hareketler ({EXERCISES.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setSubTab('equipment')}
-            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-              subTab === 'equipment' ? 'bg-emerald-400 text-[#090a0f]' : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            Ekipmanlar ({EQUIPMENT.length})
-          </button>
+        <div className="flex items-center gap-2">
+          {onAddCustomExercise && (
+            <button
+              type="button"
+              onClick={() => setAddModalOpen(true)}
+              className="flex items-center gap-1 rounded-xl bg-emerald-400 px-3 py-2 text-xs font-bold text-[#090a0f] hover:bg-emerald-300"
+            >
+              <Plus className="h-3.5 w-3.5" /> Özel Hareket
+            </button>
+          )}
+          <div className="flex rounded-xl border border-[#232736] bg-[#12141c] p-1">
+            <button
+              type="button"
+              onClick={() => setSubTab('exercises')}
+              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                subTab === 'exercises' ? 'bg-emerald-400 text-[#090a0f]' : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              Hareketler ({allExercises.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setSubTab('equipment')}
+              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                subTab === 'equipment' ? 'bg-emerald-400 text-[#090a0f]' : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              Ekipmanlar ({EQUIPMENT.length})
+            </button>
+          </div>
         </div>
       </div>
 
@@ -431,6 +499,52 @@ export const EquipmentLibraryView: React.FC<EquipmentLibraryViewProps> = ({
       )}
 
       {selectedExercise && renderExerciseModal(selectedExercise)}
+
+      {addModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+          <form
+            onSubmit={handleSaveCustomExercise}
+            className="w-full max-w-md rounded-3xl border border-[#232736] bg-[#12141c] p-5 space-y-3"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-white">Özel Alet / Hareket Ekle</h3>
+              <button type="button" onClick={() => setAddModalOpen(false)} className="text-slate-400 hover:text-white">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <input
+              type="text"
+              required
+              placeholder="Hareket adı (örn. Berlika Abductor Makinesi)"
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              className="w-full rounded-xl border border-[#232736] bg-[#0e1017] px-3 py-2.5 text-xs text-white"
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <select value={newEqId} onChange={(e) => setNewEqId(e.target.value)} className="rounded-xl border border-[#232736] bg-[#0e1017] px-2.5 py-2 text-xs text-white">
+                {EQUIPMENT.map((eq) => (
+                  <option key={eq.id} value={eq.id}>{eq.name.split('(')[0].trim()}</option>
+                ))}
+              </select>
+              <select value={newMuscle} onChange={(e) => setNewMuscle(e.target.value as MuscleId)} className="rounded-xl border border-[#232736] bg-[#0e1017] px-2.5 py-2 text-xs text-white">
+                {ALL_MUSCLES.map((m) => (
+                  <option key={m} value={m}>{MUSCLE_LABELS[m]}</option>
+                ))}
+              </select>
+            </div>
+            <textarea
+              rows={3}
+              placeholder="Koltuk/pim ayarı veya kişisel kurulum notu..."
+              value={newSetup}
+              onChange={(e) => setNewSetup(e.target.value)}
+              className="w-full rounded-xl border border-[#232736] bg-[#0e1017] px-3 py-2 text-xs text-white"
+            />
+            <button type="submit" className="w-full rounded-xl bg-emerald-400 py-2.5 text-xs font-bold text-[#090a0f]">
+              Kaydet ve Aç
+            </button>
+          </form>
+        </div>
+      )}
     </div>
   );
 };

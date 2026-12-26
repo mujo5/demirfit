@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { Calendar, ChevronDown, ChevronUp, Download, Flame, Trophy } from 'lucide-react';
+import { Calendar, ChevronDown, ChevronUp, Download, Flame, Trophy, Waves } from 'lucide-react';
 import { EXERCISE_MAP, EXERCISES, MUSCLE_LABELS } from '@/data/catalog';
 import { downloadTextFile, exportSessionsCSV } from '@/engines/exportIntegrations';
+import { calculateMuscleRecovery } from '@/engines/recovery';
 import {
   calculatePersonalRecords,
   calculateSessionTonnage,
@@ -21,10 +22,15 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
   onOpenExerciseDetail,
 }) => {
   const [selectedMuscle, setSelectedMuscle] = useState<MuscleId | null>(null);
+  const [mapMode, setMapMode] = useState<'heatmap' | 'recovery'>('recovery');
   const [chartExerciseId, setChartExerciseId] = useState<string>('barbell-bench-press');
   const [expandedSessionId, setExpandedSessionId] = useState<string | null>(null);
 
   const volumeMap = useMemo(() => calculateWeeklyMuscleVolume(state.sessions, 7), [state.sessions]);
+  const recoveryMap = useMemo(
+    () => calculateMuscleRecovery(state.sessions, state.customExercises),
+    [state.sessions, state.customExercises],
+  );
   const prs = useMemo(() => calculatePersonalRecords(state.sessions), [state.sessions]);
   const prList = useMemo(
     () => Object.values(prs).sort((a, b) => b.max1RM - a.max1RM),
@@ -123,18 +129,41 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        {/* Muscle Volume Heatmap */}
+        {/* Muscle Volume Heatmap / Recovery Map */}
         <div className="rounded-3xl border border-[#232736] bg-[#12141c] p-5 space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-base font-bold text-white">Haftalık Kas Hacim Haritası</h2>
-              <p className="text-[11px] text-slate-400">Ana kas +1.0 set · Yardımcı kas +0.5 set (tıkla ve incele)</p>
+              <h2 className="text-base font-bold text-white">
+                {mapMode === 'recovery' ? 'Canlı Kas Toparlanma (%)' : 'Haftalık Kas Hacim Haritası'}
+              </h2>
+              <p className="text-[11px] text-slate-400">
+                {mapMode === 'recovery'
+                  ? 'Son antrenman saati ve RPE değerine göre hazırlık durumu'
+                  : 'Ana kas +1.0 set · Yardımcı kas +0.5 set (tıkla ve incele)'}
+              </p>
+            </div>
+            <div className="flex rounded-xl border border-[#232736] bg-[#0e1017] p-0.5 text-[10px] font-semibold">
+              <button
+                type="button"
+                onClick={() => setMapMode('recovery')}
+                className={`rounded-lg px-2.5 py-1 transition ${mapMode === 'recovery' ? 'bg-emerald-400 text-[#090a0f]' : 'text-slate-400'}`}
+              >
+                Toparlanma
+              </button>
+              <button
+                type="button"
+                onClick={() => setMapMode('heatmap')}
+                className={`rounded-lg px-2.5 py-1 transition ${mapMode === 'heatmap' ? 'bg-emerald-400 text-[#090a0f]' : 'text-slate-400'}`}
+              >
+                Hacim
+              </button>
             </div>
           </div>
 
           <MuscleMapSVG
-            mode="heatmap"
+            mode={mapMode}
             volumeMap={volumeMap}
+            recoveryMap={recoveryMap}
             selectedMuscle={selectedMuscle}
             onSelectMuscle={(m) => setSelectedMuscle((prev) => (prev === m ? null : m))}
           />
@@ -143,9 +172,18 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
             <div className="rounded-2xl border border-emerald-500/30 bg-[#0e1017] p-3 space-y-2">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-bold text-white">{MUSCLE_LABELS[selectedMuscle]}</span>
-                <span className="font-mono text-emerald-400">
-                  {volumeMap[selectedMuscle].sets} set · {volumeMap[selectedMuscle].status}
-                </span>
+                {mapMode === 'recovery' ? (
+                  <span className="font-mono text-emerald-400">
+                    %{recoveryMap[selectedMuscle].readinessPercent} · {recoveryMap[selectedMuscle].status}
+                    {recoveryMap[selectedMuscle].hoursSinceTrained !== null
+                      ? ` (${recoveryMap[selectedMuscle].hoursSinceTrained} sa önce)`
+                      : ''}
+                  </span>
+                ) : (
+                  <span className="font-mono text-emerald-400">
+                    {volumeMap[selectedMuscle].sets} set · {volumeMap[selectedMuscle].status}
+                  </span>
+                )}
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {muscleExercises.map((ex) => (
@@ -216,6 +254,41 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Berlika Pool & Recovery Logs */}
+      {state.cardioRecoveryLogs.length > 0 && (() => {
+        const totalMeters = state.cardioRecoveryLogs
+          .filter((l) => l.type === 'swim_25m')
+          .reduce((s, l) => s + (l.meters ?? 0), 0);
+        const saunaCount = state.cardioRecoveryLogs.filter((l) => l.type === 'sauna_hamam').length;
+        return (
+          <div className="rounded-3xl border border-sky-500/30 bg-[#12141c] p-5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 text-base font-bold text-white">
+                <Waves className="h-4 w-4 text-sky-400" />
+                Havuz & Toparlanma Kayıtları
+              </h2>
+              <div className="flex items-center gap-2 text-[11px] font-mono">
+                <span className="rounded-lg bg-cyan-500/15 px-2 py-0.5 text-cyan-300">Toplam {totalMeters} m</span>
+                <span className="rounded-lg bg-orange-500/15 px-2 py-0.5 text-orange-300">{saunaCount} sauna seansı</span>
+              </div>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {state.cardioRecoveryLogs.slice(0, 8).map((log) => (
+                <div key={log.id} className="flex items-center justify-between rounded-xl border border-[#232736] bg-[#0e1017] px-3 py-2.5 text-xs">
+                  <div>
+                    <div className="font-semibold text-white">{log.title}</div>
+                    <div className="text-[10px] text-slate-400">{log.date} · {log.durationMinutes} dk</div>
+                  </div>
+                  <div className="font-mono text-[11px] text-cyan-300">
+                    {log.type === 'swim_25m' ? `${log.laps ?? 0} tur (${log.meters ?? 0}m)` : `${log.calories ?? 0} kcal`}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Workout History */}
       <div className="rounded-3xl border border-[#232736] bg-[#12141c] p-5 space-y-3">

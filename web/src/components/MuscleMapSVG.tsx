@@ -1,13 +1,15 @@
 import React from 'react';
 import { MUSCLE_LABELS } from '@/data/catalog';
 import type { MuscleId } from '@/types/models';
+import type { MuscleRecoveryInfo } from '@/engines/recovery';
 import type { MuscleVolumeInfo } from '@/engines/volume';
 
 interface MuscleMapSVGProps {
-  mode: 'highlight' | 'heatmap';
+  mode: 'highlight' | 'heatmap' | 'recovery';
   primaryMuscles?: MuscleId[];
   secondaryMuscles?: MuscleId[];
   volumeMap?: Record<MuscleId, MuscleVolumeInfo>;
+  recoveryMap?: Record<MuscleId, MuscleRecoveryInfo>;
   selectedMuscle?: MuscleId | null;
   onSelectMuscle?: (muscle: MuscleId) => void;
   compact?: boolean;
@@ -21,11 +23,19 @@ function getHeatmapColor(sets: number): string {
   return '#fb923c'; // Yüksek
 }
 
+function getRecoveryColor(pct: number): string {
+  if (pct >= 85) return '#34d399'; // Hazır
+  if (pct >= 65) return '#0d9488'; // İyi
+  if (pct >= 45) return '#fbbf24'; // Toparlanıyor
+  return '#f43f5e'; // Yorgun
+}
+
 export const MuscleMapSVG: React.FC<MuscleMapSVGProps> = ({
   mode,
   primaryMuscles = [],
   secondaryMuscles = [],
   volumeMap,
+  recoveryMap,
   selectedMuscle,
   onSelectMuscle,
   compact = false,
@@ -38,6 +48,10 @@ export const MuscleMapSVG: React.FC<MuscleMapSVGProps> = ({
       if (primarySet.has(m)) return '#34d399';
       if (secondarySet.has(m)) return '#fb923c';
       return '#232838';
+    }
+    if (mode === 'recovery') {
+      const pct = recoveryMap?.[m]?.readinessPercent ?? 100;
+      return getRecoveryColor(pct);
     }
     const sets = volumeMap?.[m]?.sets ?? 0;
     return getHeatmapColor(sets);
@@ -256,6 +270,13 @@ export const MuscleMapSVG: React.FC<MuscleMapSVGProps> = ({
             <span className="h-2.5 w-2.5 rounded-full bg-orange-400" />
             Yardımcı Kas
           </span>
+        </div>
+      ) : mode === 'recovery' ? (
+        <div className="flex flex-wrap items-center justify-center gap-2.5 text-[10px] text-slate-400">
+          <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm bg-[#34d399]" />Hazır (%85+)</span>
+          <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm bg-[#0d9488]" />İyi (%65–84)</span>
+          <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm bg-[#fbbf24]" />Toparlanıyor (%45–64)</span>
+          <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm bg-[#f43f5e]" />Yorgun (&lt;%45)</span>
         </div>
       ) : (
         <div className="flex flex-wrap items-center justify-center gap-2.5 text-[10px] text-slate-400">

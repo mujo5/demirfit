@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import {
   Activity,
   BookOpen,
@@ -14,14 +14,35 @@ import { getOverloadSuggestion } from '@/engines/overload';
 import { createEmptyState, createSeedState } from '@/engines/seedData';
 import { playRestFinishedAlert, playSetCompleteClick } from '@/engines/sound';
 import { loadState, saveState } from '@/engines/storage';
-import { WatchCompanionModal } from '@/components/WatchCompanionModal';
 import { ActiveWorkoutView } from '@/views/ActiveWorkoutView';
-import { BodyNutritionView } from '@/views/BodyNutritionView';
 import { DashboardView } from '@/views/DashboardView';
-import { EquipmentLibraryView } from '@/views/EquipmentLibraryView';
-import { GymAnalyzerView } from '@/views/GymAnalyzerView';
-import { ProgressView } from '@/views/ProgressView';
-import type { AppState, GymFacility, NavTab, Program, ProgramDay, WorkoutSession } from '@/types/models';
+import type {
+  AppState,
+  CardioRecoveryLog,
+  Exercise,
+  GymFacility,
+  MesocycleState,
+  NavTab,
+  Program,
+  ProgramDay,
+  WorkoutSession,
+} from '@/types/models';
+
+const WatchCompanionModal = lazy(() =>
+  import('@/components/WatchCompanionModal').then((m) => ({ default: m.WatchCompanionModal })),
+);
+const BodyNutritionView = lazy(() =>
+  import('@/views/BodyNutritionView').then((m) => ({ default: m.BodyNutritionView })),
+);
+const EquipmentLibraryView = lazy(() =>
+  import('@/views/EquipmentLibraryView').then((m) => ({ default: m.EquipmentLibraryView })),
+);
+const GymAnalyzerView = lazy(() =>
+  import('@/views/GymAnalyzerView').then((m) => ({ default: m.GymAnalyzerView })),
+);
+const ProgressView = lazy(() =>
+  import('@/views/ProgressView').then((m) => ({ default: m.ProgressView })),
+);
 
 export function App() {
   const [state, setState] = useState<AppState>(() => loadState());
@@ -389,94 +410,112 @@ export function App() {
               onOpenWatch={() => setWatchOpen(true)}
               onOpenExerciseDetail={openExerciseDetail}
               onOpenGenerator={openGenerator}
-            />
-          )}
-
-          {tab === 'library' && (
-            <EquipmentLibraryView
-              availableEquipmentIds={state.gymProfile.availableEquipmentIds}
-              selectedExerciseId={selectedExerciseId}
-              onSelectExercise={setSelectedExerciseId}
-            />
-          )}
-
-          {tab === 'workout' && (
-            <ActiveWorkoutView
-              state={state}
-              restRemaining={restRemaining}
-              restFinishedPulse={restFinishedPulse}
-              voiceCoachEnabled={!!state.voiceCoachEnabled}
-              onToggleVoiceCoach={() =>
-                setState((prev) => ({ ...prev, voiceCoachEnabled: !prev.voiceCoachEnabled }))
+              onUpdateMesocycle={(mesocycle: MesocycleState) =>
+                setState((prev) => ({ ...prev, mesocycle }))
               }
-              onStartDay={handleStartDay}
-              onStartEmpty={handleStartEmpty}
-              onUpdateWorkout={(next) => setState((prev) => ({ ...prev, activeWorkout: next }))}
-              onFinishWorkout={handleFinishWorkout}
-              onDiscardWorkout={() => {
-                setRestRemaining(0);
-                setState((prev) => ({ ...prev, activeWorkout: null }));
-              }}
-              onStartRest={startRest}
-              onAdjustRest={(delta) => setRestRemaining((p) => Math.max(0, p + delta))}
-              onSkipRest={() => setRestRemaining(0)}
-              onOpenWatch={() => setWatchOpen(true)}
-              onSetProgram={(programId) => setState((prev) => ({ ...prev, activeProgramId: programId, nextDayIndex: 0 }))}
-            />
-          )}
-
-          {tab === 'progress' && (
-            <ProgressView state={state} onOpenExerciseDetail={openExerciseDetail} />
-          )}
-
-          {tab === 'body' && (
-            <BodyNutritionView
-              state={state}
-              onAddMeasurement={(m) =>
-                setState((prev) => ({ ...prev, measurements: [...prev.measurements, m] }))
-              }
-              onAddWater={(date, delta) =>
+              onAddCardioRecoveryLog={(log: CardioRecoveryLog) =>
                 setState((prev) => ({
                   ...prev,
-                  waterByDate: { ...prev.waterByDate, [date]: (prev.waterByDate[date] ?? 0) + delta },
+                  cardioRecoveryLogs: [log, ...prev.cardioRecoveryLogs],
                 }))
-              }
-              onAddMeal={(meal) =>
-                setState((prev) => ({ ...prev, nutritionEntries: [...prev.nutritionEntries, meal] }))
-              }
-              onDeleteMeal={(id) =>
-                setState((prev) => ({
-                  ...prev,
-                  nutritionEntries: prev.nutritionEntries.filter((n) => n.id !== id),
-                }))
-              }
-              onUpdateTargets={(nutritionTargets, userBiometrics) =>
-                setState((prev) => ({ ...prev, nutritionTargets, userBiometrics }))
               }
             />
           )}
 
-          {tab === 'profile' && (
-            <GymAnalyzerView
-              key={gymSubTab}
-              state={state}
-              initialSubTab={gymSubTab}
-              onSelectGym={handleSelectGym}
-              onSaveGym={handleSaveGym}
-              onUpdateGym={handleUpdateGym}
-              onSaveProgram={handleSaveProgram}
-              onDeleteProgram={(programId) =>
-                setState((prev) => ({
-                  ...prev,
-                  customPrograms: prev.customPrograms.filter((p) => p.id !== programId),
-                  activeProgramId: prev.activeProgramId === programId ? 'ppl-hypertrophy' : prev.activeProgramId,
-                }))
-              }
-              onLoadDemoData={() => setState(createSeedState())}
-              onClearData={() => setState(createEmptyState())}
-              onImportState={(next) => setState(next)}
-            />
-          )}
+          <Suspense fallback={<div className="p-8 text-center text-xs text-slate-400">Yükleniyor...</div>}>
+            {tab === 'library' && (
+              <EquipmentLibraryView
+                availableEquipmentIds={state.gymProfile.availableEquipmentIds}
+                customExercises={state.customExercises}
+                selectedExerciseId={selectedExerciseId}
+                onSelectExercise={setSelectedExerciseId}
+                onAddCustomExercise={(ex: Exercise) =>
+                  setState((prev) => ({
+                    ...prev,
+                    customExercises: [ex, ...prev.customExercises],
+                  }))
+                }
+              />
+            )}
+
+            {tab === 'workout' && (
+              <ActiveWorkoutView
+                state={state}
+                restRemaining={restRemaining}
+                restFinishedPulse={restFinishedPulse}
+                voiceCoachEnabled={!!state.voiceCoachEnabled}
+                onToggleVoiceCoach={() =>
+                  setState((prev) => ({ ...prev, voiceCoachEnabled: !prev.voiceCoachEnabled }))
+                }
+                onStartDay={handleStartDay}
+                onStartEmpty={handleStartEmpty}
+                onUpdateWorkout={(next) => setState((prev) => ({ ...prev, activeWorkout: next }))}
+                onFinishWorkout={handleFinishWorkout}
+                onDiscardWorkout={() => {
+                  setRestRemaining(0);
+                  setState((prev) => ({ ...prev, activeWorkout: null }));
+                }}
+                onStartRest={startRest}
+                onAdjustRest={(delta) => setRestRemaining((p) => Math.max(0, p + delta))}
+                onSkipRest={() => setRestRemaining(0)}
+                onOpenWatch={() => setWatchOpen(true)}
+                onSetProgram={(programId) => setState((prev) => ({ ...prev, activeProgramId: programId, nextDayIndex: 0 }))}
+              />
+            )}
+
+            {tab === 'progress' && (
+              <ProgressView state={state} onOpenExerciseDetail={openExerciseDetail} />
+            )}
+
+            {tab === 'body' && (
+              <BodyNutritionView
+                state={state}
+                onAddMeasurement={(m) =>
+                  setState((prev) => ({ ...prev, measurements: [...prev.measurements, m] }))
+                }
+                onAddWater={(date, delta) =>
+                  setState((prev) => ({
+                    ...prev,
+                    waterByDate: { ...prev.waterByDate, [date]: (prev.waterByDate[date] ?? 0) + delta },
+                  }))
+                }
+                onAddMeal={(meal) =>
+                  setState((prev) => ({ ...prev, nutritionEntries: [...prev.nutritionEntries, meal] }))
+                }
+                onDeleteMeal={(id) =>
+                  setState((prev) => ({
+                    ...prev,
+                    nutritionEntries: prev.nutritionEntries.filter((n) => n.id !== id),
+                  }))
+                }
+                onUpdateTargets={(nutritionTargets, userBiometrics) =>
+                  setState((prev) => ({ ...prev, nutritionTargets, userBiometrics }))
+                }
+              />
+            )}
+
+            {tab === 'profile' && (
+              <GymAnalyzerView
+                key={gymSubTab}
+                state={state}
+                initialSubTab={gymSubTab}
+                onSelectGym={handleSelectGym}
+                onSaveGym={handleSaveGym}
+                onUpdateGym={handleUpdateGym}
+                onSaveProgram={handleSaveProgram}
+                onDeleteProgram={(programId) =>
+                  setState((prev) => ({
+                    ...prev,
+                    customPrograms: prev.customPrograms.filter((p) => p.id !== programId),
+                    activeProgramId: prev.activeProgramId === programId ? 'ppl-hypertrophy' : prev.activeProgramId,
+                  }))
+                }
+                onLoadDemoData={() => setState(createSeedState())}
+                onClearData={() => setState(createEmptyState())}
+                onImportState={(next) => setState(next)}
+              />
+            )}
+          </Suspense>
         </main>
       </div>
 
@@ -508,31 +547,33 @@ export function App() {
 
       {/* Apple Watch Companion Modal */}
       {watchOpen && (
-        <WatchCompanionModal
-          activeWorkout={state.activeWorkout}
-          availableEquipmentIds={state.gymProfile.availableEquipmentIds}
-          restRemaining={restRemaining}
-          restFinishedPulse={restFinishedPulse}
-          onCompleteCurrentSet={handleWatchCompleteCurrentSet}
-          onAdjustCurrentSet={handleWatchAdjustCurrentSet}
-          onSkipRest={() => setRestRemaining(0)}
-          onSwapCurrentExercise={(newExerciseId) => {
-            if (!state.activeWorkout) return;
-            const targetIdx = state.activeWorkout.exercises.findIndex((ex) => ex.sets.some((s) => !s.completed));
-            if (targetIdx === -1) return;
-            const newEx = EXERCISE_MAP[newExerciseId];
-            if (!newEx) return;
-            const nextExercises = state.activeWorkout.exercises.map((ex, i) =>
-              i === targetIdx
-                ? { ...ex, exerciseId: newExerciseId, restSeconds: newEx.defaultRestSeconds }
-                : ex,
-            );
-            setState((prev) =>
-              prev.activeWorkout ? { ...prev, activeWorkout: { ...prev.activeWorkout, exercises: nextExercises } } : prev,
-            );
-          }}
-          onClose={() => setWatchOpen(false)}
-        />
+        <Suspense fallback={null}>
+          <WatchCompanionModal
+            activeWorkout={state.activeWorkout}
+            availableEquipmentIds={state.gymProfile.availableEquipmentIds}
+            restRemaining={restRemaining}
+            restFinishedPulse={restFinishedPulse}
+            onCompleteCurrentSet={handleWatchCompleteCurrentSet}
+            onAdjustCurrentSet={handleWatchAdjustCurrentSet}
+            onSkipRest={() => setRestRemaining(0)}
+            onSwapCurrentExercise={(newExerciseId) => {
+              if (!state.activeWorkout) return;
+              const targetIdx = state.activeWorkout.exercises.findIndex((ex) => ex.sets.some((s) => !s.completed));
+              if (targetIdx === -1) return;
+              const newEx = EXERCISE_MAP[newExerciseId];
+              if (!newEx) return;
+              const nextExercises = state.activeWorkout.exercises.map((ex, i) =>
+                i === targetIdx
+                  ? { ...ex, exerciseId: newExerciseId, restSeconds: newEx.defaultRestSeconds }
+                  : ex,
+              );
+              setState((prev) =>
+                prev.activeWorkout ? { ...prev, activeWorkout: { ...prev.activeWorkout, exercises: nextExercises } } : prev,
+              );
+            }}
+            onClose={() => setWatchOpen(false)}
+          />
+        </Suspense>
       )}
     </div>
   );

@@ -27,6 +27,15 @@ function migrateState(parsed: AppState): AppState {
     activeGymId: activeGym.id,
     savedGyms: mergedGyms,
     customPrograms: Array.isArray(parsed.customPrograms) ? parsed.customPrograms : [],
+    customExercises: Array.isArray(parsed.customExercises) ? parsed.customExercises : [],
+    mesocycle: parsed.mesocycle ?? {
+      name: 'Berlika Hipertrofi Blok 1',
+      totalWeeks: 5,
+      currentWeek: 1,
+      isDeloadActive: false,
+      startedAt: new Date().toISOString().slice(0, 10),
+    },
+    cardioRecoveryLogs: Array.isArray(parsed.cardioRecoveryLogs) ? parsed.cardioRecoveryLogs : [],
     gymProfile: parsed.gymProfile?.availableEquipmentIds?.length
       ? parsed.gymProfile
       : {

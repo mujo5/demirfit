@@ -9,6 +9,7 @@ import {
   Download,
   ExternalLink,
   Flame,
+  Image as ImageIcon,
   Link2,
   Play,
   Plus,
@@ -36,6 +37,7 @@ import { acquireWakeLock, isWakeLockSupported, releaseWakeLock, speakTurkish } f
 import { findAlternatives, isExerciseAvailable } from '@/engines/equipment';
 import { buildAppleShortcutRunUrl, downloadTextFile, exportSessionsCSV } from '@/engines/exportIntegrations';
 import { calculatePlates, estimated1RM, getOverloadSuggestion } from '@/engines/overload';
+import { downloadWorkoutShareCardPNG } from '@/engines/shareCard';
 import { playRestFinishedAlert, playSetCompleteClick } from '@/engines/sound';
 import { buildAppleHealthShortcutPayload } from '@/engines/storage';
 import { calculatePersonalRecords, calculateSessionTonnage } from '@/engines/volume';
@@ -192,6 +194,21 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
           )}
 
           <div className="mt-5 flex flex-wrap justify-center gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                downloadWorkoutShareCardPNG(
+                  finishedSummary.session,
+                  state.gymProfile.name,
+                  finishedSummary.newPrNames,
+                  state.customExercises,
+                )
+              }
+              className="flex items-center gap-1.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 px-4 py-2.5 text-xs font-bold text-emerald-200 hover:bg-emerald-500/30"
+            >
+              <ImageIcon className="h-3.5 w-3.5" />
+              Paylaşım Kartı (PNG)
+            </button>
             <a
               href={buildAppleShortcutRunUrl(finishedSummary.session)}
               className="flex items-center gap-1.5 rounded-xl bg-sky-400 px-4 py-2.5 text-xs font-bold text-[#090a0f] hover:bg-sky-300"
@@ -595,6 +612,13 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
           </div>
         </div>
 
+        {/* Deload Banner */}
+        {state.mesocycle.isDeloadActive && (
+          <div className="mt-2 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 py-1.5 text-[11px] font-semibold text-amber-200">
+            Deload Haftası Aktif: Ağırlıkları %85 seviyesinde tut, RPE 6–7 bandında eklemleri dinlendir.
+          </div>
+        )}
+
         {/* Rest Timer Strip */}
         {(restRemaining > 0 || restFinishedPulse) && (
           <div className={`mt-2.5 flex items-center justify-between rounded-xl px-3 py-2 text-xs ${
@@ -790,101 +814,133 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                 </div>
               )}
 
-              {/* Sets Table */}
-              <div className="space-y-1.5">
-                <div className="grid grid-cols-[44px_1fr_1fr_62px_40px_28px] gap-1.5 px-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                  <span>Tip</span>
-                  <span className="text-center">Ağırlık (kg)</span>
-                  <span className="text-center">Tekrar</span>
-                  <span className="text-center">RPE</span>
-                  <span className="text-center">Onay</span>
-                  <span />
-                </div>
+              {/* Sets Table with Previous Set Quick-Fill */}
+              {(() => {
+                const prevSession = [...state.sessions]
+                  .filter((s) => s.endedAt)
+                  .sort((a, b) => (b.startedAt > a.startedAt ? 1 : -1))
+                  .find((s) => s.exercises.some((item) => item.exerciseId === exLog.exerciseId));
+                const prevSets = prevSession?.exercises
+                  .find((item) => item.exerciseId === exLog.exerciseId)
+                  ?.sets.filter((ps) => ps.completed && ps.type !== 'W') ?? [];
 
-                {exLog.sets.map((st, idx) => (
-                  <div
-                    key={st.id}
-                    className={`grid grid-cols-[44px_1fr_1fr_62px_40px_28px] items-center gap-1.5 rounded-xl border p-1.5 transition ${
-                      st.completed
-                        ? 'border-emerald-500/30 bg-emerald-500/10'
-                        : 'border-[#232736] bg-[#0e1017]'
-                    }`}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => cycleSetType(exLog, st)}
-                      title={`Set tipi: ${SET_TYPE_META[st.type].label} (değiştirmek için tıkla)`}
-                      className={`h-8 rounded-lg border text-[10px] font-bold ${SET_TYPE_META[st.type].color}`}
-                    >
-                      {st.type === 'N' ? idx + 1 : st.type}
-                    </button>
-
-                    <div className="flex items-center gap-1">
-                      <input
-                        type="number"
-                        step="0.5"
-                        min="0"
-                        value={st.weight}
-                        onChange={(e) => updateSet(exLog.id, st.id, { weight: Number(e.target.value) })}
-                        className="h-8 w-full rounded-lg border border-[#252a3b] bg-[#151822] text-center font-mono text-xs font-semibold text-white focus:border-emerald-400 focus:outline-none"
-                      />
-                      {usesBarbell && (
-                        <button
-                          type="button"
-                          onClick={() => setPlateWeight(st.weight)}
-                          title="Plaka Hesaplayıcı"
-                          className="flex h-8 w-7 shrink-0 items-center justify-center rounded-lg border border-[#252a3b] bg-[#181b26] text-slate-400 hover:text-emerald-400"
-                        >
-                          <Calculator className="h-3.5 w-3.5" />
-                        </button>
-                      )}
+                return (
+                  <div className="space-y-1.5">
+                    <div className="grid grid-cols-[40px_60px_1fr_1fr_54px_38px_24px] gap-1 px-1 text-[9px] font-semibold uppercase tracking-wider text-slate-500">
+                      <span>Tip</span>
+                      <span className="text-center">Önceki</span>
+                      <span className="text-center">Ağırlık</span>
+                      <span className="text-center">Tekrar</span>
+                      <span className="text-center">RPE</span>
+                      <span className="text-center">Onay</span>
+                      <span />
                     </div>
 
-                    <input
-                      type="number"
-                      min="0"
-                      value={st.reps}
-                      onChange={(e) => updateSet(exLog.id, st.id, { reps: Number(e.target.value) })}
-                      className="h-8 w-full rounded-lg border border-[#252a3b] bg-[#151822] text-center font-mono text-xs font-semibold text-white focus:border-emerald-400 focus:outline-none"
-                    />
+                    {exLog.sets.map((st, idx) => {
+                      const prevSet = prevSets[idx];
+                      return (
+                        <div
+                          key={st.id}
+                          className={`grid grid-cols-[40px_60px_1fr_1fr_54px_38px_24px] items-center gap-1 rounded-xl border p-1.5 transition ${
+                            st.completed
+                              ? 'border-emerald-500/30 bg-emerald-500/10'
+                              : 'border-[#232736] bg-[#0e1017]'
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => cycleSetType(exLog, st)}
+                            title={`Set tipi: ${SET_TYPE_META[st.type].label}`}
+                            className={`h-8 rounded-lg border text-[10px] font-bold ${SET_TYPE_META[st.type].color}`}
+                          >
+                            {st.type === 'N' ? idx + 1 : st.type}
+                          </button>
 
-                    <select
-                      value={st.rpe ?? ''}
-                      onChange={(e) =>
-                        updateSet(exLog.id, st.id, {
-                          rpe: e.target.value ? Number(e.target.value) : undefined,
-                        })
-                      }
-                      className="h-8 rounded-lg border border-[#252a3b] bg-[#151822] text-center font-mono text-xs text-slate-200 focus:border-emerald-400 focus:outline-none"
-                    >
-                      <option value="">—</option>
-                      {[6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10].map((v) => (
-                        <option key={v} value={v}>{v}</option>
-                      ))}
-                    </select>
+                          <button
+                            type="button"
+                            disabled={!prevSet}
+                            onClick={() =>
+                              prevSet && updateSet(exLog.id, st.id, { weight: prevSet.weight, reps: prevSet.reps })
+                            }
+                            title={prevSet ? 'Tıkla ve bu sete uygula' : 'Önceki kayıt yok'}
+                            className={`h-8 rounded-lg border font-mono text-[9px] ${
+                              prevSet
+                                ? 'border-[#262b3d] bg-[#141722] text-slate-300 hover:border-emerald-400/60 hover:text-emerald-300'
+                                : 'border-transparent text-slate-600'
+                            }`}
+                          >
+                            {prevSet ? `${prevSet.weight}×${prevSet.reps}` : '—'}
+                          </button>
 
-                    <button
-                      type="button"
-                      onClick={() => toggleSetCompleted(exLog, st)}
-                      className={`flex h-8 w-10 items-center justify-center rounded-lg transition active:scale-90 ${
-                        st.completed
-                          ? 'bg-emerald-400 text-[#090a0f]'
-                          : 'bg-[#1c2030] text-slate-400 hover:bg-[#272c40] hover:text-white'
-                      }`}
-                    >
-                      <Check className="h-4 w-4 stroke-[3]" />
-                    </button>
+                          <div className="flex items-center gap-1">
+                            <input
+                              type="number"
+                              step="0.5"
+                              min="0"
+                              value={st.weight}
+                              onChange={(e) => updateSet(exLog.id, st.id, { weight: Number(e.target.value) })}
+                              className="h-8 w-full rounded-lg border border-[#252a3b] bg-[#151822] text-center font-mono text-xs font-semibold text-white focus:border-emerald-400 focus:outline-none"
+                            />
+                            {usesBarbell && (
+                              <button
+                                type="button"
+                                onClick={() => setPlateWeight(st.weight)}
+                                title="Plaka Hesaplayıcı"
+                                className="flex h-8 w-6 shrink-0 items-center justify-center rounded-lg border border-[#252a3b] bg-[#181b26] text-slate-400 hover:text-emerald-400"
+                              >
+                                <Calculator className="h-3 w-3" />
+                              </button>
+                            )}
+                          </div>
 
-                    <button
-                      type="button"
-                      onClick={() => removeSet(exLog.id, st.id)}
-                      className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-600 hover:text-rose-400"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                          <input
+                            type="number"
+                            min="0"
+                            value={st.reps}
+                            onChange={(e) => updateSet(exLog.id, st.id, { reps: Number(e.target.value) })}
+                            className="h-8 w-full rounded-lg border border-[#252a3b] bg-[#151822] text-center font-mono text-xs font-semibold text-white focus:border-emerald-400 focus:outline-none"
+                          />
+
+                          <select
+                            value={st.rpe ?? ''}
+                            onChange={(e) =>
+                              updateSet(exLog.id, st.id, {
+                                rpe: e.target.value ? Number(e.target.value) : undefined,
+                              })
+                            }
+                            className="h-8 rounded-lg border border-[#252a3b] bg-[#151822] text-center font-mono text-[11px] text-slate-200 focus:border-emerald-400 focus:outline-none"
+                          >
+                            <option value="">—</option>
+                            {[6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10].map((v) => (
+                              <option key={v} value={v}>{v}</option>
+                            ))}
+                          </select>
+
+                          <button
+                            type="button"
+                            onClick={() => toggleSetCompleted(exLog, st)}
+                            className={`flex h-8 w-9 items-center justify-center rounded-lg transition active:scale-90 ${
+                              st.completed
+                                ? 'bg-emerald-400 text-[#090a0f]'
+                                : 'bg-[#1c2030] text-slate-400 hover:bg-[#272c40] hover:text-white'
+                            }`}
+                          >
+                            <Check className="h-4 w-4 stroke-[3]" />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => removeSet(exLog.id, st.id)}
+                            className="flex h-7 w-6 items-center justify-center rounded-lg text-slate-600 hover:text-rose-400"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        </div>
+                      );
+                    })}
                   </div>
-                ))}
-              </div>
+                );
+              })()}
 
               {/* Exercise personal note (e.g. seat/pin reminder) & Live 1RM */}
               {(() => {

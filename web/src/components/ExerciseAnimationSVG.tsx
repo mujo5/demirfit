@@ -117,6 +117,30 @@ export const ExerciseAnimationSVG: React.FC<ExerciseAnimationSVGProps> = ({
         );
       }
 
+      case 'dips': {
+        const drop = (1 - p) * 28;
+        return (
+          <g>
+            {/* Parallel bars */}
+            <rect x="64" y="102" width="12" height="66" rx="4" fill="#334155" />
+            <rect x="144" y="102" width="12" height="66" rx="4" fill="#334155" />
+            <line x1="56" y1="102" x2="164" y2="102" stroke="#64748b" strokeWidth="5" strokeLinecap="round" />
+            {/* Body dipping */}
+            <circle cx="110" cy={50 + drop} r="10" fill="#cbd5e1" />
+            <rect x="96" y={62 + drop} width="28" height="44" rx="10" fill="#94a3b8" />
+            {/* Chest & triceps glow */}
+            <ellipse cx="110" cy={78 + drop} rx="12" ry="7" fill="#34d399" opacity={0.4 + p * 0.5} />
+            {/* Arms gripping bars */}
+            <polyline points={`96,${68 + drop} 80,${82 + drop * 0.45} 78,102`} fill="none" stroke="#e2e8f0" strokeWidth="6.5" strokeLinecap="round" strokeLinejoin="round" />
+            <polyline points={`124,${68 + drop} 140,${82 + drop * 0.45} 142,102`} fill="none" stroke="#e2e8f0" strokeWidth="6.5" strokeLinecap="round" strokeLinejoin="round" />
+            {/* Bent legs */}
+            <line x1="104" y1={106 + drop} x2="104" y2={136 + drop * 0.6} stroke="#64748b" strokeWidth="7.5" strokeLinecap="round" />
+            <line x1="116" y1={106 + drop} x2="116" y2={136 + drop * 0.6} stroke="#64748b" strokeWidth="7.5" strokeLinecap="round" />
+            <path d="M174 114 L174 74 M169 80 L174 74 L179 80" stroke="#34d399" strokeWidth="2" fill="none" />
+          </g>
+        );
+      }
+
       case 'lat_pulldown':
       case 'pullup': {
         const pull = p * 44;

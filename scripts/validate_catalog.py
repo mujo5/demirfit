@@ -106,8 +106,19 @@ def main() -> int:
                             f"[{pid}/{did}] exercise {ex['id']} uses non-home equipment {ex['equipmentId']}"
                         )
 
+    used_eq_ids = {ex["equipmentId"] for ex in exercises}
+    unused_eq = sorted(eq_ids - used_eq_ids)
+    if unused_eq:
+        errors.append(f"Equipment without any primary exercise: {unused_eq}")
+
+    covered_primary_muscles = {m for ex in exercises for m in ex.get("primaryMuscles", [])}
+    missing_muscles = sorted(VALID_MUSCLES - covered_primary_muscles)
+    if missing_muscles:
+        errors.append(f"Muscles without any primary exercise: {missing_muscles}")
+
     print(
-        f"Catalog summary: {len(equipment)} equipment, {len(exercises)} exercises, "
+        f"Catalog summary: {len(equipment)} equipment ({len(used_eq_ids)}/{len(equipment)} used), "
+        f"{len(exercises)} exercises ({len(covered_primary_muscles)}/{len(VALID_MUSCLES)} muscles), "
         f"{len(gyms)} gyms, {len(programs)} programs, {len(wc['warmups'])} warmups, {len(wc['cooldowns'])} cooldowns."
     )
     if errors:

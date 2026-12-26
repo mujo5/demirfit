@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { EXERCISE_MAP, GYMS } from '@/data/catalog';
+import { ALL_MUSCLES, EQUIPMENT, EXERCISE_MAP, EXERCISES, GYMS } from '@/data/catalog';
 import { buildPresetProfile, findAlternatives, isExerciseAvailable } from '@/engines/equipment';
 import { exportSessionsCSV, generateProgramICS } from '@/engines/exportIntegrations';
 import { analyzeGymInput } from '@/engines/gymAnalyzer';
+import { detectDeloadNeed, getMesocyclePrescription } from '@/engines/mesocycle';
 import { calculatePlates, estimated1RM, getOverloadSuggestion } from '@/engines/overload';
 import { generateProgramForGym } from '@/engines/programGenerator';
+import { calculateMuscleRecovery, recommendBestNextDay } from '@/engines/recovery';
 import { calculateTDEEAndTargets } from '@/engines/tdee';
 import { calculatePersonalRecords, calculateWeeklyMuscleVolume } from '@/engines/volume';
 import type { WorkoutSession } from '@/types/models';
@@ -170,5 +172,96 @@ describe('DemirFit Engines', () => {
     ]);
     expect(csv).toContain('Tarih,Antrenman');
     expect(csv).toContain('Berlika Üst');
+  });
+
+  it('covers all 30 equipment items and all 17 primary muscle groups', () => {
+    expect(EQUIPMENT).toHaveLength(30);
+    expect(EXERCISES).toHaveLength(52);
+    const usedEq = new Set(EXERCISES.map((e) => e.equipmentId));
+    expect(usedEq.size).toBe(30);
+    const primaryMuscles = new Set(EXERCISES.flatMap((e) => e.primaryMuscles));
+    for (const m of ALL_MUSCLES) {
+      expect(primaryMuscles.has(m)).toBe(true);
+    }
+  });
+
+  it('computes muscle recovery readiness and recommends freshest program day', () => {
+    const chestDay: WorkoutSession = {
+      id: 'rec-1',
+      name: 'İtiş',
+      startedAt: new Date(Date.now() - 4 * 3600000).toISOString(),
+      endedAt: new Date(Date.now() - 3 * 3600000).toISOString(),
+      durationSeconds: 3600,
+      estimatedCalories: 350,
+      exercises: [
+        {
+          id: 'e1',
+          exerciseId: 'barbell-bench-press',
+          targetReps: '6-8',
+          restSeconds: 150,
+          sets: [
+            { id: 's1', type: 'N', weight: 80, reps: 8, rpe: 9.5, completed: true },
+            { id: 's2', type: 'N', weight: 80, reps: 8, rpe: 9.5, completed: true },
+            { id: 's3', type: 'N', weight: 80, reps: 7, rpe: 9.5, completed: true },
+            { id: 's4', type: 'N', weight: 80, reps: 7, rpe: 9.5, completed: true },
+          ],
+        },
+      ],
+    };
+
+    const rec = calculateMuscleRecovery([chestDay]);
+    expect(rec.chest.readinessPercent).toBeLessThan(rec.quads.readinessPercent);
+    expect(rec.quads.readinessPercent).toBe(100);
+
+    const berlika = GYMS.find((g) => g.id === 'berlika-meram')!;
+    const prog = generateProgramForGym(berlika, {
+      goal: 'hypertrophy',
+      daysPerWeek: 4,
+      level: 'Orta',
+      durationMinutes: 55,
+      focus: 'balanced',
+      includeCardio: false,
+      respectClosedDays: true,
+    });
+    const best = recommendBestNextDay(prog.days, rec);
+    expect(best).not.toBeNull();
+    expect(best!.avgReadiness).toBeGreaterThanOrEqual(80);
+  });
+
+  it('provides mesocycle deload prescriptions and high-RPE fatigue detection', () => {
+    const deload = getMesocyclePrescription({
+      name: 'Blok 1',
+      totalWeeks: 5,
+      currentWeek: 2,
+      isDeloadActive: true,
+      startedAt: '2026-12-01',
+    });
+    expect(deload.weightMultiplier).toBe(0.85);
+    expect(deload.targetRpe).toBe(6.5);
+
+    const heavySessions: WorkoutSession[] = [0, 1, 2].map((i) => ({
+      id: `h-${i}`,
+      name: 'Ağır Seans',
+      startedAt: new Date(Date.now() - i * 86400000).toISOString(),
+      endedAt: new Date(Date.now() - i * 86400000 + 3600000).toISOString(),
+      durationSeconds: 3600,
+      estimatedCalories: 400,
+      exercises: [
+        {
+          id: `he-${i}`,
+          exerciseId: 'barbell-back-squat',
+          targetReps: '6-8',
+          restSeconds: 180,
+          sets: [
+            { id: `hs-${i}-1`, type: 'N', weight: 100, reps: 6, rpe: 9.5, completed: true },
+            { id: `hs-${i}-2`, type: 'N', weight: 100, reps: 6, rpe: 9.5, completed: true },
+          ],
+        },
+      ],
+    }));
+
+    const signal = detectDeloadNeed(heavySessions);
+    expect(signal.recommended).toBe(true);
+    expect(signal.recentAvgRpe).toBe(9.5);
   });
 });
