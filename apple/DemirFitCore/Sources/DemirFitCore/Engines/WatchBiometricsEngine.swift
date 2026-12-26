@@ -14,6 +14,20 @@ public struct SaunaSafetyResult: Sendable, Equatable {
     public let messageTR: String
 }
 
+public struct SwimLapSummary: Sendable, Equatable {
+    public let laps: Int
+    public let meters: Int
+    public let pacePer100mSec: Int?
+}
+
+public enum RestHapticCue: String, Sendable, Equatable {
+    case none
+    case tenSecondsLeft
+    case restFinished
+    case hrHighExtend
+    case readyEarly
+}
+
 public enum WatchBiometricsEngine {
     /// Karvonen Heart Rate Reserve (HRR) 5-zone calculation.
     public static func zone(for bpm: Int, age: Int = 29, restingHr: Int = 60) -> Int {
@@ -118,5 +132,42 @@ public enum WatchBiometricsEngine {
             isCritical: false,
             messageTR: "Güvenli aralıkta · Derin nefesle rahatla"
         )
+    }
+
+    /// Computes real 25m pool laps and 100m pace from HealthKit swimming distance.
+    public static func swimLapSummary(
+        distanceMeters: Double,
+        elapsedSeconds: Int,
+        poolLengthMeters: Double = 25.0
+    ) -> SwimLapSummary {
+        let meters = max(0, Int(distanceMeters.rounded()))
+        let laps = poolLengthMeters > 0 ? Int((distanceMeters / poolLengthMeters).rounded(.down)) : 0
+        let pace: Int? = distanceMeters >= 25 && elapsedSeconds > 0
+            ? Int((Double(elapsedSeconds) / (distanceMeters / 100.0)).rounded())
+            : nil
+        return SwimLapSummary(laps: laps, meters: meters, pacePer100mSec: pace)
+    }
+
+    /// Distinguishable haptic pattern selector for screens-off Apple Watch SE usage.
+    public static func restHapticCue(
+        remainingSeconds: Int,
+        readiness: RestReadinessResult?
+    ) -> RestHapticCue {
+        if remainingSeconds == 10 { return .tenSecondsLeft }
+        if remainingSeconds <= 1 {
+            if let r = readiness, r.currentZone >= 4 {
+                return .hrHighExtend
+            }
+            return .restFinished
+        }
+        if let r = readiness, r.isReady, remainingSeconds > 15 {
+            return .readyEarly
+        }
+        return .none
+    }
+
+    /// Apple Watch SE battery saver: only keep 50 Hz CoreMotion running during active strength sets.
+    public static func seBatteryMotionActive(mode: WatchWorkoutMode, isResting: Bool) -> Bool {
+        mode == .strength && !isResting
     }
 }

@@ -6,6 +6,7 @@ struct DemirFitWatchApp: App {
     @StateObject private var sessionClient = WatchSessionClient.shared
     @StateObject private var standaloneStore = WatchStandaloneStore.shared
     @StateObject private var motionDetector = MotionRepDetector.shared
+    @StateObject private var voiceCoach = WatchVoiceCoach.shared
 
     var body: some Scene {
         WindowGroup {
@@ -20,6 +21,7 @@ struct DemirFitWatchApp: App {
             .environmentObject(sessionClient)
             .environmentObject(standaloneStore)
             .environmentObject(motionDetector)
+            .environmentObject(voiceCoach)
             .task {
                 await workoutManager.requestAuthorization()
             }

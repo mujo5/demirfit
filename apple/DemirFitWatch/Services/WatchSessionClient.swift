@@ -76,9 +76,16 @@ public final class WatchSessionClient: NSObject, ObservableObject, WCSessionDele
             self.currentPayload = decoded
             self.weightAdjustment = 0
             self.repsAdjustment = 0
+            if let map = decoded.lastPerformanceMap {
+                Task { @MainActor in
+                    WatchStandaloneStore.shared.mergeSyncedPerformances(map)
+                }
+            }
             if let restEnd = decoded.restEndTimestamp, restEnd > Date() {
                 let remaining = Int(restEnd.timeIntervalSinceNow.rounded(.up))
-                WatchWorkoutManager.shared.startRestCountdown(seconds: remaining)
+                Task { @MainActor in
+                    WatchWorkoutManager.shared.startRestCountdown(seconds: remaining)
+                }
             }
         }
     }

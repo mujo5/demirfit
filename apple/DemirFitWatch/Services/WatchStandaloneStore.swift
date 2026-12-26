@@ -2,17 +2,21 @@ import DemirFitCore
 import Foundation
 import WatchConnectivity
 
-/// Allows running a full Berlika Spor Tesisi workout directly on Apple Watch with iPhone left in the locker.
+/// Allows running a full Berlika Spor Tesisi workout directly on Apple Watch SE with iPhone left in the locker.
+/// Remembers last working weights/reps/RPE locally in UserDefaults and merges synced history from iPhone.
 @MainActor
 public final class WatchStandaloneStore: ObservableObject {
     public static let shared = WatchStandaloneStore()
     public let catalog = CatalogRepository.shared
+
+    private let lastPerfKey = "demirfit_watch_last_perf_v1"
 
     @Published public var activeGym: GymFacility
     @Published public var activeProgram: Program
     @Published public var activeWorkout: WorkoutSession?
     @Published public var currentExerciseIndex: Int = 0
     @Published public var currentSetIndex: Int = 0
+    @Published public var lastPerformanceByExercise: [String: WatchLastPerformance] = [:]
 
     private init() {
         let berlika = catalog.gymById["berlika-meram"] ?? catalog.gyms[0]
@@ -24,6 +28,34 @@ public final class WatchStandaloneStore: ObservableObject {
             includeCardio: true,
             catalog: catalog
         )
+        loadLastPerformances()
+    }
+
+    private func loadLastPerformances() {
+        guard let data = UserDefaults.standard.data(forKey: lastPerfKey),
+              let decoded = try? JSONDecoder().decode([String: WatchLastPerformance].self, from: data) else {
+            return
+        }
+        lastPerformanceByExercise = decoded
+    }
+
+    private func saveLastPerformances() {
+        if let data = try? JSONEncoder().encode(lastPerformanceByExercise) {
+            UserDefaults.standard.set(data, forKey: lastPerfKey)
+        }
+    }
+
+    public func mergeSyncedPerformances(_ map: [String: WatchLastPerformance]) {
+        for (exId, incoming) in map {
+            if let existing = lastPerformanceByExercise[exId] {
+                if incoming.updatedAt >= existing.updatedAt {
+                    lastPerformanceByExercise[exId] = incoming
+                }
+            } else {
+                lastPerformanceByExercise[exId] = incoming
+            }
+        }
+        saveLastPerformances()
     }
 
     public var isClosedToday: Bool {
@@ -62,10 +94,22 @@ public final class WatchStandaloneStore: ObservableObject {
         )
     }
 
+    private func suggestedStartTarget(for exerciseId: String) -> (weight: Double, reps: Int, rpe: Double) {
+        if let last = lastPerformanceByExercise[exerciseId] {
+            // Simple progressive overload nudge when last RPE <= 8.5
+            let bump = (last.rpe ?? 8.5) <= 8.0 && last.weightKg > 0 ? 2.5 : 0.0
+            return (last.weightKg + bump, last.reps, last.rpe ?? 8.0)
+        }
+        let ex = catalog.exerciseById[exerciseId]
+        let defaultW = ex?.category == "bodyweight" ? 0.0 : 20.0
+        return (defaultW, 10, 8.0)
+    }
+
     public func startDay(_ day: ProgramDay) {
         let logs = day.exercises.map { pe in
+            let target = suggestedStartTarget(for: pe.exerciseId)
             let sets = (0..<pe.targetSets).map { _ in
-                WorkoutSetLog(type: .normal, weight: 20, reps: 10, completed: false)
+                WorkoutSetLog(type: .normal, weight: target.weight, reps: target.reps, rpe: target.rpe, completed: false)
             }
             return ExerciseLog(
                 exerciseId: pe.exerciseId,
@@ -88,15 +132,27 @@ public final class WatchStandaloneStore: ObservableObject {
         currentSetIndex = 0
     }
 
-    public func completeCurrentSet(weightKg: Double, reps: Int) {
+    public func completeCurrentSet(weightKg: Double, reps: Int, rpe: Double? = nil) {
         guard var w = activeWorkout,
               w.exercises.indices.contains(currentExerciseIndex),
               w.exercises[currentExerciseIndex].sets.indices.contains(currentSetIndex) else { return }
 
+        let exId = w.exercises[currentExerciseIndex].exerciseId
         w.exercises[currentExerciseIndex].sets[currentSetIndex].weight = weightKg
         w.exercises[currentExerciseIndex].sets[currentSetIndex].reps = reps
+        w.exercises[currentExerciseIndex].sets[currentSetIndex].rpe = rpe
         w.exercises[currentExerciseIndex].sets[currentSetIndex].completed = true
         activeWorkout = w
+
+        // Persist locally on Watch SE so locker-mode workouts remember real weights
+        lastPerformanceByExercise[exId] = WatchLastPerformance(
+            exerciseId: exId,
+            weightKg: weightKg,
+            reps: reps,
+            rpe: rpe,
+            updatedAt: Date()
+        )
+        saveLastPerformances()
 
         // Advance cursor to next incomplete set
         if currentSetIndex + 1 < w.exercises[currentExerciseIndex].sets.count {
@@ -113,6 +169,10 @@ public final class WatchStandaloneStore: ObservableObject {
               let newEx = catalog.exerciseById[newExerciseId] else { return }
         w.exercises[currentExerciseIndex].exerciseId = newExerciseId
         w.exercises[currentExerciseIndex].restSeconds = newEx.defaultRestSeconds
+        let target = suggestedStartTarget(for: newExerciseId)
+        w.exercises[currentExerciseIndex].sets = w.exercises[currentExerciseIndex].sets.map { s in
+            s.completed ? s : WorkoutSetLog(id: s.id, type: s.type, weight: target.weight, reps: target.reps, rpe: target.rpe, completed: false)
+        }
         activeWorkout = w
     }
 

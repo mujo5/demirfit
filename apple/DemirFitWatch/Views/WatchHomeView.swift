@@ -4,6 +4,7 @@ import SwiftUI
 struct WatchHomeView: View {
     @EnvironmentObject private var workoutManager: WatchWorkoutManager
     @EnvironmentObject private var standaloneStore: WatchStandaloneStore
+    @EnvironmentObject private var voiceCoach: WatchVoiceCoach
     @State private var workoutKitNotice: String?
 
     var body: some View {
@@ -12,7 +13,7 @@ struct WatchHomeView: View {
                 HStack(spacing: 6) {
                     Image(systemName: "dumbbell.fill")
                         .foregroundStyle(Color(red: 0.20, green: 0.83, blue: 0.60))
-                    Text("DemirFit")
+                    Text("DemirFit SE")
                         .font(.headline)
                 }
 
@@ -27,18 +28,25 @@ struct WatchHomeView: View {
                         .foregroundStyle(.pink)
                 }
 
-                // Standalone Berlika Strength Day launcher
-                if let firstDay = standaloneStore.activeProgram.days.first {
+                Toggle(isOn: $voiceCoach.isEnabled) {
+                    Label("Sesli Koç", systemImage: voiceCoach.isEnabled ? "speaker.wave.2.fill" : "speaker.slash.fill")
+                        .font(.caption2)
+                }
+                .tint(Color(red: 0.20, green: 0.83, blue: 0.60))
+
+                // All Berlika Program Days selectable directly on Watch SE
+                ForEach(standaloneStore.activeProgram.days) { day in
                     Button {
-                        standaloneStore.startDay(firstDay)
+                        standaloneStore.startDay(day)
                         workoutManager.startSession(mode: .strength)
                     } label: {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("Berlika Kuvvet")
+                            Text(day.name)
                                 .font(.caption.bold())
-                            Text(firstDay.name)
-                                .font(.system(size: 10))
-                                .foregroundStyle(.black.opacity(0.8))
+                                .lineLimit(1)
+                            Text(day.focus)
+                                .font(.system(size: 9))
+                                .foregroundStyle(.black.opacity(0.75))
                                 .lineLimit(1)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -48,7 +56,7 @@ struct WatchHomeView: View {
                     .foregroundStyle(.black)
                 }
 
-                // Berlika 25m Pool Swim (Auto Water Lock)
+                // Berlika 25m Pool Swim (Auto Water Lock + Real distanceSwimming)
                 Button {
                     workoutManager.startSession(mode: .berlikaSwim25m)
                 } label: {
@@ -60,11 +68,11 @@ struct WatchHomeView: View {
                 .tint(.cyan)
                 .foregroundStyle(.black)
 
-                // Berlika Sauna / Hamam 12 dk Recovery Guard
+                // Berlika Sauna / Hamam SE safety note
                 Button {
                     workoutManager.startSession(mode: .saunaRecovery)
                 } label: {
-                    Label("Sauna / Hamam (12d)", systemImage: "flame.fill")
+                    Label("Sauna / Su (12d)", systemImage: "flame.fill")
                         .font(.caption.bold())
                         .frame(maxWidth: .infinity)
                 }

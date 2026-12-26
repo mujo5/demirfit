@@ -27,6 +27,10 @@ public final class WatchWorkoutManager: NSObject, ObservableObject {
     @Published public var saunaSafety: SaunaSafetyResult?
     @Published public var strainScore: Int = 0
     @Published public var waterLockEnabled = false
+    @Published public var swimDistanceMeters: Int = 0
+    @Published public var swimLapCount: Int = 0
+    @Published public var swimPacePer100mSec: Int?
+    @Published public var isMotionSleepingForBattery = false
 
     public var heartRateZone: Int {
         WatchBiometricsEngine.zone(for: max(60, heartRateBpm))
@@ -42,7 +46,8 @@ public final class WatchWorkoutManager: NSObject, ObservableObject {
         let types: Set = [
             HKObjectType.workoutType(),
             HKObjectType.quantityType(forIdentifier: .heartRate)!,
-            HKObjectType.quantityType(forIdentifier: .activeEnergyBurned)!
+            HKObjectType.quantityType(forIdentifier: .activeEnergyBurned)!,
+            HKObjectType.quantityType(forIdentifier: .distanceSwimming)!
         ]
         try? await healthStore.requestAuthorization(toShare: types, read: types)
     }
@@ -55,6 +60,9 @@ public final class WatchWorkoutManager: NSObject, ObservableObject {
         self.saunaSafety = nil
         self.restReadiness = nil
         self.strainScore = 0
+        self.swimDistanceMeters = 0
+        self.swimLapCount = 0
+        self.swimPacePer100mSec = nil
 
         let config = HKWorkoutConfiguration()
         switch mode {
@@ -69,6 +77,7 @@ public final class WatchWorkoutManager: NSObject, ObservableObject {
         case .saunaRecovery:
             config.activityType = .mindAndBody
             config.locationType = .indoor
+            WatchVoiceCoach.shared.announceSaunaReminder()
         case .cardioZone2:
             config.activityType = .walking
             config.locationType = .indoor
@@ -98,11 +107,21 @@ public final class WatchWorkoutManager: NSObject, ObservableObject {
         }
 
         self.isRunning = true
-        if mode == .strength {
-            MotionRepDetector.shared.startSetTracking()
-        }
+        updateMotionBatteryState(isResting: false)
         startSessionTicker()
         WKInterfaceDevice.current().play(.start)
+    }
+
+    /// Apple Watch SE battery saver: only keep 50 Hz CoreMotion running during active strength sets.
+    private func updateMotionBatteryState(isResting: Bool) {
+        let shouldRun = WatchBiometricsEngine.seBatteryMotionActive(mode: mode, isResting: isResting)
+        if shouldRun {
+            MotionRepDetector.shared.startSetTracking()
+            isMotionSleepingForBattery = false
+        } else {
+            MotionRepDetector.shared.stopSetTracking()
+            isMotionSleepingForBattery = (mode == .strength && isResting)
+        }
     }
 
     public func enableWaterLock() {
@@ -115,6 +134,7 @@ public final class WatchWorkoutManager: NSObject, ObservableObject {
         sessionTimer = nil
         cancelRestTimer()
         MotionRepDetector.shared.stopSetTracking()
+        isMotionSleepingForBattery = false
 
         if let session, let builder {
             session.end()
@@ -140,6 +160,10 @@ public final class WatchWorkoutManager: NSObject, ObservableObject {
         restRemainingSeconds = targetRestSec
         restStartDate = Date()
         peakHrDuringSet = max(peakHrDuringSet, heartRateBpm > 0 ? heartRateBpm : 142)
+
+        // SE battery saver: sleep 50 Hz CoreMotion during rest
+        updateMotionBatteryState(isResting: true)
+        WatchVoiceCoach.shared.announceSetCompleted(restSeconds: targetRestSec)
         WKInterfaceDevice.current().play(.success)
 
         restTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
@@ -155,10 +179,31 @@ public final class WatchWorkoutManager: NSObject, ObservableObject {
                 )
                 self.restReadiness = readiness
 
+                let cue = WatchBiometricsEngine.restHapticCue(
+                    remainingSeconds: self.restRemainingSeconds,
+                    readiness: readiness
+                )
+
+                switch cue {
+                case .tenSecondsLeft:
+                    WKInterfaceDevice.current().play(.click)
+                    WatchVoiceCoach.shared.announceTenSecondsLeft()
+                case .hrHighExtend:
+                    WKInterfaceDevice.current().play(.retry)
+                    WatchVoiceCoach.shared.announceHighHeartRateExtend()
+                case .restFinished:
+                    let store = WatchStandaloneStore.shared
+                    let nextName = store.currentExerciseMeta?.name ?? WatchSessionClient.shared.currentPayload.currentExerciseName
+                    let nextW = store.currentSetLog?.weight ?? WatchSessionClient.shared.currentPayload.targetWeightKg
+                    let nextR = store.currentSetLog?.reps ?? WatchSessionClient.shared.currentPayload.targetReps
+                    WKInterfaceDevice.current().play(.notification)
+                    WatchVoiceCoach.shared.announceRestFinished(nextExercise: nextName, weightKg: nextW, reps: nextR)
+                case .readyEarly, .none:
+                    break
+                }
+
                 if self.restRemainingSeconds <= 1 {
                     self.cancelRestTimer()
-                    self.restRemainingSeconds = 0
-                    WKInterfaceDevice.current().play(.notification)
                 } else {
                     self.restRemainingSeconds -= 1
                 }
@@ -176,6 +221,9 @@ public final class WatchWorkoutManager: NSObject, ObservableObject {
         restTimer = nil
         restRemainingSeconds = 0
         restStartDate = nil
+        if isRunning {
+            updateMotionBatteryState(isResting: false)
+        }
     }
 
     private func startSessionTicker() {
@@ -244,6 +292,17 @@ extension WatchWorkoutManager: HKLiveWorkoutBuilderDelegate {
                 case HKQuantityType.quantityType(forIdentifier: .activeEnergyBurned):
                     if let val = statistics.sumQuantity()?.doubleValue(for: .kilocalorie()) {
                         self.activeCaloriesKcal = Int(val.rounded())
+                    }
+                case HKQuantityType.quantityType(forIdentifier: .distanceSwimming):
+                    if let val = statistics.sumQuantity()?.doubleValue(for: .meter()) {
+                        let summary = WatchBiometricsEngine.swimLapSummary(
+                            distanceMeters: val,
+                            elapsedSeconds: self.elapsedSeconds,
+                            poolLengthMeters: 25.0
+                        )
+                        self.swimDistanceMeters = summary.meters
+                        self.swimLapCount = summary.laps
+                        self.swimPacePer100mSec = summary.pacePer100mSec
                     }
                 default:
                     break

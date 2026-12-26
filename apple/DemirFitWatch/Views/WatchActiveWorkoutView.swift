@@ -1,13 +1,25 @@
 import DemirFitCore
 import SwiftUI
 
+enum SECrownMode: String, CaseIterable {
+    case weight = "Kg"
+    case reps = "Tekrar"
+    case rpe = "RPE"
+}
+
 struct WatchActiveWorkoutView: View {
     @Environment(\.isLuminanceReduced) private var isAOD
     @EnvironmentObject private var workoutManager: WatchWorkoutManager
     @EnvironmentObject private var sessionClient: WatchSessionClient
     @EnvironmentObject private var standaloneStore: WatchStandaloneStore
     @EnvironmentObject private var motionDetector: MotionRepDetector
-    @State private var crownWeight: Double = 0
+    @EnvironmentObject private var voiceCoach: WatchVoiceCoach
+
+    @State private var crownMode: SECrownMode = .weight
+    @State private var crownValue: Double = 0
+    @State private var weightDelta: Double = 0
+    @State private var repsDelta: Int = 0
+    @State private var rpeValue: Double = 8.0
     @State private var showAlternatives = false
 
     private var activeExerciseName: String {
@@ -35,22 +47,27 @@ struct WatchActiveWorkoutView: View {
     }
 
     private func completeSetAction() {
-        let finalW = max(0, baseWeight + crownWeight)
-        let finalR = max(1, motionDetector.snapshot.repCount > 0 ? motionDetector.snapshot.repCount : baseReps)
+        let finalW = max(0, baseWeight + weightDelta)
+        let detected = motionDetector.snapshot.repCount
+        let finalR = max(1, detected > 0 ? detected : (baseReps + repsDelta))
         if standaloneStore.activeWorkout != nil {
-            standaloneStore.completeCurrentSet(weightKg: finalW, reps: finalR)
+            standaloneStore.completeCurrentSet(weightKg: finalW, reps: finalR, rpe: rpeValue)
             let restSec = standaloneStore.currentExerciseLog?.restSeconds ?? 90
             workoutManager.startRestCountdown(seconds: restSec)
         } else {
+            sessionClient.weightAdjustment = weightDelta
+            sessionClient.repsAdjustment = repsDelta
             sessionClient.sendCompletedSet()
         }
         motionDetector.reset()
-        crownWeight = 0
+        weightDelta = 0
+        repsDelta = 0
+        crownValue = 0
     }
 
     var body: some View {
         if isAOD {
-            // Ultra low-power Always-On Display view
+            // For Series/Ultra devices with AOD (Watch SE turns screen off cleanly)
             VStack(spacing: 6) {
                 Text(activeExerciseName)
                     .font(.caption.bold())
@@ -65,22 +82,12 @@ struct WatchActiveWorkoutView: View {
                         .font(.title2.monospacedDigit())
                         .foregroundStyle(.pink.opacity(0.8))
                 }
-                Text(workoutManager.mode.labelTR)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
             }
         } else {
             TabView {
-                // Page 1: Exercise + Machine Setup + CoreMotion Reps + Double Tap Complete
                 pageOneControl
-
-                // Page 2: Karvonen Heart Rate + HRR + TRIMP Strain
                 pageTwoBiometrics
-
-                // Page 3: Smart Rest Timer / Pool Water Lock / Sauna Safety
                 pageThreeRecoveryAndEnd
-
-                // Page 4: Detailed Setup Checklist for Current Machine
                 pageFourSetupGuide
             }
             .tabViewStyle(.verticalPage)
@@ -104,12 +111,21 @@ struct WatchActiveWorkoutView: View {
     }
 
     private var pageOneControl: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            HStack {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 4) {
                 Text(activeExerciseName)
                     .font(.caption.bold())
                     .lineLimit(1)
                 Spacer()
+                Button {
+                    voiceCoach.isEnabled.toggle()
+                } label: {
+                    Image(systemName: voiceCoach.isEnabled ? "speaker.wave.2.fill" : "speaker.slash.fill")
+                        .font(.caption2)
+                        .foregroundStyle(voiceCoach.isEnabled ? .cyan : .secondary)
+                }
+                .buttonStyle(.plain)
+
                 if workoutManager.mode == .strength {
                     Button {
                         showAlternatives = true
@@ -122,61 +138,111 @@ struct WatchActiveWorkoutView: View {
                 }
             }
 
-            if !activeSetupSummary.isEmpty && workoutManager.mode == .strength {
-                Text("⚙ \(activeSetupSummary)")
-                    .font(.system(size: 9))
-                    .foregroundStyle(Color(red: 0.20, green: 0.83, blue: 0.60))
-                    .lineLimit(2)
-            }
-
             if workoutManager.mode == .saunaRecovery {
                 let mins = workoutManager.elapsedSeconds / 60
                 let secs = workoutManager.elapsedSeconds % 60
                 Text(String(format: "%02d:%02d / 12:00", mins, secs))
                     .font(.title3.monospacedDigit().bold())
                     .foregroundStyle(.orange)
-                if let safety = workoutManager.saunaSafety {
+                Text("SE Uyarı: 70–90°C ısıda conta zarar görebilir. Saunadan önce çıkar, çıkışta 500 ml su iç.")
+                    .font(.system(size: 9))
+                    .foregroundStyle(.yellow)
+                    .lineLimit(3)
+                if let safety = workoutManager.saunaSafety, safety.isCritical {
                     Text(safety.messageTR)
-                        .font(.system(size: 9))
-                        .foregroundStyle(safety.isCritical ? .red : .orange)
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundStyle(.red)
                 }
             } else if workoutManager.mode == .berlikaSwim25m {
-                Label("25m Havuz · Su Kilidi \(workoutManager.waterLockEnabled ? "Aktif" : "Kapalı")", systemImage: "drop.fill")
-                    .font(.caption2)
+                Label("Berlika 25m · Su Kilidi \(workoutManager.waterLockEnabled ? "Açık" : "Kapalı")", systemImage: "drop.fill")
+                    .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(.cyan)
-                Text("\(workoutManager.elapsedSeconds / 60) dk")
-                    .font(.title2.monospacedDigit().bold())
-            } else {
-                HStack {
-                    Text("\(String(format: "%.1f", max(0, baseWeight + crownWeight))) kg")
-                        .font(.headline.monospacedDigit())
-                    Text("×")
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text("\(workoutManager.swimLapCount)")
+                        .font(.title2.monospacedDigit().bold())
+                    Text("tur")
+                        .font(.caption2)
                         .foregroundStyle(.secondary)
-                    Text("\(max(1, baseReps))")
+                    Spacer()
+                    Text("\(workoutManager.swimDistanceMeters) m")
                         .font(.headline.monospacedDigit())
-                }
-                .focusable(true)
-                .digitalCrownRotation($crownWeight, from: -30, through: 30, by: 2.5, sensitivity: .medium)
-                .onChange(of: crownWeight) { _, newValue in
-                    sessionClient.weightAdjustment = newValue
-                }
-
-                // Live CoreMotion rep & tempo badge
-                if motionDetector.snapshot.repCount > 0 {
-                    Text("AI Tekrar: \(motionDetector.snapshot.repCount) · \(String(format: "%.1f", motionDetector.snapshot.avgEccentricSec))↓/\(String(format: "%.1f", motionDetector.snapshot.avgConcentricSec))↑s")
-                        .font(.system(size: 9, weight: .semibold))
                         .foregroundStyle(.cyan)
                 }
-                if let fatigue = motionDetector.snapshot.fatigueHintTR {
-                    Text(fatigue)
-                        .font(.system(size: 9))
-                        .foregroundStyle(.orange)
+                if let pace = workoutManager.swimPacePer100mSec {
+                    Text(String(format: "Tempo: %d:%02d / 100m", pace / 60, pace % 60))
+                        .font(.caption2.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                }
+            } else {
+                // SE 40/44mm 3-way Crown Switcher: Kg / Tekrar / RPE
+                HStack(spacing: 3) {
+                    ForEach(SECrownMode.allCases, id: \.self) { m in
+                        Button {
+                            crownMode = m
+                            crownValue = m == .weight ? weightDelta : (m == .reps ? Double(repsDelta) : rpeValue)
+                        } label: {
+                            let labelText: String = {
+                                switch m {
+                                case .weight: return "\(String(format: "%.1f", max(0, baseWeight + weightDelta)))"
+                                case .reps: return "\(max(1, baseReps + repsDelta))"
+                                case .rpe: return "\(String(format: "%.1f", rpeValue))"
+                                }
+                            }()
+                            VStack(spacing: 0) {
+                                Text(labelText)
+                                    .font(.system(size: 12, weight: .bold).monospacedDigit())
+                                Text(m.rawValue)
+                                    .font(.system(size: 8))
+                                    .foregroundStyle(.secondary)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 3)
+                            .background(crownMode == m ? Color.green.opacity(0.25) : Color.white.opacity(0.08))
+                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .focusable(true)
+                .digitalCrownRotation(
+                    $crownValue,
+                    from: crownMode == .rpe ? 6.0 : -30.0,
+                    through: crownMode == .rpe ? 10.0 : 30.0,
+                    by: crownMode == .weight ? 2.5 : (crownMode == .reps ? 1.0 : 0.5),
+                    sensitivity: .medium
+                )
+                .onChange(of: crownValue) { _, newValue in
+                    switch crownMode {
+                    case .weight: weightDelta = newValue
+                    case .reps: repsDelta = Int(newValue.rounded())
+                    case .rpe: rpeValue = max(6.0, min(10.0, newValue))
+                    }
+                }
+
+                // Battery-aware CoreMotion status
+                HStack(spacing: 4) {
+                    Circle()
+                        .fill(workoutManager.isMotionSleepingForBattery ? Color.orange : Color.cyan)
+                        .frame(width: 6, height: 6)
+                    if workoutManager.isMotionSleepingForBattery {
+                        Text("Pil Koruma: Sensör Uykuda")
+                            .font(.system(size: 8))
+                            .foregroundStyle(.orange)
+                    } else if motionDetector.snapshot.repCount > 0 {
+                        Text("AI: \(motionDetector.snapshot.repCount)t · \(String(format: "%.1f", motionDetector.snapshot.avgEccentricSec))↓/\(String(format: "%.1f", motionDetector.snapshot.avgConcentricSec))↑s")
+                            .font(.system(size: 8, weight: .semibold))
+                            .foregroundStyle(.cyan)
+                    } else {
+                        Text("Sensör: 50Hz Aktif")
+                            .font(.system(size: 8))
+                            .foregroundStyle(.secondary)
+                    }
                 }
 
                 completeButton
             }
         }
-        .padding(.horizontal, 6)
+        .padding(.horizontal, 5)
     }
 
     @ViewBuilder

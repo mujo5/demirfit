@@ -220,6 +220,36 @@ public struct GymProfile: Codable, Hashable, Sendable {
     }
 }
 
+public enum WatchDeviceProfile: String, Codable, Sendable, CaseIterable {
+    case appleWatchSE = "apple_watch_se"
+    case appleWatchSeries = "apple_watch_series"
+    case appleWatchUltra = "apple_watch_ultra"
+
+    public var labelTR: String {
+        switch self {
+        case .appleWatchSE: return "Apple Watch SE"
+        case .appleWatchSeries: return "Apple Watch Series"
+        case .appleWatchUltra: return "Apple Watch Ultra"
+        }
+    }
+}
+
+public struct WatchLastPerformance: Codable, Sendable, Equatable {
+    public var exerciseId: String
+    public var weightKg: Double
+    public var reps: Int
+    public var rpe: Double?
+    public var updatedAt: Date
+
+    public init(exerciseId: String, weightKg: Double, reps: Int, rpe: Double? = nil, updatedAt: Date = Date()) {
+        self.exerciseId = exerciseId
+        self.weightKg = weightKg
+        self.reps = reps
+        self.rpe = rpe
+        self.updatedAt = updatedAt
+    }
+}
+
 public enum WatchWorkoutMode: String, Codable, Sendable, CaseIterable {
     case strength
     case berlikaSwim25m = "berlika_swim_25m"
@@ -259,6 +289,11 @@ public struct WatchSyncPayload: Codable, Sendable, Equatable {
     public var strainScore: Int?
     public var restReadinessTR: String?
     public var isStandaloneSession: Bool?
+    public var deviceProfile: WatchDeviceProfile?
+    public var lastPerformanceMap: [String: WatchLastPerformance]?
+    public var swimDistanceMeters: Int?
+    public var swimLapCount: Int?
+    public var targetRpe: Double?
 
     public struct CompletedSetEvent: Codable, Sendable, Equatable {
         public var exerciseId: String
@@ -297,7 +332,12 @@ public struct WatchSyncPayload: Codable, Sendable, Equatable {
         hrRecoveryDropBpm: Int? = nil,
         strainScore: Int? = nil,
         restReadinessTR: String? = nil,
-        isStandaloneSession: Bool? = nil
+        isStandaloneSession: Bool? = nil,
+        deviceProfile: WatchDeviceProfile? = nil,
+        lastPerformanceMap: [String: WatchLastPerformance]? = nil,
+        swimDistanceMeters: Int? = nil,
+        swimLapCount: Int? = nil,
+        targetRpe: Double? = nil
     ) {
         self.workoutId = workoutId
         self.workoutName = workoutName
@@ -320,5 +360,10 @@ public struct WatchSyncPayload: Codable, Sendable, Equatable {
         self.strainScore = strainScore
         self.restReadinessTR = restReadinessTR
         self.isStandaloneSession = isStandaloneSession
+        self.deviceProfile = deviceProfile
+        self.lastPerformanceMap = lastPerformanceMap
+        self.swimDistanceMeters = swimDistanceMeters
+        self.swimLapCount = swimLapCount
+        self.targetRpe = targetRpe
     }
 }

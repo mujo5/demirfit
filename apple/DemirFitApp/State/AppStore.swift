@@ -288,6 +288,22 @@ public final class AppStore: ObservableObject {
         let ex = nextPair.flatMap { catalog.exerciseById[$0.0.exerciseId] }
         let eq = ex.flatMap { catalog.equipmentById[$0.equipmentId] }
 
+        // Build last-performance cache so Apple Watch SE starts with real weights even when iPhone stays in the locker.
+        var lastPerfMap: [String: WatchLastPerformance] = [:]
+        for session in sessions where session.endedAt != nil {
+            for exLog in session.exercises {
+                if let best = exLog.sets.filter({ $0.completed && $0.type != .warmup }).last {
+                    lastPerfMap[exLog.exerciseId] = WatchLastPerformance(
+                        exerciseId: exLog.exerciseId,
+                        weightKg: best.weight,
+                        reps: best.reps,
+                        rpe: best.rpe,
+                        updatedAt: session.endedAt ?? session.startedAt
+                    )
+                }
+            }
+        }
+
         let payload = WatchSyncPayload(
             workoutId: workout.id,
             workoutName: workout.name,
@@ -299,7 +315,9 @@ public final class AppStore: ObservableObject {
             targetWeightKg: nextPair?.2.weight ?? 0,
             targetReps: nextPair?.2.reps ?? 0,
             restEndTimestamp: restEndDate,
-            heartRateBpm: WatchConnectivityManager.shared.liveHeartRateBpm
+            heartRateBpm: WatchConnectivityManager.shared.liveHeartRateBpm,
+            deviceProfile: .appleWatchSE,
+            lastPerformanceMap: lastPerfMap
         )
         WatchConnectivityManager.shared.sendSyncPayload(payload)
 
