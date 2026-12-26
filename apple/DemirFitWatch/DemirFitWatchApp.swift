@@ -4,11 +4,13 @@ import SwiftUI
 struct DemirFitWatchApp: App {
     @StateObject private var workoutManager = WatchWorkoutManager.shared
     @StateObject private var sessionClient = WatchSessionClient.shared
+    @StateObject private var standaloneStore = WatchStandaloneStore.shared
+    @StateObject private var motionDetector = MotionRepDetector.shared
 
     var body: some Scene {
         WindowGroup {
             NavigationStack {
-                if workoutManager.isRunning || sessionClient.currentPayload.workoutId != nil {
+                if workoutManager.isRunning || standaloneStore.activeWorkout != nil || sessionClient.currentPayload.workoutId != nil {
                     WatchActiveWorkoutView()
                 } else {
                     WatchHomeView()
@@ -16,6 +18,8 @@ struct DemirFitWatchApp: App {
             }
             .environmentObject(workoutManager)
             .environmentObject(sessionClient)
+            .environmentObject(standaloneStore)
+            .environmentObject(motionDetector)
             .task {
                 await workoutManager.requestAuthorization()
             }

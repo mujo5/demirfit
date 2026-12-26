@@ -49,6 +49,12 @@ public final class AppStore: ObservableObject {
                 self?.handleWatchCompletedSet(event)
             }
         }
+        WatchConnectivityManager.shared.onStandaloneWorkoutReceived = { [weak self] session in
+            Task { @MainActor in
+                self?.sessions.append(session)
+                self?.persist()
+            }
+        }
     }
 
     public var allPrograms: [Program] {

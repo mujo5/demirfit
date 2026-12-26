@@ -40,6 +40,7 @@ targets:
       path: DemirFitWatch/DemirFitWatch.entitlements
     dependencies:
       - package: DemirFitCore
+      - target: DemirFitWatchWidgets
     info:
       path: DemirFitWatch/Info.plist
       properties:
@@ -48,8 +49,23 @@ targets:
         WKRunsIndependentlyOfCompanionApp: true
         NSHealthShareUsageDescription: "Antrenman sırasında canlı nabız ve kalori verilerini okur."
         NSHealthUpdateUsageDescription: "Antrenman oturumlarını Apple Sağlık'a kaydeder."
+        NSMotionUsageDescription: "Otomatik tekrar sayımı ve tempo (eksantrik/konsantrik) analizi için bilek hareket sensörünü kullanır."
         UIBackgroundModes:
           - workout-processing
+
+  DemirFitWatchWidgets:
+    type: app-extension
+    platform: watchOS
+    sources:
+      - DemirFitWatchWidgets
+    entitlements:
+      path: DemirFitWatchWidgets/DemirFitWatchWidgets.entitlements
+    info:
+      path: DemirFitWatchWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: DemirFit Watch Complication
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
 
   DemirFitWidgets:
     type: app-extension

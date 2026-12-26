@@ -10,6 +10,7 @@ public final class WatchConnectivityManager: NSObject, ObservableObject, WCSessi
     @Published public var liveCaloriesKcal: Int?
 
     public var onCompletedSetFromWatch: ((WatchSyncPayload.CompletedSetEvent) -> Void)?
+    public var onStandaloneWorkoutReceived: ((WorkoutSession) -> Void)?
 
     private override init() {
         super.init()
@@ -53,6 +54,16 @@ public final class WatchConnectivityManager: NSObject, ObservableObject, WCSessi
     public func sessionReachabilityDidChange(_ session: WCSession) {
         DispatchQueue.main.async {
             self.isReachable = session.isReachable
+        }
+    }
+
+    public func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
+        guard let data = userInfo["standaloneWorkout"] as? Data,
+              let workout = try? JSONDecoder().decode(WorkoutSession.self, from: data) else {
+            return
+        }
+        DispatchQueue.main.async {
+            self.onStandaloneWorkoutReceived?(workout)
         }
     }
 

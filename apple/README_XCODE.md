@@ -5,7 +5,13 @@ Bu klasörde **SwiftUI + HealthKit + WatchConnectivity + Live Activities (Dynami
 ## Klasör Yapısı
 - `DemirFitCore/`: Ortak veri modelleri, 24 alet / 34 hareket kataloğu (`Resources/*.json`), Epley 1RM & progresif yükleme motoru, plaka hesaplayıcı, ekipman eşleştirici ve haftalık kas hacmi motoru (Swift Package).
 - `DemirFitApp/`: iPhone (iOS 17+) ana uygulaması — HealthKit, WatchConnectivity, Live Activities, alet rehberi ve antrenman ekranları.
-- `DemirFitWatch/`: Apple Watch (watchOS 10+) eşlikçi uygulaması — canlı nabız (`HKWorkoutSession` + `HKLiveWorkoutBuilder`), Digital Crown ile ağırlık ayarı, bilekten set tamamlama ve titreşimli dinlenme sayacı.
+- `DemirFitWatch/`: Apple Watch (watchOS 10/11+) tam bağımsız (iPhone dolaptayken çalışan) eşlikçi uygulaması:
+  - **Canlı Sağlık & Modlar:** Kuvvet, **Berlika Havuz 25m** (otomatik `enableWaterLock()`), **Sauna / Hamam 12 dk** (155 BPM / 15 dk güvenlik uyarısı) ve Kardiyo Bölge 2.
+  - **CoreMotion Otomatik Tekrar & Tempo:** 50 Hz bilek ivmeölçer verisinden tekrar sayımı, eksantrik/konsantrik sn ve hız kaybı yorgunluk uyarısı.
+  - **Karvonen HRR & TRIMP:** Dinlenme nabız düşüşü toparlanma kontrolü ve 0–100 antrenman yükü skoru.
+  - **WorkoutKit & AppIntents:** Berlika kardiyo interval planını Apple Antrenman uygulamasına aktarır; **Apple Watch Ultra Action Button**, **Siri** ve **watchOS 11 Double Tap** desteklidir.
+  - **Always-On Display (AOD):** Düşük güç ekranı ve saatten **Alet Dolu?** alternatif seçimi.
+- `DemirFitWatchWidgets/`: Smart Stack ve Saat Yüzü Complications (`accessoryCircular`, `accessoryRectangular`, `accessoryInline`, `accessoryCorner`).
 - `DemirFitWidgets/`: Dynamic Island ve Kilit Ekranı geri sayım Live Activity widget'ı.
 - `project.yml`: XcodeGen proje manifesti.
 

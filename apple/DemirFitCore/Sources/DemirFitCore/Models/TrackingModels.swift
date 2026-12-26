@@ -220,6 +220,22 @@ public struct GymProfile: Codable, Hashable, Sendable {
     }
 }
 
+public enum WatchWorkoutMode: String, Codable, Sendable, CaseIterable {
+    case strength
+    case berlikaSwim25m = "berlika_swim_25m"
+    case saunaRecovery = "sauna_recovery"
+    case cardioZone2 = "cardio_zone_2"
+
+    public var labelTR: String {
+        switch self {
+        case .strength: return "Kuvvet"
+        case .berlikaSwim25m: return "Havuz 25m"
+        case .saunaRecovery: return "Sauna / Hamam"
+        case .cardioZone2: return "Kardiyo Bölge 2"
+        }
+    }
+}
+
 /// Payload synchronized bidirectionally between iPhone and Apple Watch via WatchConnectivity.
 public struct WatchSyncPayload: Codable, Sendable, Equatable {
     public var workoutId: String?
@@ -235,6 +251,14 @@ public struct WatchSyncPayload: Codable, Sendable, Equatable {
     public var heartRateBpm: Int?
     public var activeCaloriesKcal: Int?
     public var completedSetEvent: CompletedSetEvent?
+    public var workoutMode: WatchWorkoutMode?
+    public var detectedReps: Int?
+    public var avgEccentricSec: Double?
+    public var avgConcentricSec: Double?
+    public var hrRecoveryDropBpm: Int?
+    public var strainScore: Int?
+    public var restReadinessTR: String?
+    public var isStandaloneSession: Bool?
 
     public struct CompletedSetEvent: Codable, Sendable, Equatable {
         public var exerciseId: String
@@ -265,7 +289,15 @@ public struct WatchSyncPayload: Codable, Sendable, Equatable {
         restEndTimestamp: Date? = nil,
         heartRateBpm: Int? = nil,
         activeCaloriesKcal: Int? = nil,
-        completedSetEvent: CompletedSetEvent? = nil
+        completedSetEvent: CompletedSetEvent? = nil,
+        workoutMode: WatchWorkoutMode? = nil,
+        detectedReps: Int? = nil,
+        avgEccentricSec: Double? = nil,
+        avgConcentricSec: Double? = nil,
+        hrRecoveryDropBpm: Int? = nil,
+        strainScore: Int? = nil,
+        restReadinessTR: String? = nil,
+        isStandaloneSession: Bool? = nil
     ) {
         self.workoutId = workoutId
         self.workoutName = workoutName
@@ -280,5 +312,13 @@ public struct WatchSyncPayload: Codable, Sendable, Equatable {
         self.heartRateBpm = heartRateBpm
         self.activeCaloriesKcal = activeCaloriesKcal
         self.completedSetEvent = completedSetEvent
+        self.workoutMode = workoutMode
+        self.detectedReps = detectedReps
+        self.avgEccentricSec = avgEccentricSec
+        self.avgConcentricSec = avgConcentricSec
+        self.hrRecoveryDropBpm = hrRecoveryDropBpm
+        self.strainScore = strainScore
+        self.restReadinessTR = restReadinessTR
+        self.isStandaloneSession = isStandaloneSession
     }
 }

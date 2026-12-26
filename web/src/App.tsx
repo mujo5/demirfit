@@ -510,11 +510,27 @@ export function App() {
       {watchOpen && (
         <WatchCompanionModal
           activeWorkout={state.activeWorkout}
+          availableEquipmentIds={state.gymProfile.availableEquipmentIds}
           restRemaining={restRemaining}
           restFinishedPulse={restFinishedPulse}
           onCompleteCurrentSet={handleWatchCompleteCurrentSet}
           onAdjustCurrentSet={handleWatchAdjustCurrentSet}
           onSkipRest={() => setRestRemaining(0)}
+          onSwapCurrentExercise={(newExerciseId) => {
+            if (!state.activeWorkout) return;
+            const targetIdx = state.activeWorkout.exercises.findIndex((ex) => ex.sets.some((s) => !s.completed));
+            if (targetIdx === -1) return;
+            const newEx = EXERCISE_MAP[newExerciseId];
+            if (!newEx) return;
+            const nextExercises = state.activeWorkout.exercises.map((ex, i) =>
+              i === targetIdx
+                ? { ...ex, exerciseId: newExerciseId, restSeconds: newEx.defaultRestSeconds }
+                : ex,
+            );
+            setState((prev) =>
+              prev.activeWorkout ? { ...prev, activeWorkout: { ...prev.activeWorkout, exercises: nextExercises } } : prev,
+            );
+          }}
           onClose={() => setWatchOpen(false)}
         />
       )}
