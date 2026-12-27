@@ -205,3 +205,31 @@ Kök SHA-256: `9360c5fbb844df23d3f0930aad76b760ecb5d216a5dbdcb0d62b926538e5bfc8`
 - **Web Test & Build:** Vitest **24/24 PASS**; `tsc --noEmit` ve `VITE_BASE_PATH=/demirfit/ npm run build` **0 hata, 0 >500 kB uyarısı** (`index-3PW2tRep.js` `346.31 kB` / `102.41 kB` gzip).
 - **Native Apple (Swift 6.1.2 CLT):** `DemirFitCore` `swift build` (`1.07s`), `verify_core_v9` (`ALL DEMIRFITCORE V9 HEALTH SAFETY ASSERTIONS PASSED!`), 4 target parse **0 hata**.
 - **Yeni v9 Sağlık Yetenekleri:** Üst kol manşonlu tansiyon günlüğü + Valsalva/Bölge 2 egzersiz güvenlik uyumu, `HealthKit` `HKCorrelation` `.bloodPressure` & `.vo2Max` senkronu, VO₂max/HRR-1dk kardiyo sağlık paneli, HRV/RHR/uyku sapması erken uyarı bayrağı, göz kapalı 2 dk 4-4-6 soğuma nefesi (Web + Watch SE Taptic Engine), antrenman+sauna hidrasyon tahmini ve `demirfit-pwa-v9`.
+
+---
+
+## 9. DemirFit v10 — iPhone USB Hazırlık, Xcode Düzeltmeleri & Paylaşım REA Denetimi
+
+Tarih: 2026-12-27  
+Kullanılan Araç: `rea@7.0.0`  
+İncelenen Artifact: `/Users/muhsin/.gemini/antigravity/scratch/demirfit/web/dist`  
+Kök SHA-256: `4e638570ac3ae10f1659d46366d7ec92fd2853a85954248ac9eb930926cf2a04`
+
+### 9.1 Yayın Sızıntısı Denetimi (`audit-release-exposure`)
+- **Evidence ID:** `ev_0413ce3248830ce4b196c98077b55bfcce3574c7dd9859950591ba62201c49bb`
+- **Özet Durum:** `exposed: 0` · `not_observed: 2` · `unknown: 7` · `not_assessed: 1` · `no_exposure_observed_in_assessed_checks: true`
+- **Sınırlar:** `unknown` / `not_assessed` kontroller nedeniyle mutlak güvenlik iddiası taşımaz; yalnızca değerlendirilen kontrollerde sızıntı gözlenmediğini belgeler.
+
+### 9.2 JavaScript Uygulama Grafiği (`analyze-javascript-application`)
+- **Parent Evidence ID:** `ev_df507006096cc4bcb444397cf5889fd307eab4a44284c443c1a4b05f03f6f77b`
+- **Summary Evidence ID:** `ev_0dae06e68c7a8e7004d317703b20ff46aa9f6624c92d6cc158be7b62a58b788c`
+- **Kapsam & İstatistikler:**
+  - İlgili dosya: **14**, parse edilen JS: **12** (`parse_failures: 0`, `skipped_javascript_files: 0`, `invalid_utf8_files: 0`)
+  - Okunan metin: **690.276 byte**, ziyaret edilen AST düğümü: **135.994**, bulgu: **388**
+  - Electron IPC/preload sayaçları: tamamı `0`; `application_unknowns: 0`; semantik kapsam: `partial` (`semantic_unknowns: 31863`)
+
+### 9.3 v10 Doğrulama Özeti
+- **Xcode / Cihaz Düzeltmeleri:** `WatchComplicationSnapshot.appGroupId` tüm `.entitlements` dosyalarıyla eşleşecek şekilde `group.com.muhsin.demirfit` olarak düzeltildi; `project.yml` içine `DemirFitWatchWidgets` → `DemirFitCore` bağımlılığı eklendi; `Info.plist` HealthKit açıklamaları v9 tiplerini kapsayacak şekilde güncellendi; `scripts/deploy_to_iphone.sh` (`bash -n` OK) eklendi; `apple/README_XCODE.md` v10'a güncellendi.
+- **Web Test & Build:** Vitest **26/26 PASS**; `tsc --noEmit` ve `VITE_BASE_PATH=/demirfit/ npm run build` **0 hata, 0 >500 kB uyarısı** (`index-DdxPJ-fW.js` `352.01 kB` / `104.15 kB` gzip).
+- **Native Apple (Swift 6.1.2 CLT):** `DemirFitCore` `swift build` (`0.56s`), `verify_core_v10` (`ALL DEMIRFITCORE V10 ASSERTIONS PASSED!`), 4 target parse **0 hata**.
+- **Yeni v10 Özellikleri:** UTF-8 base64url `?importProgram=` program paylaşım/içe aktarma linki, bitiş ekranında tek-tık akıllı hidrasyon ekleme, Dashboard'da `+45d Reformer` ve canlı **4 Dk HIIT Tabata (20s/10s × 8)** zamanlayıcısı, `GymAnalyzerView` içinde **iPhone USB & Watch SE Kurulum Merkezi** ve `demirfit-pwa-v10`.

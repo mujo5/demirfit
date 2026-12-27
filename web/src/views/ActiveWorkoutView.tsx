@@ -9,6 +9,7 @@ import {
   ChevronUp,
   Copy,
   Download,
+  Droplets,
   ExternalLink,
   Flame,
   Image as ImageIcon,
@@ -39,7 +40,7 @@ import {
 import { acquireWakeLock, isWakeLockSupported, releaseWakeLock, speakTurkish } from '@/engines/coach';
 import { findAlternatives, isExerciseAvailable } from '@/engines/equipment';
 import { buildAppleShortcutRunUrl, downloadTextFile, exportSessionsCSV } from '@/engines/exportIntegrations';
-import { evaluateBloodPressure } from '@/engines/healthSafety';
+import { estimateWorkoutHydrationMl, evaluateBloodPressure } from '@/engines/healthSafety';
 import { calculatePlates, estimated1RM, getOverloadSuggestion } from '@/engines/overload';
 import { downloadWorkoutShareCardPNG } from '@/engines/shareCard';
 import { playRestFinishedAlert, playSetCompleteClick } from '@/engines/sound';
@@ -66,6 +67,7 @@ interface ActiveWorkoutViewProps {
   onUpdateWorkout: (next: WorkoutSession) => void;
   onSaveExerciseNote: (exerciseId: string, note: string) => void;
   onFinishWorkout: (completed: WorkoutSession) => void;
+  onAddWater?: (ml: number) => void;
   onDiscardWorkout: () => void;
   onStartRest: (seconds: number) => void;
   onAdjustRest: (delta: number) => void;
@@ -93,6 +95,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
   onUpdateWorkout,
   onSaveExerciseNote,
   onFinishWorkout,
+  onAddWater,
   onDiscardWorkout,
   onStartRest,
   onAdjustRest,
@@ -115,6 +118,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
     newPrNames: string[];
   } | null>(null);
   const [copiedShortcut, setCopiedShortcut] = useState(false);
+  const [addedHydration, setAddedHydration] = useState(false);
   const [showShortcutGuide, setShowShortcutGuide] = useState(false);
   const [activeStretchName, setActiveStretchName] = useState<string | null>(null);
   const [stretchRemaining, setStretchRemaining] = useState(0);
@@ -210,6 +214,28 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
           )}
 
           <div className="mt-5 flex flex-wrap justify-center gap-2">
+            {onAddWater && (() => {
+              const durationMin = Math.max(1, Math.round(finishedSummary.session.durationSeconds / 60));
+              const recMl = estimateWorkoutHydrationMl(durationMin, finishedSummary.session.avgHeartRate ?? 134, 0);
+              return (
+                <button
+                  type="button"
+                  disabled={addedHydration}
+                  onClick={() => {
+                    onAddWater(recMl);
+                    setAddedHydration(true);
+                  }}
+                  className={`flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold ${
+                    addedHydration
+                      ? 'bg-cyan-500/20 border border-cyan-500/40 text-cyan-200'
+                      : 'bg-cyan-400 text-[#090a0f] hover:bg-cyan-300'
+                  }`}
+                >
+                  <Droplets className="h-3.5 w-3.5" />
+                  {addedHydration ? `+${recMl} ml Suya Eklendi ✓` : `Önerilen Su: +${recMl} ml`}
+                </button>
+              );
+            })()}
             <button
               type="button"
               onClick={() =>

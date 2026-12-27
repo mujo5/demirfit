@@ -13,6 +13,7 @@ import { speakTurkish } from '@/engines/coach';
 import { getMesocyclePrescription } from '@/engines/mesocycle';
 import { getOverloadSuggestion } from '@/engines/overload';
 import { createEmptyState, createSeedState } from '@/engines/seedData';
+import { decodeProgramFromToken } from '@/engines/shareProgram';
 import { playRestFinishedAlert, playSetCompleteClick } from '@/engines/sound';
 import { loadState, saveState } from '@/engines/storage';
 import { ActiveWorkoutView } from '@/views/ActiveWorkoutView';
@@ -53,6 +54,25 @@ export function App() {
   const [watchOpen, setWatchOpen] = useState(false);
   const [restRemaining, setRestRemaining] = useState(0);
   const [restFinishedPulse, setRestFinishedPulse] = useState(false);
+  const [pendingImportProgram, setPendingImportProgram] = useState<Program | null>(() => {
+    try {
+      const token = new URLSearchParams(window.location.search).get('importProgram');
+      return token ? decodeProgramFromToken(token) : null;
+    } catch {
+      return null;
+    }
+  });
+
+  const clearImportQuery = () => {
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('importProgram');
+      window.history.replaceState({}, '', url.toString());
+    } catch {
+      // ignore
+    }
+    setPendingImportProgram(null);
+  };
 
   // Persist to localStorage
   useEffect(() => {
@@ -420,6 +440,33 @@ export function App() {
             </div>
           </div>
 
+          {pendingImportProgram && (
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-violet-500/40 bg-violet-500/10 px-4 py-3 text-xs">
+              <div className="text-violet-100">
+                <strong>Paylaşılan Program Bulundu:</strong> {pendingImportProgram.name} ({pendingImportProgram.days.length} gün)
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleSaveProgram(pendingImportProgram, true);
+                    clearImportQuery();
+                  }}
+                  className="rounded-xl bg-emerald-400 px-3 py-1.5 font-bold text-[#090a0f]"
+                >
+                  Kaydet & Aktif Yap
+                </button>
+                <button
+                  type="button"
+                  onClick={clearImportQuery}
+                  className="rounded-xl border border-[#2a3042] bg-[#181b26] px-3 py-1.5 font-semibold text-slate-300"
+                >
+                  Kapat
+                </button>
+              </div>
+            </div>
+          )}
+
           {state.activeWorkout && tab !== 'workout' && (
             <button
               type="button"
@@ -511,6 +558,15 @@ export function App() {
                   }))
                 }
                 onFinishWorkout={handleFinishWorkout}
+                onAddWater={(ml) =>
+                  setState((prev) => {
+                    const d = new Date().toISOString().slice(0, 10);
+                    return {
+                      ...prev,
+                      waterByDate: { ...prev.waterByDate, [d]: (prev.waterByDate[d] ?? 0) + ml },
+                    };
+                  })
+                }
                 onDiscardWorkout={() => {
                   setRestRemaining(0);
                   setState((prev) => ({ ...prev, activeWorkout: null }));

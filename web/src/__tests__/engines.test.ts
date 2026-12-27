@@ -27,6 +27,11 @@ import {
   estimateSEBatteryDrain,
   evaluateZone2Lock,
 } from '@/engines/seReadiness';
+import {
+  decodeProgramFromToken,
+  encodeProgramToShareUrl,
+  getTabataState,
+} from '@/engines/shareProgram';
 import { loadState } from '@/engines/storage';
 import { calculateTDEEAndTargets } from '@/engines/tdee';
 import { calculatePersonalRecords, calculateWeeklyMuscleVolume } from '@/engines/volume';
@@ -609,5 +614,43 @@ describe('DemirFit Engines', () => {
     expect(getBreathingPhase(5).labelTR).toBe('Tut');
     expect(getBreathingPhase(10).labelTR).toBe('Yavaşça Ver');
     expect(getBreathingPhase(14).cycleNumber).toBe(2);
+  });
+
+  it('round-trips Turkish program share URLs and rejects invalid tokens', () => {
+    const berlika = GYMS.find((g) => g.id === 'berlika-meram')!;
+    const prog = generateProgramForGym(berlika, {
+      goal: 'hypertrophy',
+      daysPerWeek: 3,
+      level: 'Orta',
+      durationMinutes: 55,
+      focus: 'balanced',
+      includeCardio: true,
+      respectClosedDays: true,
+    });
+    prog.name = 'Berlika Güç & Şekillenme Planı';
+    const url = encodeProgramToShareUrl(prog, 'https://mujo5.github.io/demirfit/');
+    expect(url).toContain('?importProgram=');
+    const token = new URL(url).searchParams.get('importProgram')!;
+    const decoded = decodeProgramFromToken(token);
+    expect(decoded).not.toBeNull();
+    expect(decoded?.name).toBe('Berlika Güç & Şekillenme Planı');
+    expect(decoded?.days).toHaveLength(3);
+    expect(decodeProgramFromToken('bozuk-token!!!')).toBeNull();
+  });
+
+  it('drives 4-minute HIIT Tabata work/rest/done states cleanly', () => {
+    const start = getTabataState(0);
+    expect(start.round).toBe(1);
+    expect(start.phase).toBe('work');
+    expect(start.remainingInPhase).toBe(20);
+
+    const rest = getTabataState(22);
+    expect(rest.round).toBe(1);
+    expect(rest.phase).toBe('rest');
+    expect(rest.remainingInPhase).toBe(8);
+
+    const done = getTabataState(240);
+    expect(done.phase).toBe('done');
+    expect(done.totalRemaining).toBe(0);
   });
 });

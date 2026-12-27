@@ -1,9 +1,9 @@
 import Foundation
 
-/// Shared complication data persisted via App Group (`group.com.demirfit.shared`).
+/// Shared complication data persisted via App Group (`group.com.muhsin.demirfit`).
 /// Pure Foundation so DemirFitCore stays platform-independent.
 public struct WatchComplicationSnapshot: Codable, Sendable, Equatable {
-    public static let appGroupId = "group.com.demirfit.shared"
+    public static let appGroupId = "group.com.muhsin.demirfit"
     public static let storageKey = "demirfit_watch_complication_snapshot_v1"
 
     public let gymName: String

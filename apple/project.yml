@@ -26,8 +26,8 @@ targets:
       path: DemirFitApp/Info.plist
       properties:
         CFBundleDisplayName: DemirFit
-        NSHealthShareUsageDescription: "Nabız, aktif kalori ve vücut ağırlığı verilerini antrenman takibi için okur."
-        NSHealthUpdateUsageDescription: "Tamamlanan kuvvet antrenmanlarını ve ölçümlerini Apple Sağlık'a kaydeder."
+        NSHealthShareUsageDescription: "Nabız, HRV, dinlenme nabzı, uyku, VO2max, 1 dk nabız düşüşü, manşonlu tansiyon ve vücut ağırlığı verilerini antrenman güvenliği ve takibi için okur."
+        NSHealthUpdateUsageDescription: "Tamamlanan kuvvet antrenmanlarını, vücut ölçümlerini ve manşonlu tansiyon kayıtlarını Apple Sağlık'a kaydeder."
         NSSupportsLiveActivities: true
         UILaunchScreen: {}
 
@@ -47,8 +47,8 @@ targets:
         CFBundleDisplayName: DemirFit Watch
         WKCompanionAppBundleIdentifier: com.muhsin.DemirFitApp
         WKRunsIndependentlyOfCompanionApp: true
-        NSHealthShareUsageDescription: "Antrenman sırasında canlı nabız ve kalori verilerini okur."
-        NSHealthUpdateUsageDescription: "Antrenman oturumlarını Apple Sağlık'a kaydeder."
+        NSHealthShareUsageDescription: "Canlı nabız, HRV, dinlenme nabzı, yüzme mesafesi ve kulaç verilerini okur."
+        NSHealthUpdateUsageDescription: "Antrenman oturumlarını, yüzme turlarını ve soğuma seanslarını Apple Sağlık'a kaydeder."
         NSMotionUsageDescription: "Otomatik tekrar sayımı ve tempo (eksantrik/konsantrik) analizi için bilek hareket sensörünü kullanır."
         UIBackgroundModes:
           - workout-processing
@@ -60,6 +60,8 @@ targets:
       - DemirFitWatchWidgets
     entitlements:
       path: DemirFitWatchWidgets/DemirFitWatchWidgets.entitlements
+    dependencies:
+      - package: DemirFitCore
     info:
       path: DemirFitWatchWidgets/Info.plist
       properties:

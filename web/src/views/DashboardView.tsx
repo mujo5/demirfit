@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   CalendarOff,
@@ -23,6 +23,8 @@ import { detectStressOrIllnessSignal } from '@/engines/healthSafety';
 import { detectDeloadNeed, getMesocyclePrescription } from '@/engines/mesocycle';
 import { calculateMuscleRecovery, recommendBestNextDay } from '@/engines/recovery';
 import { calculateSEReadiness } from '@/engines/seReadiness';
+import { getTabataState } from '@/engines/shareProgram';
+import { playRestFinishedAlert, playSetCompleteClick } from '@/engines/sound';
 import { calculateStreakDays, calculateWeeklyMuscleVolume } from '@/engines/volume';
 import type {
   AppState,
@@ -60,6 +62,41 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 }) => {
   const [swimLapsInput, setSwimLapsInput] = useState(12);
   const [recoveryNotice, setRecoveryNotice] = useState<string | null>(null);
+  const [tabataOpen, setTabataOpen] = useState(false);
+  const [tabataRunning, setTabataRunning] = useState(false);
+  const [tabataSec, setTabataSec] = useState(0);
+  const tabataState = getTabataState(tabataSec);
+
+  useEffect(() => {
+    if (!tabataRunning) return;
+    const id = window.setInterval(() => {
+      setTabataSec((prev) => {
+        const next = prev + 1;
+        const curPhase = getTabataState(prev).phase;
+        const nextState = getTabataState(next);
+        if (nextState.phase !== curPhase) {
+          if (nextState.phase === 'done') {
+            playRestFinishedAlert();
+            setTabataRunning(false);
+            onAddCardioRecoveryLog({
+              id: `cr-tabata-${Date.now()}`,
+              date: new Date().toISOString().slice(0, 10),
+              type: 'cardio',
+              title: 'HIIT Tabata (4 dk · 8 Tur)',
+              durationMinutes: 4,
+              calories: 52,
+            });
+            setRecoveryNotice('+4 dk HIIT Tabata kaydedildi ✓');
+            setTimeout(() => setRecoveryNotice(null), 3000);
+          } else {
+            playSetCompleteClick();
+          }
+        }
+        return next >= 240 ? 240 : next;
+      });
+    }, 1000);
+    return () => clearInterval(id);
+  }, [tabataRunning, onAddCardioRecoveryLog]);
   const [editingReadiness, setEditingReadiness] = useState(false);
   const readinessData: WatchSEReadinessInput = state.watchSEReadiness ?? {
     date: new Date().toISOString().slice(0, 10),
@@ -550,7 +587,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <p className="mt-1 text-[10px] text-emerald-300">{recoveryNotice}</p>
             )}
           </div>
-          <div className="flex gap-1.5">
+          <div className="flex flex-wrap gap-1.5">
             <button
               type="button"
               onClick={() => {
@@ -570,7 +607,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               }}
               className="flex-1 rounded-xl bg-sky-400 py-1.5 text-[11px] font-bold text-[#090a0f]"
             >
-              + Havuz Kaydet
+              + Havuz
             </button>
             <button
               type="button"
@@ -590,7 +627,76 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             >
               +12d Sauna
             </button>
+            <button
+              type="button"
+              onClick={() => {
+                onAddCardioRecoveryLog({
+                  id: `cr-${Date.now()}`,
+                  date: today,
+                  type: 'cardio',
+                  title: 'Reformer Pilates (Berlika)',
+                  durationMinutes: 45,
+                  calories: 190,
+                });
+                setRecoveryNotice('+45 dk Reformer kaydedildi ✓');
+                setTimeout(() => setRecoveryNotice(null), 2500);
+              }}
+              className="rounded-xl bg-violet-500/20 border border-violet-500/40 px-2.5 py-1.5 text-[11px] font-bold text-violet-200"
+            >
+              +45d Reformer
+            </button>
+            <button
+              type="button"
+              onClick={() => setTabataOpen((v) => !v)}
+              className="rounded-xl bg-emerald-500/20 border border-emerald-500/40 px-2.5 py-1.5 text-[11px] font-bold text-emerald-200"
+            >
+              Tabata 4d
+            </button>
           </div>
+          {tabataOpen && (
+            <div className="mt-2 rounded-xl border border-emerald-500/30 bg-[#0e1017] p-2.5 space-y-2 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="font-bold text-white">
+                  HIIT Tabata · Tur {tabataState.round}/8
+                </span>
+                <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                  tabataState.phase === 'work'
+                    ? 'bg-emerald-500/20 text-emerald-300'
+                    : tabataState.phase === 'rest'
+                    ? 'bg-amber-500/20 text-amber-300'
+                    : 'bg-sky-500/20 text-sky-300'
+                }`}>
+                  {tabataState.labelTR}
+                </span>
+              </div>
+              <div className="flex items-center justify-between font-mono">
+                <span className="text-lg font-bold text-white">{tabataState.remainingInPhase}s</span>
+                <span className="text-[10px] text-slate-400">Kalan: {tabataState.totalRemaining}s</span>
+                <div className="flex gap-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (tabataState.phase === 'done') setTabataSec(0);
+                      setTabataRunning((r) => !r);
+                    }}
+                    className="rounded-lg bg-emerald-400 px-2.5 py-1 text-[10px] font-bold text-[#090a0f]"
+                  >
+                    {tabataRunning ? 'Duraklat' : 'Başlat'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTabataRunning(false);
+                      setTabataSec(0);
+                    }}
+                    className="rounded-lg border border-[#2a3042] px-2 py-1 text-[10px] text-slate-300"
+                  >
+                    Sıfırla
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 

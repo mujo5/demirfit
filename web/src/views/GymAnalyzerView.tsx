@@ -9,12 +9,16 @@ import {
   Check,
   CheckCircle2,
   Clock,
+  Copy,
   Download,
   ExternalLink,
+  Link2,
   MapPin,
   Phone,
   RotateCcw,
   Search,
+  ShieldCheck,
+  Smartphone,
   Sparkles,
   Trash2,
   Upload,
@@ -26,6 +30,7 @@ import { EQUIPMENT, EQUIPMENT_CATEGORY_LABELS, EXERCISE_MAP } from '@/data/catal
 import { downloadTextFile, generateProgramICS } from '@/engines/exportIntegrations';
 import { analyzeGymInput } from '@/engines/gymAnalyzer';
 import { generateProgramForGym } from '@/engines/programGenerator';
+import { encodeProgramToShareUrl } from '@/engines/shareProgram';
 import {
   analyzeMachinePhotoWithGemini,
   getStoredGeminiKey,
@@ -906,6 +911,18 @@ export const GymAnalyzerView: React.FC<GymAnalyzerViewProps> = ({
                   <button
                     type="button"
                     onClick={() => {
+                      const shareUrl = encodeProgramToShareUrl(previewProgram);
+                      navigator.clipboard?.writeText(shareUrl).catch(() => {});
+                      flash('Paylaşım linki panoya kopyalandı! Arkadaşına veya iPhone\'una gönder.');
+                    }}
+                    className="flex items-center gap-1.5 rounded-xl border border-violet-500/40 bg-violet-500/15 px-3.5 py-2.5 text-xs font-bold text-violet-200 hover:bg-violet-500/25"
+                  >
+                    <Link2 className="h-3.5 w-3.5" />
+                    Paylaşım Linki
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
                       onSaveProgram(previewProgram, true);
                       flash('Program kaydedildi ve Bugün ekranında aktif edildi!');
                     }}
@@ -967,6 +984,18 @@ export const GymAnalyzerView: React.FC<GymAnalyzerViewProps> = ({
                     <div className="flex items-center gap-1 shrink-0">
                       <button
                         type="button"
+                        onClick={() => {
+                          const shareUrl = encodeProgramToShareUrl(prog);
+                          navigator.clipboard?.writeText(shareUrl).catch(() => {});
+                          flash(`${prog.name} paylaşım linki kopyalandı!`);
+                        }}
+                        title="Paylaşım linki kopyala"
+                        className="rounded-lg border border-violet-500/30 bg-violet-500/10 px-2 py-1 text-[10px] font-semibold text-violet-200"
+                      >
+                        Link
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => exportProgramToCalendar(prog)}
                         className="rounded-lg border border-sky-500/30 bg-sky-500/10 px-2 py-1 text-[10px] font-semibold text-sky-300"
                       >
@@ -997,6 +1026,45 @@ export const GymAnalyzerView: React.FC<GymAnalyzerViewProps> = ({
           )}
         </div>
       )}
+
+      {/* iPhone USB & Apple Watch SE Kurulum Merkezi */}
+      <div className="rounded-3xl border border-cyan-500/30 bg-[#12141c] p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Smartphone className="h-5 w-5 text-cyan-400" />
+            <div>
+              <h3 className="text-sm font-bold text-white">iPhone USB & Apple Watch SE Kurulum Merkezi</h3>
+              <p className="text-[11px] text-slate-400">
+                Mac&apos;te Xcode kurulduğunda tek komutla tüm native uygulamayı ve Watch SE eşlikçisini yükle.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              const cmd = 'bash /Users/muhsin/.gemini/antigravity/scratch/demirfit/scripts/deploy_to_iphone.sh';
+              navigator.clipboard?.writeText(cmd).catch(() => {});
+              flash('USB kurulum komutu panoya kopyalandı.');
+            }}
+            className="flex items-center gap-1.5 rounded-xl bg-cyan-400/20 border border-cyan-500/40 px-3 py-2 text-[11px] font-bold text-cyan-200 hover:bg-cyan-400/30"
+          >
+            <Copy className="h-3.5 w-3.5" /> Komutu Kopyala
+          </button>
+        </div>
+        <div className="grid gap-2 text-[11px] sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            '1. iPhone Geliştirici Modu açık',
+            '2. Watch SE AssistiveTouch aktif',
+            '3. Düşme Algılama & Tıbbi Kimlik',
+            '4. Apple Sağlık Manşonlu Tansiyon',
+          ].map((item) => (
+            <div key={item} className="flex items-center gap-1.5 rounded-xl border border-[#232736] bg-[#0e1017] px-3 py-2 text-slate-300">
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+              <span>{item}</span>
+            </div>
+          ))}
+        </div>
+      </div>
 
       {/* Native Apple Watch Info + Backup */}
       <div className="rounded-3xl border border-[#232736] bg-[#12141c] p-5 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
