@@ -21,6 +21,7 @@ public final class WatchStandaloneStore: ObservableObject {
     @Published public var machineNotesByExercise: [String: String] = [:]
     @Published public var mesocycleWeek: Int = 1
     @Published public var isDeloadActive: Bool = false
+    @Published public var morningReadiness: SEReadinessReport?
 
     private init() {
         let berlika = catalog.gymById["berlika-meram"] ?? catalog.gyms[0]
@@ -224,6 +225,26 @@ public final class WatchStandaloneStore: ObservableObject {
             s.completed ? s : WorkoutSetLog(id: s.id, type: s.type, weight: target.weight, reps: target.reps, rpe: target.rpe, completed: false)
         }
         activeWorkout = w
+    }
+
+    public func recommendedMotionProfile(for exerciseId: String) -> ExerciseMotionProfile {
+        let lower = exerciseId.lowercased()
+        if lower.contains("curl") { return .curlArc }
+        if lower.contains("row") || lower.contains("pull") || lower.contains("face-pull") { return .horizontalPull }
+        if lower.contains("squat") || lower.contains("leg") || lower.contains("lunge") || lower.contains("calf") { return .lowerBody }
+        return .verticalPress
+    }
+
+    public func syncComplicationSnapshot(weeklyWorkouts: Int) {
+        let nextTitle = activeProgram.days.first?.name ?? "Antrenman"
+        let snap = WatchComplicationSnapshot(
+            gymName: activeGym.name.components(separatedBy: "(").first?.trimmingCharacters(in: .whitespaces) ?? "Berlika",
+            nextDayTitle: nextTitle,
+            weeklyWorkouts: weeklyWorkouts,
+            readinessScore: morningReadiness?.score,
+            isClosedToday: isClosedToday
+        )
+        snap.save()
     }
 
     public func finishAndQueueForIPhone(calories: Int, avgHr: Int?) {

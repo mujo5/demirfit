@@ -14,6 +14,12 @@ import { detectDeloadNeed, getMesocyclePrescription } from '@/engines/mesocycle'
 import { calculatePlates, estimated1RM, getOverloadSuggestion } from '@/engines/overload';
 import { generateProgramForGym } from '@/engines/programGenerator';
 import { calculateMuscleRecovery, recommendBestNextDay } from '@/engines/recovery';
+import {
+  calculateSEReadiness,
+  calculateSwimSwolf,
+  estimateSEBatteryDrain,
+  evaluateZone2Lock,
+} from '@/engines/seReadiness';
 import { loadState } from '@/engines/storage';
 import { calculateTDEEAndTargets } from '@/engines/tdee';
 import { calculatePersonalRecords, calculateWeeklyMuscleVolume } from '@/engines/volume';
@@ -482,5 +488,54 @@ describe('DemirFit Engines', () => {
     } finally {
       (globalThis as { localStorage?: unknown }).localStorage = prev;
     }
+  });
+
+  it('calculates Apple Watch SE morning readiness score for peak and fatigued states', () => {
+    const peak = calculateSEReadiness(
+      { date: '2026-12-27', hrvMs: 62, restingHrBpm: 56, sleepHours: 8.1, baselineHrvMs: 50, baselineRhrBpm: 60 },
+      45,
+    );
+    expect(peak.score).toBeGreaterThanOrEqual(78);
+    expect(peak.tier).toBe('Tam Yük');
+    expect(peak.loadMultiplier).toBe(1.0);
+
+    const low = calculateSEReadiness(
+      { date: '2026-12-27', hrvMs: 32, restingHrBpm: 67, sleepHours: 4.8, baselineHrvMs: 50, baselineRhrBpm: 60 },
+      88,
+    );
+    expect(low.score).toBeLessThan(55);
+    expect(low.tier).toBe('Aktif Toparlanma');
+    expect(low.loadMultiplier).toBe(0.82);
+  });
+
+  it('computes 25m pool swim SWOLF score and efficiency rating', () => {
+    const swim = calculateSwimSwolf(400, 384, 240, 25);
+    expect(swim.laps).toBe(16);
+    expect(swim.pacePer100mSec).toBe(96);
+    expect(swim.swolf).toBe(39);
+    expect(swim.efficiencyTR).toBe('İyi');
+  });
+
+  it('evaluates Karvonen Zone 2 lock states accurately', () => {
+    const below = evaluateZone2Lock(120, 29, 60);
+    expect(below.inZone).toBe(false);
+    expect(below.cueTR).toBe('Hızlan (↑)');
+
+    const inside = evaluateZone2Lock(145, 29, 60);
+    expect(inside.inZone).toBe(true);
+    expect(inside.cueTR).toBe('Hedef Bölge 2 ✓');
+
+    const above = evaluateZone2Lock(165, 29, 60);
+    expect(above.inZone).toBe(false);
+    expect(above.cueTR).toBe('Yavaşla (↓)');
+  });
+
+  it('estimates Apple Watch SE battery drain and motion-sleep savings', () => {
+    const saved = estimateSEBatteryDrain(60, 'strength', true);
+    const full = estimateSEBatteryDrain(60, 'strength', false);
+    expect(saved.drainPercent).toBe(9);
+    expect(saved.savedPercent).toBe(4);
+    expect(full.drainPercent).toBe(13);
+    expect(full.savedPercent).toBe(0);
   });
 });

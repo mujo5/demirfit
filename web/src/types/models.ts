@@ -286,6 +286,21 @@ export interface CardioRecoveryLog {
   notes?: string;
 }
 
+export interface WatchSEReadinessInput {
+  date: string; // YYYY-MM-DD
+  hrvMs: number;        // Watch SE HealthKit SDNN (örn. 48 ms)
+  restingHrBpm: number; // Watch SE Dinlenme Nabzı (örn. 58 bpm)
+  sleepHours: number;   // Watch SE Uyku Süresi (örn. 7.4 saat)
+  baselineHrvMs?: number;
+  baselineRhrBpm?: number;
+}
+
+export type ExerciseMotionProfile =
+  | 'vertical_press'
+  | 'horizontal_pull'
+  | 'curl_arc'
+  | 'lower_body';
+
 export interface AppState {
   activeProgramId: string;
   nextDayIndex: number;
@@ -305,6 +320,7 @@ export interface AppState {
   nutritionTargets: NutritionTargets;
   userBiometrics?: UserBiometrics;
   voiceCoachEnabled?: boolean;
+  watchSEReadiness?: WatchSEReadinessInput;
 }
 
 export type NavTab = 'dashboard' | 'library' | 'workout' | 'progress' | 'body' | 'profile';

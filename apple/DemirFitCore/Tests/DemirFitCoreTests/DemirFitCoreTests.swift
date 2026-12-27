@@ -86,4 +86,35 @@ final class DemirFitCoreTests: XCTestCase {
         let rolling = TrainingAnalyticsEngine.rollingWeightAverage(measurements: weights, window: 3)
         XCTAssertEqual(rolling.last?.rollingAvgKg, 79.0)
     }
+
+    func testWatchSEProEngines() {
+        let high = SEReadinessEngine.calculateReadiness(
+            input: SEReadinessInput(hrvMs: 62, restingHrBpm: 56, sleepHours: 8.1, baselineHrvMs: 50, baselineRhrBpm: 60),
+            previousStrain: 45
+        )
+        XCTAssertGreaterThanOrEqual(high.score, 78)
+        XCTAssertEqual(high.tierTR, "Tam Yük")
+
+        let low = SEReadinessEngine.calculateReadiness(
+            input: SEReadinessInput(hrvMs: 32, restingHrBpm: 67, sleepHours: 4.8, baselineHrvMs: 50, baselineRhrBpm: 60),
+            previousStrain: 88
+        )
+        XCTAssertLessThan(low.score, 55)
+        XCTAssertEqual(low.tierTR, "Aktif Toparlanma")
+
+        let lockIn = SEReadinessEngine.evaluateZone2Lock(currentHr: 145, age: 29, restingHr: 60)
+        XCTAssertTrue(lockIn.inZone)
+
+        let swim = WatchBiometricsEngine.swimLapSummary(distanceMeters: 400, elapsedSeconds: 384, poolLengthMeters: 25, strokeCount: 240)
+        XCTAssertEqual(swim.laps, 16)
+        XCTAssertEqual(swim.swolfScore, 39)
+
+        let bat = SEReadinessEngine.estimateSEBatteryDrain(durationMinutes: 60, mode: .strength, motionSleepEnabled: true)
+        XCTAssertEqual(bat.drainPercent, 9)
+        XCTAssertEqual(bat.savedPercent, 4)
+
+        let analyzer = RepCadenceAnalyzer(profile: .horizontalPull)
+        analyzer.configure(profile: .curlArc)
+        XCTAssertGreaterThan(ExerciseMotionProfile.curlArc.project(ax: 0, ay: 1, az: 0, rotX: 2), 1.0)
+    }
 }

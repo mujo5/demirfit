@@ -1,5 +1,62 @@
 import Foundation
 
+public enum ExerciseMotionProfile: String, Codable, Sendable, CaseIterable {
+    case verticalPress = "vertical_press"
+    case horizontalPull = "horizontal_pull"
+    case curlArc = "curl_arc"
+    case lowerBody = "lower_body"
+
+    public var labelTR: String {
+        switch self {
+        case .verticalPress: return "Dikey İtiş"
+        case .horizontalPull: return "Yatay Çekiş"
+        case .curlArc: return "Curl Yayı"
+        case .lowerBody: return "Alt Vücut"
+        }
+    }
+
+    public var upperThreshold: Double {
+        switch self {
+        case .verticalPress: return 0.18
+        case .horizontalPull: return 0.15
+        case .curlArc: return 0.22
+        case .lowerBody: return 0.20
+        }
+    }
+
+    public var lowerThreshold: Double {
+        switch self {
+        case .verticalPress: return -0.16
+        case .horizontalPull: return -0.14
+        case .curlArc: return -0.20
+        case .lowerBody: return -0.18
+        }
+    }
+
+    public var minRepDurationSec: TimeInterval {
+        switch self {
+        case .verticalPress: return 0.70
+        case .horizontalPull: return 0.65
+        case .curlArc: return 0.55
+        case .lowerBody: return 0.85
+        }
+    }
+
+    /// Projects 3D wrist linear acceleration + pitch rotation onto the primary movement axis.
+    public func project(ax: Double, ay: Double, az: Double, rotX: Double = 0) -> Double {
+        switch self {
+        case .verticalPress:
+            return ay + az * 0.6
+        case .horizontalPull:
+            return az + ax * 0.5
+        case .curlArc:
+            return rotX * 0.25 + ay * 0.7
+        case .lowerBody:
+            return ay * 0.9 + az * 0.3
+        }
+    }
+}
+
 public struct RepCadenceSnapshot: Sendable, Equatable {
     public let repCount: Int
     public let lastEccentricSec: Double
@@ -38,9 +95,9 @@ public final class RepCadenceAnalyzer: @unchecked Sendable {
     }
 
     private let alpha = 0.22
-    private let upperThreshold: Double
-    private let lowerThreshold: Double
-    private let minRepDurationSec: TimeInterval
+    private var upperThreshold: Double
+    private var lowerThreshold: Double
+    private var minRepDurationSec: TimeInterval
 
     private var filteredValue: Double?
     private var phase: Phase = .neutral
@@ -59,6 +116,21 @@ public final class RepCadenceAnalyzer: @unchecked Sendable {
         self.upperThreshold = upperThreshold
         self.lowerThreshold = lowerThreshold
         self.minRepDurationSec = minRepDurationSec
+    }
+
+    public convenience init(profile: ExerciseMotionProfile) {
+        self.init(
+            upperThreshold: profile.upperThreshold,
+            lowerThreshold: profile.lowerThreshold,
+            minRepDurationSec: profile.minRepDurationSec
+        )
+    }
+
+    public func configure(profile: ExerciseMotionProfile) {
+        self.upperThreshold = profile.upperThreshold
+        self.lowerThreshold = profile.lowerThreshold
+        self.minRepDurationSec = profile.minRepDurationSec
+        reset()
     }
 
     public func reset() {

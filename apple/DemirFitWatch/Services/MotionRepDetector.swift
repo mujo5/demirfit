@@ -10,7 +10,14 @@ public final class MotionRepDetector: ObservableObject {
     private let analyzer = RepCadenceAnalyzer()
 
     @Published public var isTracking = false
+    @Published public var activeProfile: ExerciseMotionProfile = .verticalPress
     @Published public var snapshot = RepCadenceSnapshot()
+
+    public func setProfile(_ profile: ExerciseMotionProfile) {
+        activeProfile = profile
+        analyzer.configure(profile: profile)
+        snapshot = RepCadenceSnapshot()
+    }
 
     public func startSetTracking() {
         guard motionManager.isDeviceMotionAvailable else { return }
@@ -22,8 +29,8 @@ public final class MotionRepDetector: ObservableObject {
         motionManager.startDeviceMotionUpdates(to: .main) { [weak self] motion, _ in
             guard let self, let motion else { return }
             let ua = motion.userAcceleration
-            // Primary vertical/forward axis combined smoothly
-            let mag = ua.y + ua.z * 0.6
+            let rotX = motion.rotationRate.x
+            let mag = self.activeProfile.project(ax: ua.x, ay: ua.y, az: ua.z, rotX: rotX)
             let next = self.analyzer.feedSample(magnitude: mag, timestamp: motion.timestamp)
             if next != self.snapshot {
                 self.snapshot = next

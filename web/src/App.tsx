@@ -455,6 +455,9 @@ export function App() {
                   cardioRecoveryLogs: [log, ...prev.cardioRecoveryLogs],
                 }))
               }
+              onUpdateWatchReadiness={(next) =>
+                setState((prev) => ({ ...prev, watchSEReadiness: next }))
+              }
             />
           )}
 
@@ -631,6 +634,7 @@ export function App() {
             availableEquipmentIds={state.gymProfile.availableEquipmentIds}
             customExercises={state.customExercises}
             exerciseNotes={state.exerciseNotes}
+            watchReadiness={state.watchSEReadiness}
             restRemaining={restRemaining}
             restFinishedPulse={restFinishedPulse}
             onCompleteCurrentSet={handleWatchCompleteCurrentSet}

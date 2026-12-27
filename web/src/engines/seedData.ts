@@ -343,6 +343,14 @@ export function createSeedState(): AppState {
       fatG: 75,
       waterMl: 3000,
     },
+    watchSEReadiness: {
+      date: today,
+      hrvMs: 54,
+      restingHrBpm: 58,
+      sleepHours: 7.5,
+      baselineHrvMs: 50,
+      baselineRhrBpm: 59,
+    },
   };
 }
 

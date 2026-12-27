@@ -38,6 +38,7 @@ function migrateState(parsed: AppState): AppState {
       startedAt: new Date().toISOString().slice(0, 10),
     },
     cardioRecoveryLogs: Array.isArray(parsed.cardioRecoveryLogs) ? parsed.cardioRecoveryLogs : [],
+    watchSEReadiness: parsed.watchSEReadiness,
     gymProfile: parsed.gymProfile?.availableEquipmentIds?.length
       ? parsed.gymProfile
       : {

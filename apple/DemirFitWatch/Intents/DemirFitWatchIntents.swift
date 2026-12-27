@@ -75,6 +75,41 @@ public struct SuggestAlternativeIntent: AppIntent {
 }
 
 @available(watchOS 10.0, *)
+public struct LogWaterIntent: AppIntent {
+    public static var title: LocalizedStringResource = "Su Kaydet"
+    public static var description = IntentDescription("Watch SE üzerinden hızlı su tüketimi (+250/+500 ml) kaydeder.")
+
+    @Parameter(title: "Mililitre", default: 500)
+    public var milliliters: Int
+
+    public init() {}
+
+    @MainActor
+    public func perform() async throws -> some IntentResult & ProvidesDialog {
+        let key = "demirfit_watch_water_ml_today"
+        let updated = UserDefaults.standard.integer(forKey: key) + max(50, milliliters)
+        UserDefaults.standard.set(updated, forKey: key)
+        return .result(dialog: IntentDialog(stringLiteral: "\(milliliters) ml eklendi. Bugünkü Watch toplamın: \(updated) ml."))
+    }
+}
+
+@available(watchOS 10.0, *)
+public struct CheckReadinessIntent: AppIntent {
+    public static var title: LocalizedStringResource = "Bugün Hazır Mıyım?"
+    public static var description = IntentDescription("Apple Watch SE HRV, dinlenme nabzı ve uyku skoruna göre antrenman önerisi verir.")
+
+    public init() {}
+
+    @MainActor
+    public func perform() async throws -> some IntentResult & ProvidesDialog {
+        let report = WatchStandaloneStore.shared.morningReadiness
+            ?? SEReadinessEngine.calculateReadiness(input: SEReadinessInput(hrvMs: 52, restingHrBpm: 59, sleepHours: 7.4))
+        let msg = "Hazırlık skorun \(report.score) / 100. Durum: \(report.tierTR). \(report.coachNoteTR)"
+        return .result(dialog: IntentDialog(stringLiteral: msg))
+    }
+}
+
+@available(watchOS 10.0, *)
 public struct DemirFitWatchShortcuts: AppShortcutsProvider {
     public static var appShortcuts: [AppShortcut] {
         AppShortcut(
@@ -103,6 +138,18 @@ public struct DemirFitWatchShortcuts: AppShortcutsProvider {
             phrases: ["\(.applicationName) alet dolu alternatif söyle"],
             shortTitle: "Alternatif Bul",
             systemImageName: "arrow.left.arrow.right"
+        )
+        AppShortcut(
+            intent: LogWaterIntent(),
+            phrases: ["\(.applicationName) su kaydet", "\(.applicationName) 500 ml su ekle"],
+            shortTitle: "Su Kaydet",
+            systemImageName: "drop.fill"
+        )
+        AppShortcut(
+            intent: CheckReadinessIntent(),
+            phrases: ["\(.applicationName) bugün hazır mıyım", "\(.applicationName) hazırlık skorum"],
+            shortTitle: "Hazırlık Skoru",
+            systemImageName: "heart.text.square.fill"
         )
     }
 }

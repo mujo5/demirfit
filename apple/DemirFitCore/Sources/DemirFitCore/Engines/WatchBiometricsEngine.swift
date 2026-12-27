@@ -18,6 +18,22 @@ public struct SwimLapSummary: Sendable, Equatable {
     public let laps: Int
     public let meters: Int
     public let pacePer100mSec: Int?
+    public let swolfScore: Int?
+    public let efficiencyTR: String?
+
+    public init(
+        laps: Int,
+        meters: Int,
+        pacePer100mSec: Int?,
+        swolfScore: Int? = nil,
+        efficiencyTR: String? = nil
+    ) {
+        self.laps = laps
+        self.meters = meters
+        self.pacePer100mSec = pacePer100mSec
+        self.swolfScore = swolfScore
+        self.efficiencyTR = efficiencyTR
+    }
 }
 
 public enum RestHapticCue: String, Sendable, Equatable {
@@ -134,18 +150,30 @@ public enum WatchBiometricsEngine {
         )
     }
 
-    /// Computes real 25m pool laps and 100m pace from HealthKit swimming distance.
+    /// Computes real 25m pool laps, 100m pace, and SWOLF efficiency from HealthKit swimming data.
     public static func swimLapSummary(
         distanceMeters: Double,
         elapsedSeconds: Int,
-        poolLengthMeters: Double = 25.0
+        poolLengthMeters: Double = 25.0,
+        strokeCount: Int? = nil
     ) -> SwimLapSummary {
         let meters = max(0, Int(distanceMeters.rounded()))
         let laps = poolLengthMeters > 0 ? Int((distanceMeters / poolLengthMeters).rounded(.down)) : 0
         let pace: Int? = distanceMeters >= 25 && elapsedSeconds > 0
             ? Int((Double(elapsedSeconds) / (distanceMeters / 100.0)).rounded())
             : nil
-        return SwimLapSummary(laps: laps, meters: meters, pacePer100mSec: pace)
+
+        var swolf: Int? = nil
+        var eff: String? = nil
+        if let strokes = strokeCount, strokes > 0, laps > 0, elapsedSeconds > 0 {
+            let avgLapSec = Double(elapsedSeconds) / Double(laps)
+            let avgStrokesPerLap = Double(strokes) / Double(laps)
+            let val = Int((avgLapSec + avgStrokesPerLap).rounded())
+            swolf = val
+            eff = val <= 38 ? "Elit / Verimli" : (val <= 48 ? "İyi" : "Teknik Geliştirilebilir")
+        }
+
+        return SwimLapSummary(laps: laps, meters: meters, pacePer100mSec: pace, swolfScore: swolf, efficiencyTR: eff)
     }
 
     /// Distinguishable haptic pattern selector for screens-off Apple Watch SE usage.

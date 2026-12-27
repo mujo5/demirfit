@@ -1,8 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import {
+  Activity,
   ArrowLeftRight,
   BatteryCharging,
   Check,
+  ChevronDown,
+  ChevronUp,
   Droplets,
   Flame,
   Hand,
@@ -21,16 +24,34 @@ import {
 import { buildExerciseMap, EQUIPMENT_MAP } from '@/data/catalog';
 import { speakTurkish } from '@/engines/coach';
 import { findAlternatives } from '@/engines/equipment';
-import type { Exercise, WorkoutSession } from '@/types/models';
+import {
+  calculateSwimSwolf,
+  estimateSEBatteryDrain,
+  evaluateZone2Lock,
+} from '@/engines/seReadiness';
+import type {
+  Exercise,
+  ExerciseMotionProfile,
+  WatchSEReadinessInput,
+  WorkoutSession,
+} from '@/types/models';
 
-type WatchSimMode = 'strength' | 'swim' | 'sauna';
+type WatchSimMode = 'strength' | 'zone2' | 'swim' | 'sauna';
 type WatchHardware = 'se' | 'ultra';
+
+const MOTION_PROFILE_OPTIONS: Array<{ id: ExerciseMotionProfile; label: string }> = [
+  { id: 'vertical_press', label: 'Dikey İtiş' },
+  { id: 'horizontal_pull', label: 'Yatay Çekiş' },
+  { id: 'curl_arc', label: 'Curl Yayı' },
+  { id: 'lower_body', label: 'Alt Vücut' },
+];
 
 interface WatchCompanionProps {
   activeWorkout: WorkoutSession | null;
   availableEquipmentIds?: string[];
   customExercises?: Exercise[];
   exerciseNotes?: Record<string, string>;
+  watchReadiness?: WatchSEReadinessInput;
   restRemaining: number;
   restFinishedPulse: boolean;
   onCompleteCurrentSet: (rpe?: number) => void;
@@ -62,6 +83,7 @@ export const WatchCompanionModal: React.FC<WatchCompanionProps> = ({
   availableEquipmentIds = [],
   customExercises = [],
   exerciseNotes = {},
+  watchReadiness,
   restRemaining,
   restFinishedPulse,
   onCompleteCurrentSet,
@@ -84,6 +106,10 @@ export const WatchCompanionModal: React.FC<WatchCompanionProps> = ({
   const [swapMenuOpen, setSwapMenuOpen] = useState(false);
   const [modeSeconds, setModeSeconds] = useState(0);
   const [waterLock, setWaterLock] = useState(false);
+  const [motionProfile, setMotionProfile] = useState<ExerciseMotionProfile>('vertical_press');
+  const [metronomeOn, setMetronomeOn] = useState(false);
+  const [tempoTick, setTempoTick] = useState(0);
+  const [guideOpen, setGuideOpen] = useState(false);
 
   const isResting = restRemaining > 0;
   const isSE = hardware === 'se';
@@ -101,7 +127,17 @@ export const WatchCompanionModal: React.FC<WatchCompanionProps> = ({
     const id = window.setInterval(() => {
       setHeartRate((prev) => {
         const target =
-          mode === 'sauna' ? 142 : mode === 'swim' ? 136 : !activeWorkout ? 70 : isResting ? 116 : 150;
+          mode === 'sauna'
+            ? 142
+            : mode === 'swim'
+            ? 136
+            : mode === 'zone2'
+            ? 144
+            : !activeWorkout
+            ? 70
+            : isResting
+            ? 116
+            : 150;
         const drift = (target - prev) * 0.25 + (Math.random() * 6 - 3);
         const next = Math.round(Math.max(64, Math.min(176, prev + drift)));
         if (!isResting && next > peakHr) setPeakHr(next);
@@ -110,6 +146,15 @@ export const WatchCompanionModal: React.FC<WatchCompanionProps> = ({
     }, 1500);
     return () => clearInterval(id);
   }, [activeWorkout, isResting, mode, peakHr]);
+
+  // 3-1-1 eyes-free tempo metronome during active strength sets
+  useEffect(() => {
+    if (!metronomeOn || mode !== 'strength' || isResting) return;
+    const id = window.setInterval(() => {
+      setTempoTick((t) => (t + 1) % 5);
+    }, 1000);
+    return () => clearInterval(id);
+  }, [metronomeOn, mode, isResting]);
 
   // Mode timer (for swim / sauna)
   useEffect(() => {
@@ -191,6 +236,16 @@ export const WatchCompanionModal: React.FC<WatchCompanionProps> = ({
   const restReady = isResting && zoneInfo.zone <= 2 && hrrDrop >= 22;
   const swimLaps = Math.floor(modeSeconds / 24);
   const swimMeters = swimLaps * 25;
+  const swimStrokes = swimLaps * 16;
+  const swimSwolf = calculateSwimSwolf(swimMeters, modeSeconds, swimStrokes, 25);
+  const zone2Lock = evaluateZone2Lock(heartRate, 29, watchReadiness?.restingHrBpm ?? 60);
+  const seBattery = estimateSEBatteryDrain(60, mode, isSE);
+  const tempoPhase =
+    tempoTick < 3
+      ? { label: `İniş (${3 - tempoTick}s)`, pct: ((tempoTick + 1) / 3) * 100, cls: 'bg-sky-400' }
+      : tempoTick === 3
+      ? { label: 'Dip Bekle (1s)', pct: 100, cls: 'bg-amber-400' }
+      : { label: 'İtiş! (1s)', pct: 100, cls: 'bg-emerald-400' };
 
   const content = (
     <div className="flex flex-col items-center">
@@ -234,7 +289,7 @@ export const WatchCompanionModal: React.FC<WatchCompanionProps> = ({
       </div>
 
       {/* Mode Switcher */}
-      <div className="mb-2.5 grid w-full grid-cols-3 gap-1 rounded-xl border border-[#232736] bg-[#0e1017] p-1 text-[10px] font-semibold">
+      <div className="mb-2.5 grid w-full grid-cols-4 gap-1 rounded-xl border border-[#232736] bg-[#0e1017] p-1 text-[9px] font-semibold">
         <button
           type="button"
           onClick={() => {
@@ -248,13 +303,24 @@ export const WatchCompanionModal: React.FC<WatchCompanionProps> = ({
         <button
           type="button"
           onClick={() => {
+            setMode('zone2');
+            setModeSeconds(0);
+            setWaterLock(false);
+          }}
+          className={`rounded-lg py-1 transition ${mode === 'zone2' ? 'bg-sky-400 text-[#090a0f]' : 'text-slate-400'}`}
+        >
+          Bölge 2
+        </button>
+        <button
+          type="button"
+          onClick={() => {
             setMode('swim');
             setModeSeconds(0);
             setWaterLock(true);
           }}
           className={`rounded-lg py-1 transition ${mode === 'swim' ? 'bg-cyan-400 text-[#090a0f]' : 'text-slate-400'}`}
         >
-          Havuz 25m
+          Havuz
         </button>
         <button
           type="button"
@@ -266,7 +332,7 @@ export const WatchCompanionModal: React.FC<WatchCompanionProps> = ({
           }}
           className={`rounded-lg py-1 transition ${mode === 'sauna' ? 'bg-orange-400 text-[#090a0f]' : 'text-slate-400'}`}
         >
-          Sauna 12d
+          Sauna
         </button>
       </div>
 
@@ -327,14 +393,36 @@ export const WatchCompanionModal: React.FC<WatchCompanionProps> = ({
                 <span className="font-mono text-4xl font-bold text-rose-400/80">{heartRate}</span>
                 <span className="text-[10px] text-slate-500">Always-On Display</span>
               </div>
+            ) : mode === 'zone2' ? (
+              <div className="my-auto flex flex-col items-center gap-2 py-3 text-center">
+                <Activity className="h-7 w-7 text-sky-400" />
+                <div className="text-xs font-bold text-sky-300">Bölge 2 Nabız Kilidi</div>
+                <div className="font-mono text-3xl font-bold">{heartRate}</div>
+                <div className="text-[10px] font-mono text-slate-400">
+                  Hedef: {zone2Lock.lowerBpm}–{zone2Lock.upperBpm} BPM
+                </div>
+                <div className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold border ${
+                  zone2Lock.inZone
+                    ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300'
+                    : 'bg-amber-500/20 border-amber-500/40 text-amber-200'
+                }`}>
+                  {zone2Lock.cueTR}
+                </div>
+                <div className="text-[8px] text-slate-500">Göz temassız AirPods + haptic yönlendirme</div>
+              </div>
             ) : mode === 'swim' ? (
-              <div className="my-auto flex flex-col items-center gap-2 py-4 text-center">
-                <Waves className="h-8 w-8 text-cyan-400" />
+              <div className="my-auto flex flex-col items-center gap-2 py-3 text-center">
+                <Waves className="h-7 w-7 text-cyan-400" />
                 <div className="text-xs font-bold text-cyan-300">Berlika Havuz · 25m</div>
                 <div className="font-mono text-3xl font-bold">
                   {swimLaps} <span className="text-xs text-slate-400">tur</span>
                 </div>
                 <div className="text-xs font-mono text-cyan-300">{swimMeters} metre</div>
+                {swimSwolf.swolf !== null && (
+                  <div className="rounded-lg bg-[#111522] border border-cyan-500/25 px-2 py-0.5 text-[9px] font-mono text-cyan-200">
+                    SWOLF {swimSwolf.swolf} · {swimSwolf.efficiencyTR}
+                  </div>
+                )}
                 <div className="rounded-full bg-cyan-500/15 border border-cyan-500/30 px-2.5 py-0.5 text-[9px] text-cyan-200">
                   💧 Su Kilidi Aktif (50m WR)
                 </div>
@@ -489,6 +577,18 @@ export const WatchCompanionModal: React.FC<WatchCompanionProps> = ({
                   </div>
                 )}
 
+                {currentSet && metronomeOn && (
+                  <div className="mb-1 rounded-xl bg-[#11131a] px-2 py-1 border border-[#232736]">
+                    <div className="flex items-center justify-between text-[8px] font-semibold text-slate-300">
+                      <span>Tempo 3-1-1</span>
+                      <span>{tempoPhase.label}</span>
+                    </div>
+                    <div className="mt-1 h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+                      <div className={`h-full transition-all duration-300 ${tempoPhase.cls}`} style={{ width: `${tempoPhase.pct}%` }} />
+                    </div>
+                  </div>
+                )}
+
                 {currentSet && (
                   <button
                     type="button"
@@ -545,10 +645,59 @@ export const WatchCompanionModal: React.FC<WatchCompanionProps> = ({
         <button type="button" onClick={() => setAutoRep((v) => !v)} className={`rounded-lg border px-2.5 py-1 font-semibold ${autoRep ? 'border-cyan-500/40 bg-cyan-500/15 text-cyan-200' : 'border-[#232736] text-slate-400'}`}>
           CoreMotion {autoRep ? 'Açık' : 'Kapalı'}
         </button>
+        <button type="button" onClick={() => setMetronomeOn((v) => !v)} className={`rounded-lg border px-2.5 py-1 font-semibold ${metronomeOn ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-200' : 'border-[#232736] text-slate-400'}`}>
+          Tempo 3-1-1
+        </button>
         {!isSE && (
           <button type="button" onClick={() => setAod((v) => !v)} className={`flex items-center gap-1 rounded-lg border px-2.5 py-1 font-semibold ${aod ? 'border-slate-500 bg-slate-800 text-white' : 'border-[#232736] text-slate-400'}`}>
             <Moon className="h-3 w-3" /> AOD
           </button>
+        )}
+      </div>
+
+      {/* Motion Sensor Profile Chips */}
+      <div className="mt-2 flex w-full flex-wrap justify-center gap-1">
+        {MOTION_PROFILE_OPTIONS.map((opt) => (
+          <button
+            key={opt.id}
+            type="button"
+            onClick={() => setMotionProfile(opt.id)}
+            className={`rounded-md px-1.5 py-0.5 text-[9px] font-medium border transition ${
+              motionProfile === opt.id
+                ? 'border-cyan-400/60 bg-cyan-500/20 text-cyan-200'
+                : 'border-[#232736] bg-[#0e1017] text-slate-500 hover:text-slate-300'
+            }`}
+          >
+            {opt.label}
+          </button>
+        ))}
+      </div>
+
+      {/* SE Battery Budget Badge */}
+      <div className="mt-2 flex w-full items-center justify-center gap-1 rounded-lg border border-amber-500/25 bg-amber-500/10 px-2 py-1 text-[9px] font-medium text-amber-200">
+        <BatteryCharging className="h-3 w-3 text-amber-300" />
+        <span>
+          60 dk SE pil tahmini: ~%{seBattery.drainPercent}
+          {seBattery.savedPercent > 0 ? ` (sensör uykusu ile %${seBattery.savedPercent} tasarruf)` : ''}
+        </span>
+      </div>
+
+      {/* Collapsible Setup Guide Drawer */}
+      <div className="mt-2 w-full rounded-xl border border-[#232736] bg-[#0e1017] overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setGuideOpen((v) => !v)}
+          className="flex w-full items-center justify-between px-3 py-2 text-[10px] font-semibold text-slate-200"
+        >
+          <span>Bugünden Watch SE Kurulum Rehberi (3 Adım)</span>
+          {guideOpen ? <ChevronUp className="h-3.5 w-3.5 text-slate-400" /> : <ChevronDown className="h-3.5 w-3.5 text-slate-400" />}
+        </button>
+        {guideOpen && (
+          <ol className="space-y-1.5 border-t border-[#232736] px-3 py-2 text-[10px] text-slate-300 leading-snug">
+            <li><strong>1. AssistiveTouch:</strong> Watch → Ayarlar → Erişilebilirlik → AssistiveTouch → El Hareketleri ile tek el sıkıştırma/yumruk onayı.</li>
+            <li><strong>2. AirPods Sesli Koç:</strong> AOD olmadığı için <em>Bölge 2</em> ve dinlenme uyarılarını ekrana bakmadan kulaktan al.</li>
+            <li><strong>3. Apple Sağlık Kestirmesi:</strong> Bitir ekranındaki <em>Apple Sağlık&apos;a Gönder</em> ile tüm seansları aktivite halkalarına yaz.</li>
+          </ol>
         )}
       </div>
     </div>

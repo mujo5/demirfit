@@ -162,6 +162,20 @@ struct WatchActiveWorkoutView: View {
                         .font(.system(size: 9, weight: .bold))
                         .foregroundStyle(.red)
                 }
+            } else if workoutManager.mode == .cardioZone2 {
+                Label("Bölge 2 Nabız Kilidi", systemImage: "heart.circle.fill")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(.blue)
+                Text("\(workoutManager.heartRateBpm > 0 ? workoutManager.heartRateBpm : 128) BPM")
+                    .font(.title2.monospacedDigit().bold())
+                if let lock = workoutManager.zone2Lock {
+                    Text("Hedef: \(lock.lowerBpm)–\(lock.upperBpm) BPM")
+                        .font(.caption2.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                    Text(lock.cueTR)
+                        .font(.caption.bold())
+                        .foregroundStyle(lock.inZone ? .green : .yellow)
+                }
             } else if workoutManager.mode == .berlikaSwim25m {
                 Label("Berlika 25m · Su Kilidi \(workoutManager.waterLockEnabled ? "Açık" : "Kapalı")", systemImage: "drop.fill")
                     .font(.system(size: 10, weight: .semibold))
@@ -181,6 +195,11 @@ struct WatchActiveWorkoutView: View {
                     Text(String(format: "Tempo: %d:%02d / 100m", pace / 60, pace % 60))
                         .font(.caption2.monospacedDigit())
                         .foregroundStyle(.secondary)
+                }
+                if let swolf = workoutManager.swimSwolfScore {
+                    Text("SWOLF: \(swolf) · \(workoutManager.swimEfficiencyTR ?? "")")
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundStyle(.cyan)
                 }
             } else {
                 // SE 40/44mm 3-way Crown Switcher: Kg / Tekrar / RPE
@@ -228,24 +247,40 @@ struct WatchActiveWorkoutView: View {
                     }
                 }
 
-                // Battery-aware CoreMotion status
+                // Battery-aware CoreMotion status & Tempo 3-1-1 toggle
                 HStack(spacing: 4) {
                     Circle()
                         .fill(workoutManager.isMotionSleepingForBattery ? Color.orange : Color.cyan)
                         .frame(width: 6, height: 6)
                     if workoutManager.isMotionSleepingForBattery {
-                        Text("Pil Koruma: Sensör Uykuda")
+                        Text("Pil Koruma: Uyku")
                             .font(.system(size: 8))
                             .foregroundStyle(.orange)
+                    } else if workoutManager.tempoMetronomeEnabled && !workoutManager.tempoPhaseLabelTR.isEmpty {
+                        Text(workoutManager.tempoPhaseLabelTR)
+                            .font(.system(size: 8, weight: .bold))
+                            .foregroundStyle(.green)
                     } else if motionDetector.snapshot.repCount > 0 {
                         Text("AI: \(motionDetector.snapshot.repCount)t · \(String(format: "%.1f", motionDetector.snapshot.avgEccentricSec))↓/\(String(format: "%.1f", motionDetector.snapshot.avgConcentricSec))↑s")
                             .font(.system(size: 8, weight: .semibold))
                             .foregroundStyle(.cyan)
                     } else {
-                        Text("Sensör: 50Hz Aktif")
+                        Text("50Hz Aktif")
                             .font(.system(size: 8))
                             .foregroundStyle(.secondary)
                     }
+                    Spacer()
+                    Button {
+                        workoutManager.tempoMetronomeEnabled.toggle()
+                    } label: {
+                        Text(workoutManager.tempoMetronomeEnabled ? "3-1-1 ✓" : "3-1-1")
+                            .font(.system(size: 7, weight: .bold))
+                            .padding(.horizontal, 4)
+                            .padding(.vertical, 2)
+                            .background(workoutManager.tempoMetronomeEnabled ? Color.green.opacity(0.25) : Color.white.opacity(0.1))
+                            .clipShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
                 }
 
                 completeButton

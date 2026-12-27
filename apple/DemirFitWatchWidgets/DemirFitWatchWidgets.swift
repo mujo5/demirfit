@@ -1,3 +1,4 @@
+import DemirFitCore
 import SwiftUI
 import WidgetKit
 
@@ -6,6 +7,7 @@ struct DemirFitComplicationEntry: TimelineEntry {
     let gymName: String
     let nextDayTitle: String
     let weeklyWorkouts: Int
+    let readinessScore: Int?
     let isClosedToday: Bool
 }
 
@@ -16,22 +18,47 @@ struct DemirFitComplicationProvider: TimelineProvider {
             gymName: "Berlika",
             nextDayTitle: "Üst Vücut A",
             weeklyWorkouts: 3,
+            readinessScore: 82,
             isClosedToday: false
         )
     }
 
     func getSnapshot(in context: Context, completion: @escaping (DemirFitComplicationEntry) -> Void) {
-        completion(placeholder(in: context))
+        if let snap = WatchComplicationSnapshot.load() {
+            completion(DemirFitComplicationEntry(
+                date: Date(),
+                gymName: snap.gymName,
+                nextDayTitle: snap.nextDayTitle,
+                weeklyWorkouts: snap.weeklyWorkouts,
+                readinessScore: snap.readinessScore,
+                isClosedToday: snap.isClosedToday
+            ))
+        } else {
+            completion(placeholder(in: context))
+        }
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<DemirFitComplicationEntry>) -> Void) {
-        let entry = DemirFitComplicationEntry(
-            date: Date(),
-            gymName: "Berlika",
-            nextDayTitle: "Üst Vücut A",
-            weeklyWorkouts: 3,
-            isClosedToday: Calendar.current.component(.weekday, from: Date()) == 2
-        )
+        let entry: DemirFitComplicationEntry
+        if let snap = WatchComplicationSnapshot.load() {
+            entry = DemirFitComplicationEntry(
+                date: Date(),
+                gymName: snap.gymName,
+                nextDayTitle: snap.nextDayTitle,
+                weeklyWorkouts: snap.weeklyWorkouts,
+                readinessScore: snap.readinessScore,
+                isClosedToday: snap.isClosedToday
+            )
+        } else {
+            entry = DemirFitComplicationEntry(
+                date: Date(),
+                gymName: "Berlika",
+                nextDayTitle: "Üst Vücut A",
+                weeklyWorkouts: 0,
+                readinessScore: nil,
+                isClosedToday: Calendar.current.component(.weekday, from: Date()) == 2
+            )
+        }
         let nextUpdate = Calendar.current.date(byAdding: .hour, value: 1, to: Date()) ?? Date()
         completion(Timeline(entries: [entry], policy: .after(nextUpdate)))
     }
@@ -58,9 +85,15 @@ struct DemirFitComplicationView: View {
                 Text(entry.isClosedToday ? "Pazartesi Kapalı" : entry.nextDayTitle)
                     .font(.caption.bold())
                     .lineLimit(1)
-                Text("Hafta: \(entry.weeklyWorkouts)/4 gün")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+                if let score = entry.readinessScore {
+                    Text("Hafta: \(entry.weeklyWorkouts)/4 · Hazır \(score)")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                } else {
+                    Text("Hafta: \(entry.weeklyWorkouts)/4 gün")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
             }
         case .accessoryInline:
             Text(entry.isClosedToday ? "Berlika Kapalı" : "DemirFit: \(entry.nextDayTitle)")

@@ -21,8 +21,16 @@ import { buildExerciseMap, EQUIPMENT, EXERCISES, PROGRAMS } from '@/data/catalog
 import { isExerciseAvailable } from '@/engines/equipment';
 import { detectDeloadNeed, getMesocyclePrescription } from '@/engines/mesocycle';
 import { calculateMuscleRecovery, recommendBestNextDay } from '@/engines/recovery';
+import { calculateSEReadiness } from '@/engines/seReadiness';
 import { calculateStreakDays, calculateWeeklyMuscleVolume } from '@/engines/volume';
-import type { AppState, CardioRecoveryLog, MesocycleState, NavTab, ProgramDay } from '@/types/models';
+import type {
+  AppState,
+  CardioRecoveryLog,
+  MesocycleState,
+  NavTab,
+  ProgramDay,
+  WatchSEReadinessInput,
+} from '@/types/models';
 
 interface DashboardViewProps {
   state: AppState;
@@ -33,6 +41,7 @@ interface DashboardViewProps {
   onOpenGenerator: () => void;
   onUpdateMesocycle: (next: MesocycleState) => void;
   onAddCardioRecoveryLog: (log: CardioRecoveryLog) => void;
+  onUpdateWatchReadiness?: (next: WatchSEReadinessInput) => void;
 }
 
 const TURKISH_WEEKDAYS = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
@@ -46,9 +55,23 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onOpenGenerator,
   onUpdateMesocycle,
   onAddCardioRecoveryLog,
+  onUpdateWatchReadiness,
 }) => {
   const [swimLapsInput, setSwimLapsInput] = useState(12);
   const [recoveryNotice, setRecoveryNotice] = useState<string | null>(null);
+  const [editingReadiness, setEditingReadiness] = useState(false);
+  const readinessData: WatchSEReadinessInput = state.watchSEReadiness ?? {
+    date: new Date().toISOString().slice(0, 10),
+    hrvMs: 50,
+    restingHrBpm: 60,
+    sleepHours: 7.2,
+    baselineHrvMs: 50,
+    baselineRhrBpm: 60,
+  };
+  const [hrvInput, setHrvInput] = useState(readinessData.hrvMs);
+  const [rhrInput, setRhrInput] = useState(readinessData.restingHrBpm);
+  const [sleepInput, setSleepInput] = useState(readinessData.sleepHours);
+  const seReadiness = useMemo(() => calculateSEReadiness(readinessData), [readinessData]);
   const [showPwaHint, setShowPwaHint] = useState<boolean>(() => {
     try {
       const isStandalone = window.matchMedia('(display-mode: standalone)').matches;
@@ -318,6 +341,94 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <div className="h-full rounded-full bg-sky-400 transition-all" style={{ width: `${watPct}%` }} />
           </div>
         </div>
+      </div>
+
+      {/* Apple Watch SE Morning Readiness Card */}
+      <div className="rounded-2xl border border-cyan-500/30 bg-gradient-to-r from-cyan-500/10 via-[#12141c] to-[#12141c] p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-500/15 border border-cyan-500/35 font-mono text-sm font-bold text-cyan-300">
+              {seReadiness.score}
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold text-white">
+                <Watch className="h-3.5 w-3.5 text-cyan-400" />
+                <span>Watch SE Sabah Hazırlık</span>
+                <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                  seReadiness.tier === 'Tam Yük'
+                    ? 'bg-emerald-500/20 text-emerald-300'
+                    : seReadiness.tier === 'Kontrollü'
+                    ? 'bg-amber-500/20 text-amber-300'
+                    : 'bg-rose-500/20 text-rose-300'
+                }`}>
+                  {seReadiness.tier} (%{Math.round(seReadiness.loadMultiplier * 100)})
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-400">
+                HRV {readinessData.hrvMs} ms · Dinlenme {readinessData.restingHrBpm} BPM · Uyku {readinessData.sleepHours} sa
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-1.5">
+            {onUpdateWatchReadiness && (
+              <button
+                type="button"
+                onClick={() => {
+                  setHrvInput(readinessData.hrvMs);
+                  setRhrInput(readinessData.restingHrBpm);
+                  setSleepInput(readinessData.sleepHours);
+                  setEditingReadiness((v) => !v);
+                }}
+                className="rounded-xl border border-[#2a3042] bg-[#181b26] px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:border-cyan-400/50"
+              >
+                {editingReadiness ? 'Kapat' : 'Veri Gir'}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onOpenWatch}
+              className="rounded-xl bg-cyan-400/20 border border-cyan-500/40 px-2.5 py-1.5 text-[11px] font-bold text-cyan-200 hover:bg-cyan-400/30"
+            >
+              SE Pro Aç
+            </button>
+          </div>
+        </div>
+        <p className="text-[11px] text-slate-300">{seReadiness.coachNoteTR}</p>
+
+        {editingReadiness && onUpdateWatchReadiness && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              onUpdateWatchReadiness({
+                ...readinessData,
+                date: today,
+                hrvMs: Math.max(15, Number(hrvInput) || 50),
+                restingHrBpm: Math.max(35, Number(rhrInput) || 60),
+                sleepHours: Math.max(1, Math.min(14, Number(sleepInput) || 7)),
+              });
+              setEditingReadiness(false);
+            }}
+            className="grid grid-cols-2 gap-2 pt-2 border-t border-[#232736] sm:grid-cols-4"
+          >
+            <label className="text-[10px] text-slate-400 space-y-1">
+              <span>HRV (ms)</span>
+              <input type="number" min="15" max="180" value={hrvInput} onChange={(e) => setHrvInput(Number(e.target.value))} className="w-full rounded-lg border border-[#232736] bg-[#0e1017] px-2 py-1.5 text-xs text-white" />
+            </label>
+            <label className="text-[10px] text-slate-400 space-y-1">
+              <span>Dinlenme Nabız</span>
+              <input type="number" min="35" max="120" value={rhrInput} onChange={(e) => setRhrInput(Number(e.target.value))} className="w-full rounded-lg border border-[#232736] bg-[#0e1017] px-2 py-1.5 text-xs text-white" />
+            </label>
+            <label className="text-[10px] text-slate-400 space-y-1">
+              <span>Uyku (saat)</span>
+              <input type="number" step="0.1" min="1" max="14" value={sleepInput} onChange={(e) => setSleepInput(Number(e.target.value))} className="w-full rounded-lg border border-[#232736] bg-[#0e1017] px-2 py-1.5 text-xs text-white" />
+            </label>
+            <div className="flex items-end">
+              <button type="submit" className="w-full rounded-lg bg-cyan-400 py-1.5 text-xs font-bold text-[#090a0f]">
+                Kaydet
+              </button>
+            </div>
+          </form>
+        )}
       </div>
 
       {/* Mesocycle + Recovery Recommendation + Berlika Quick Pool/Sauna */}

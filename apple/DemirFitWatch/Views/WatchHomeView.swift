@@ -29,6 +29,12 @@ struct WatchHomeView: View {
                         .foregroundStyle(.cyan)
                 }
 
+                if let readiness = standaloneStore.morningReadiness {
+                    Text("Hazırlık: \(readiness.score)/100 · \(readiness.tierTR)")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundStyle(readiness.score >= 78 ? .green : (readiness.score >= 55 ? .yellow : .pink))
+                }
+
                 if standaloneStore.isClosedToday {
                     Label("Pazartesi Kapalı", systemImage: "calendar.badge.exclamationmark")
                         .font(.caption2.bold())
@@ -63,7 +69,19 @@ struct WatchHomeView: View {
                     .foregroundStyle(.black)
                 }
 
-                // Berlika 25m Pool Swim (Auto Water Lock + Real distanceSwimming)
+                // Berlika Zone 2 Cardio Lock
+                Button {
+                    workoutManager.startSession(mode: .cardioZone2)
+                } label: {
+                    Label("Bölge 2 Kardiyo Kilidi", systemImage: "heart.circle.fill")
+                        .font(.caption.bold())
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.blue)
+                .foregroundStyle(.white)
+
+                // Berlika 25m Pool Swim (Auto Water Lock + Real distanceSwimming + SWOLF)
                 Button {
                     workoutManager.startSession(mode: .berlikaSwim25m)
                 } label: {

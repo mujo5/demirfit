@@ -2,6 +2,7 @@ import DemirFitCore
 import Foundation
 import HealthKit
 import WatchKit
+import WidgetKit
 
 @MainActor
 public final class WatchWorkoutManager: NSObject, ObservableObject {
@@ -29,7 +30,13 @@ public final class WatchWorkoutManager: NSObject, ObservableObject {
     @Published public var waterLockEnabled = false
     @Published public var swimDistanceMeters: Int = 0
     @Published public var swimLapCount: Int = 0
+    @Published public var swimStrokeCount: Int = 0
+    @Published public var swimSwolfScore: Int?
+    @Published public var swimEfficiencyTR: String?
     @Published public var swimPacePer100mSec: Int?
+    @Published public var zone2Lock: Zone2LockStatus?
+    @Published public var tempoMetronomeEnabled = false
+    @Published public var tempoPhaseLabelTR = ""
     @Published public var isMotionSleepingForBattery = false
 
     public var heartRateZone: Int {
@@ -47,7 +54,10 @@ public final class WatchWorkoutManager: NSObject, ObservableObject {
             HKObjectType.workoutType(),
             HKObjectType.quantityType(forIdentifier: .heartRate)!,
             HKObjectType.quantityType(forIdentifier: .activeEnergyBurned)!,
-            HKObjectType.quantityType(forIdentifier: .distanceSwimming)!
+            HKObjectType.quantityType(forIdentifier: .distanceSwimming)!,
+            HKObjectType.quantityType(forIdentifier: .swimmingStrokeCount)!,
+            HKObjectType.quantityType(forIdentifier: .heartRateVariabilitySDNN)!,
+            HKObjectType.quantityType(forIdentifier: .restingHeartRate)!
         ]
         try? await healthStore.requestAuthorization(toShare: types, read: types)
     }
@@ -62,7 +72,12 @@ public final class WatchWorkoutManager: NSObject, ObservableObject {
         self.strainScore = 0
         self.swimDistanceMeters = 0
         self.swimLapCount = 0
+        self.swimStrokeCount = 0
+        self.swimSwolfScore = nil
+        self.swimEfficiencyTR = nil
         self.swimPacePer100mSec = nil
+        self.zone2Lock = nil
+        self.tempoPhaseLabelTR = ""
 
         let config = HKWorkoutConfiguration()
         switch mode {
@@ -151,6 +166,8 @@ public final class WatchWorkoutManager: NSObject, ObservableObject {
             calories: activeCaloriesKcal,
             avgHr: averageHeartRate
         )
+        WatchStandaloneStore.shared.syncComplicationSnapshot(weeklyWorkouts: 1)
+        WidgetCenter.shared.reloadAllTimelines()
         WKInterfaceDevice.current().play(.stop)
     }
 
@@ -243,6 +260,25 @@ public final class WatchWorkoutManager: NSObject, ObservableObject {
                     if safety.isCritical {
                         WKInterfaceDevice.current().play(.directionUp)
                     }
+                } else if self.mode == .cardioZone2 {
+                    let curHr = self.heartRateBpm > 0 ? self.heartRateBpm : 128
+                    let lock = SEReadinessEngine.evaluateZone2Lock(currentHr: curHr)
+                    self.zone2Lock = lock
+                    if !lock.inZone && self.elapsedSeconds % 10 == 0 {
+                        WKInterfaceDevice.current().play(lock.hapticHint == "retry" ? .retry : .directionUp)
+                    }
+                } else if self.mode == .strength && self.tempoMetronomeEnabled && self.restRemainingSeconds == 0 {
+                    // 3-1-1 haptic tempo metronome for eyes-free Apple Watch SE lifting
+                    let phase = self.elapsedSeconds % 5
+                    if phase < 3 {
+                        self.tempoPhaseLabelTR = "İniş (\(3 - phase)s)"
+                        WKInterfaceDevice.current().play(.click)
+                    } else if phase == 3 {
+                        self.tempoPhaseLabelTR = "Dip (1s)"
+                    } else {
+                        self.tempoPhaseLabelTR = "İtiş! (1s)"
+                        WKInterfaceDevice.current().play(.start)
+                    }
                 }
             }
         }
@@ -298,11 +334,18 @@ extension WatchWorkoutManager: HKLiveWorkoutBuilderDelegate {
                         let summary = WatchBiometricsEngine.swimLapSummary(
                             distanceMeters: val,
                             elapsedSeconds: self.elapsedSeconds,
-                            poolLengthMeters: 25.0
+                            poolLengthMeters: 25.0,
+                            strokeCount: self.swimStrokeCount > 0 ? self.swimStrokeCount : nil
                         )
                         self.swimDistanceMeters = summary.meters
                         self.swimLapCount = summary.laps
                         self.swimPacePer100mSec = summary.pacePer100mSec
+                        self.swimSwolfScore = summary.swolfScore
+                        self.swimEfficiencyTR = summary.efficiencyTR
+                    }
+                case HKQuantityType.quantityType(forIdentifier: .swimmingStrokeCount):
+                    if let val = statistics.sumQuantity()?.doubleValue(for: .count()) {
+                        self.swimStrokeCount = Int(val.rounded())
                     }
                 default:
                     break
