@@ -118,6 +118,7 @@ public enum SEReadinessEngine {
         case .berlikaSwim25m: basePerHour = 14.0
         case .cardioZone2: basePerHour = 12.0
         case .saunaRecovery: basePerHour = 10.0
+        case .cooldownBreathing: basePerHour = 8.0
         case .strength: basePerHour = 13.0
         }
         let fullDrain = (mins / 60.0) * basePerHour

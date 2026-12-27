@@ -147,7 +147,21 @@ struct WatchActiveWorkoutView: View {
                 }
             }
 
-            if workoutManager.mode == .saunaRecovery {
+            if workoutManager.mode == .cooldownBreathing {
+                let phase = workoutManager.breathingPhase ?? HealthSafetyEngine.breathingPhase(elapsedSeconds: workoutManager.elapsedSeconds)
+                Label("4-4-6 Soğuma Nefesi", systemImage: "wind")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(.teal)
+                Text("\(phase.remainingInPhase)s")
+                    .font(.system(size: 36, weight: .bold, design: .rounded).monospacedDigit())
+                    .foregroundStyle(.white)
+                Text(phase.labelTR)
+                    .font(.caption.bold())
+                    .foregroundStyle(.teal)
+                Text("Döngü \(phase.cycleNumber) · Titreşimli rehber")
+                    .font(.system(size: 9))
+                    .foregroundStyle(.secondary)
+            } else if workoutManager.mode == .saunaRecovery {
                 let mins = workoutManager.elapsedSeconds / 60
                 let secs = workoutManager.elapsedSeconds % 60
                 Text(String(format: "%02d:%02d / 12:00", mins, secs))

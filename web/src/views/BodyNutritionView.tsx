@@ -1,8 +1,36 @@
-import React, { useMemo, useState } from 'react';
-import { Calculator, ChevronDown, ChevronUp, Droplets, Plus, Scale, Trash2, Utensils } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  Activity,
+  AlertTriangle,
+  Calculator,
+  ChevronDown,
+  ChevronUp,
+  Droplets,
+  HeartPulse,
+  Plus,
+  Scale,
+  Trash2,
+  Utensils,
+  Wind,
+} from 'lucide-react';
 import { calculateRollingWeightAverage, calculateWeeklyNutritionAdherence } from '@/engines/analytics';
+import { speakTurkish } from '@/engines/coach';
+import {
+  detectStressOrIllnessSignal,
+  evaluateBloodPressure,
+  evaluateCardioHealth,
+  getBreathingPhase,
+} from '@/engines/healthSafety';
 import { calculateTDEEAndTargets } from '@/engines/tdee';
-import type { AppState, BodyMeasurement, NutritionEntry, NutritionTargets, UserBiometrics } from '@/types/models';
+import type {
+  AppState,
+  BloodPressureLog,
+  BodyMeasurement,
+  CardioHealthSnapshot,
+  NutritionEntry,
+  NutritionTargets,
+  UserBiometrics,
+} from '@/types/models';
 
 interface BodyNutritionViewProps {
   state: AppState;
@@ -12,6 +40,9 @@ interface BodyNutritionViewProps {
   onAddMeal: (meal: NutritionEntry) => void;
   onDeleteMeal: (id: string) => void;
   onUpdateTargets: (targets: NutritionTargets, bio: UserBiometrics) => void;
+  onAddBloodPressure?: (bp: BloodPressureLog) => void;
+  onDeleteBloodPressure?: (id: string) => void;
+  onUpdateCardioHealth?: (ch: CardioHealthSnapshot) => void;
 }
 
 const QUICK_MEALS = [
@@ -31,8 +62,56 @@ export const BodyNutritionView: React.FC<BodyNutritionViewProps> = ({
   onAddMeal,
   onDeleteMeal,
   onUpdateTargets,
+  onAddBloodPressure,
+  onDeleteBloodPressure,
+  onUpdateCardioHealth,
 }) => {
   const today = new Date().toISOString().slice(0, 10);
+  const [bpSys, setBpSys] = useState('');
+  const [bpDia, setBpDia] = useState('');
+  const [bpPulse, setBpPulse] = useState('');
+  const [bpContext, setBpContext] = useState<BloodPressureLog['context']>('morning');
+  const [vo2Input, setVo2Input] = useState(state.cardioHealth?.vo2Max?.toString() ?? '');
+  const [hrrInput, setHrrInput] = useState(state.cardioHealth?.hrr1MinBpm?.toString() ?? '');
+  const [breathingActive, setBreathingActive] = useState(false);
+  const [breathingSec, setBreathingSec] = useState(0);
+
+  const sortedBP = useMemo(
+    () =>
+      [...state.bloodPressureLogs].sort((a, b) =>
+        `${b.date} ${b.time}` > `${a.date} ${a.time}` ? 1 : -1,
+      ),
+    [state.bloodPressureLogs],
+  );
+  const latestBP = sortedBP[0];
+  const latestBPAssessment = latestBP
+    ? evaluateBloodPressure(latestBP.systolic, latestBP.diastolic)
+    : null;
+  const cardioEval = useMemo(
+    () => evaluateCardioHealth(state.cardioHealth),
+    [state.cardioHealth],
+  );
+  const stressSignal = useMemo(
+    () => detectStressOrIllnessSignal(state.watchSEReadiness),
+    [state.watchSEReadiness],
+  );
+  const breathingPhase = getBreathingPhase(breathingSec);
+
+  useEffect(() => {
+    if (!breathingActive) return;
+    const id = window.setInterval(() => {
+      setBreathingSec((prev) => {
+        const next = prev + 1;
+        if (next >= 120) {
+          setBreathingActive(false);
+          if (state.voiceCoachEnabled) speakTurkish('2 dakikalık soğuma nefesi tamamlandı.');
+          return 0;
+        }
+        return next;
+      });
+    }, 1000);
+    return () => clearInterval(id);
+  }, [breathingActive, state.voiceCoachEnabled]);
   const [tdeeOpen, setTdeeOpen] = useState(false);
   const [tdeeSavedNotice, setTdeeSavedNotice] = useState(false);
   const [bio, setBio] = useState<UserBiometrics>(
@@ -344,6 +423,230 @@ export const BodyNutritionView: React.FC<BodyNutritionViewProps> = ({
           </div>
         </div>
       )}
+
+      {/* Health & Cardiovascular Safety Section (Watch SE + Cuff BP Bridge) */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        {/* Blood Pressure Log & Exercise Safety */}
+        <div className="rounded-3xl border border-rose-500/30 bg-[#12141c] p-5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="flex items-center gap-2 text-base font-bold text-white">
+              <HeartPulse className="h-4 w-4 text-rose-400" />
+              Tansiyon Günlüğü & Egzersiz Güvenliği
+            </h2>
+            {latestBPAssessment && (
+              <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                latestBPAssessment.severity === 'critical' || latestBPAssessment.severity === 'high'
+                  ? 'bg-rose-500/20 text-rose-300'
+                  : latestBPAssessment.severity === 'elevated'
+                  ? 'bg-amber-500/20 text-amber-300'
+                  : 'bg-emerald-500/20 text-emerald-300'
+              }`}>
+                {latestBPAssessment.category}
+              </span>
+            )}
+          </div>
+          <p className="rounded-xl border border-[#232736] bg-[#0e1017] px-3 py-2 text-[11px] text-slate-300 leading-snug">
+            <strong>Önemli:</strong> Apple Watch SE doğrudan tansiyon ölçmez. Üst kol manşonlu tansiyon aleti (veya Apple Sağlık) ölçümlerini buraya kaydet; DemirFit antrenman nefes ve yük önerisini otomatik uyarlasın.
+          </p>
+
+          {latestBP && latestBPAssessment && (
+            <div className="rounded-xl border border-rose-500/25 bg-rose-500/5 p-3 text-xs space-y-1">
+              <div className="flex items-center justify-between font-mono">
+                <span className="font-bold text-white text-sm">
+                  Son Ölçüm: {latestBP.systolic}/{latestBP.diastolic} mmHg
+                </span>
+                <span className="text-[10px] text-slate-400">{latestBP.date} {latestBP.time}</span>
+              </div>
+              <p className="text-[11px] text-slate-300">{latestBPAssessment.workoutGuidanceTR}</p>
+            </div>
+          )}
+
+          {sortedBP.length > 1 && (() => {
+            const ptsData = [...sortedBP].reverse().slice(-8);
+            const w = 360;
+            const h = 90;
+            const px = 24;
+            const py = 14;
+            const allV = ptsData.flatMap((p) => [p.systolic, p.diastolic]);
+            const min = Math.min(...allV) - 6;
+            const max = Math.max(...allV) + 6;
+            const rng = max - min || 1;
+            const mapPts = (valFn: (p: BloodPressureLog) => number) =>
+              ptsData
+                .map((p, i) => {
+                  const x = ptsData.length === 1 ? w / 2 : px + (i / (ptsData.length - 1)) * (w - px * 2);
+                  const y = h - py - ((valFn(p) - min) / rng) * (h - py * 2);
+                  return `${x},${y}`;
+                })
+                .join(' ');
+            return (
+              <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-auto rounded-xl bg-[#0e1017] p-1 border border-[#232736]">
+                <polyline fill="none" stroke="#fb7185" strokeWidth="2" points={mapPts((p) => p.systolic)} />
+                <polyline fill="none" stroke="#38bdf8" strokeWidth="2" points={mapPts((p) => p.diastolic)} />
+                <text x={6} y={14} fill="#fb7185" fontSize="8">Sistolik</text>
+                <text x={6} y={24} fill="#38bdf8" fontSize="8">Diyastolik</text>
+              </svg>
+            );
+          })()}
+
+          {onAddBloodPressure && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const s = Number(bpSys);
+                const d = Number(bpDia);
+                if (!s || !d) return;
+                onAddBloodPressure({
+                  id: `bp-${Date.now()}`,
+                  date: today,
+                  time: new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }),
+                  systolic: s,
+                  diastolic: d,
+                  pulseBpm: bpPulse ? Number(bpPulse) : undefined,
+                  context: bpContext,
+                  source: 'manual_cuff',
+                });
+                setBpSys('');
+                setBpDia('');
+                setBpPulse('');
+              }}
+              className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+            >
+              <input type="number" min="70" max="240" required placeholder="Sistolik (120)" value={bpSys} onChange={(e) => setBpSys(e.target.value)} className="rounded-xl border border-[#232736] bg-[#0e1017] px-2.5 py-2 text-xs text-white" />
+              <input type="number" min="40" max="150" required placeholder="Diyastolik (80)" value={bpDia} onChange={(e) => setBpDia(e.target.value)} className="rounded-xl border border-[#232736] bg-[#0e1017] px-2.5 py-2 text-xs text-white" />
+              <select value={bpContext} onChange={(e) => setBpContext(e.target.value as BloodPressureLog['context'])} className="rounded-xl border border-[#232736] bg-[#0e1017] px-2 py-2 text-xs text-white">
+                <option value="morning">Sabah</option>
+                <option value="evening">Akşam</option>
+                <option value="pre_workout">Antrenman Öncesi</option>
+                <option value="post_workout">Antrenman Sonrası</option>
+              </select>
+              <button type="submit" className="rounded-xl bg-rose-400 py-2 text-xs font-bold text-[#090a0f] hover:bg-rose-300">
+                Kaydet
+              </button>
+            </form>
+          )}
+
+          {sortedBP.length > 0 && (
+            <div className="max-h-28 space-y-1 overflow-y-auto pr-1">
+              {sortedBP.slice(0, 5).map((bp) => (
+                <div key={bp.id} className="flex items-center justify-between rounded-lg border border-[#232736] bg-[#0e1017] px-3 py-1.5 text-[11px] font-mono">
+                  <span>
+                    <strong className="text-white">{bp.systolic}/{bp.diastolic}</strong>{' '}
+                    <span className="text-slate-400">· {bp.date} {bp.time}</span>
+                  </span>
+                  {onDeleteBloodPressure && (
+                    <button type="button" onClick={() => onDeleteBloodPressure(bp.id)} className="text-slate-600 hover:text-rose-400">
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* VO2max + HRR-1min + Stress Warning + 2-min 4-4-6 Breathing */}
+        <div className="rounded-3xl border border-cyan-500/30 bg-[#12141c] p-5 space-y-3">
+          <h2 className="flex items-center gap-2 text-base font-bold text-white">
+            <Activity className="h-4 w-4 text-cyan-400" />
+            Kardiyo Sağlık, Erken Uyarı & Soğuma Nefesi
+          </h2>
+
+          {/* Stress / Illness Early Warning */}
+          <div className={`flex items-start gap-2 rounded-xl border p-3 text-[11px] ${
+            stressSignal.level === 'alert'
+              ? 'border-rose-500/40 bg-rose-500/10 text-rose-200'
+              : stressSignal.level === 'caution'
+              ? 'border-amber-500/40 bg-amber-500/10 text-amber-200'
+              : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200'
+          }`}>
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+            <div>
+              <div className="font-bold">{stressSignal.titleTR}</div>
+              <p className="mt-0.5 opacity-90">{stressSignal.adviceTR}</p>
+            </div>
+          </div>
+
+          {/* VO2max & HRR-1min */}
+          <div className="rounded-xl border border-[#232736] bg-[#0e1017] p-3 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="font-semibold text-white">VO₂max & 1 Dk Nabız Düşüşü (HRR)</span>
+              <span className="font-mono text-[10px] text-cyan-300">
+                {cardioEval.vo2LabelTR} · {cardioEval.hrrLabelTR}
+              </span>
+            </div>
+            <p className="text-[11px] text-slate-400">{cardioEval.summaryTR}</p>
+            {onUpdateCardioHealth && (
+              <div className="grid grid-cols-3 gap-2 pt-1">
+                <input type="number" step="0.1" placeholder="VO₂max (44.2)" value={vo2Input} onChange={(e) => setVo2Input(e.target.value)} className="rounded-lg border border-[#232736] bg-[#141722] px-2.5 py-1.5 text-xs text-white" />
+                <input type="number" placeholder="HRR-1dk (28)" value={hrrInput} onChange={(e) => setHrrInput(e.target.value)} className="rounded-lg border border-[#232736] bg-[#141722] px-2.5 py-1.5 text-xs text-white" />
+                <button
+                  type="button"
+                  onClick={() =>
+                    onUpdateCardioHealth({
+                      vo2Max: vo2Input ? Number(vo2Input) : undefined,
+                      hrr1MinBpm: hrrInput ? Number(hrrInput) : undefined,
+                      updatedAt: today,
+                    })
+                  }
+                  className="rounded-lg bg-cyan-400 py-1.5 text-xs font-bold text-[#090a0f]"
+                >
+                  Güncelle
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* 2-min 4-4-6 Cooldown Breathing */}
+          <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3 space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="flex items-center gap-1.5 text-xs font-bold text-white">
+                <Wind className="h-4 w-4 text-emerald-400" />
+                2 Dk 4-4-6 Soğuma Nefesi
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  if (breathingActive) {
+                    setBreathingActive(false);
+                    setBreathingSec(0);
+                  } else {
+                    setBreathingSec(0);
+                    setBreathingActive(true);
+                  }
+                }}
+                className={`rounded-lg px-3 py-1 text-[11px] font-bold ${
+                  breathingActive ? 'bg-rose-400 text-[#090a0f]' : 'bg-emerald-400 text-[#090a0f]'
+                }`}
+              >
+                {breathingActive ? 'Durdur' : 'Başlat (2 dk)'}
+              </button>
+            </div>
+            {breathingActive ? (
+              <div className="flex items-center gap-3 pt-1">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-emerald-400 bg-emerald-500/20 font-mono text-base font-bold text-white">
+                  {breathingPhase.remainingInPhase}s
+                </div>
+                <div className="flex-1 space-y-1">
+                  <div className="flex items-center justify-between text-xs font-semibold text-emerald-300">
+                    <span>{breathingPhase.labelTR}</span>
+                    <span className="font-mono text-[10px] text-slate-400">
+                      Döngü {breathingPhase.cycleNumber} · {120 - breathingSec}s kaldı
+                    </span>
+                  </div>
+                  <div className="h-2 w-full rounded-full bg-[#1a2030] overflow-hidden">
+                    <div className="h-full rounded-full bg-emerald-400 transition-all duration-500" style={{ width: `${breathingPhase.progressPct}%` }} />
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <p className="text-[11px] text-slate-400">
+                Antrenman veya stres sonrası 4 sn al · 4 sn tut · 6 sn yavaşça ver. Watch SE Taptic Engine ile göz kapalı da uygulanır.
+              </p>
+            )}
+          </div>
+        </div>
+      </div>
 
       {/* Water Quick Add */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sky-500/30 bg-sky-500/10 px-4 py-3">

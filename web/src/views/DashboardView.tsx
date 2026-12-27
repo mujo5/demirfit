@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { buildExerciseMap, EQUIPMENT, EXERCISES, PROGRAMS } from '@/data/catalog';
 import { isExerciseAvailable } from '@/engines/equipment';
+import { detectStressOrIllnessSignal } from '@/engines/healthSafety';
 import { detectDeloadNeed, getMesocyclePrescription } from '@/engines/mesocycle';
 import { calculateMuscleRecovery, recommendBestNextDay } from '@/engines/recovery';
 import { calculateSEReadiness } from '@/engines/seReadiness';
@@ -72,6 +73,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const [rhrInput, setRhrInput] = useState(readinessData.restingHrBpm);
   const [sleepInput, setSleepInput] = useState(readinessData.sleepHours);
   const seReadiness = useMemo(() => calculateSEReadiness(readinessData), [readinessData]);
+  const stressWarning = useMemo(
+    () => detectStressOrIllnessSignal(state.watchSEReadiness),
+    [state.watchSEReadiness],
+  );
   const [showPwaHint, setShowPwaHint] = useState<boolean>(() => {
     try {
       const isStandalone = window.matchMedia('(display-mode: standalone)').matches;
@@ -394,6 +399,16 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
         </div>
         <p className="text-[11px] text-slate-300">{seReadiness.coachNoteTR}</p>
+
+        {stressWarning.level !== 'normal' && (
+          <div className={`rounded-xl border px-3 py-1.5 text-[10px] font-semibold ${
+            stressWarning.level === 'alert'
+              ? 'border-rose-500/40 bg-rose-500/10 text-rose-200'
+              : 'border-amber-500/35 bg-amber-500/10 text-amber-200'
+          }`}>
+            <strong>{stressWarning.titleTR}:</strong> {stressWarning.adviceTR}
+          </div>
+        )}
 
         {editingReadiness && onUpdateWatchReadiness && (
           <form

@@ -177,3 +177,31 @@ Kök SHA-256: `86f23197a6f02d0081509663de374275d0efe64642f4c5d9d208649f265346c9`
 - **Web Test & Build:** Vitest **19/19 PASS**; `tsc --noEmit` ve `VITE_BASE_PATH=/demirfit/ npm run build` **0 hata, 0 >500 kB uyarısı**.
 - **Native Apple (Swift 6.1.2 CLT):** `DemirFitCore` `swift build` (`0.73s`), `verify_core_v8` (`ALL DEMIRFITCORE V8 WATCH SE PRO ASSERTIONS PASSED!`), 4 Apple target parse **0 hata**.
 - **Yeni Watch SE Pro Yetenekleri:** HRV (SDNN) + Dinlenme Nabzı + Uyku tabanlı **Sabah Hazırlık Skoru**, 4 profilli **CoreMotion Sensör Kalibrasyonu** (`Dikey İtiş / Yatay Çekiş / Curl Yayı / Alt Vücut`), göz temassız **3-1-1 Haptic Tempo Metronomu**, **Bölge 2 Kardiyo Nabız Kilidi**, **25m Havuz SWOLF** skoru, **SE Pil Bütçesi**, App Group tabanlı canlı **Watch Complication Snapshot** ve 2 yeni Siri/AssistiveTouch intent'i (`LogWaterIntent`, `CheckReadinessIntent`).
+
+---
+
+## 8. DemirFit v9 — Sağlık, Tansiyon Günlüğü & Kardiyo Güvenlik REA Denetimi
+
+Tarih: 2026-12-27  
+Kullanılan Araç: `rea@7.0.0`  
+İncelenen Artifact: `/Users/muhsin/.gemini/antigravity/scratch/demirfit/web/dist`  
+Kök SHA-256: `9360c5fbb844df23d3f0930aad76b760ecb5d216a5dbdcb0d62b926538e5bfc8`
+
+### 8.1 Yayın Sızıntısı Denetimi (`audit-release-exposure`)
+- **Evidence ID:** `ev_dde411fd0ca0d7639c3c4ff2bcbfd0218c9514d03fe8b6524248fa43e76c9d7e`
+- **Özet Durum:** `exposed: 0` · `not_observed: 2` · `unknown: 7` · `not_assessed: 1` · `no_exposure_observed_in_assessed_checks: true`
+- **Sınırlar:** `unknown` / `not_assessed` kontroller nedeniyle mutlak güvenlik iddiası taşımaz; yalnızca değerlendirilen kontrollerde sızıntı gözlenmediğini belgeler.
+
+### 8.2 JavaScript Uygulama Grafiği (`analyze-javascript-application`)
+- **Parent Evidence ID:** `ev_36b3eba5fb9567e7b8186d2ff9b52b06edd848cd0154bbd5b7978e404c9141e2`
+- **Summary Evidence ID:** `ev_cc50f9fc4f8e942c160ca81fc83bb1b42881bbd27073c0924e7bcbafc730b7ab`
+- **Kapsam & İstatistikler:**
+  - İlgili dosya: **14**, parse edilen JS: **12** (`parse_failures: 0`, `skipped_javascript_files: 0`, `invalid_utf8_files: 0`)
+  - Okunan metin: **682.212 byte**, ziyaret edilen AST düğümü: **134.362**, bulgu: **382**
+  - Electron IPC/preload sayaçları: tamamı `0`; `application_unknowns: 0`; semantik kapsam: `partial` (`semantic_unknowns: 31400`)
+
+### 8.3 v9 Doğrulama Özeti
+- **Katalog:** `30` ekipman (`30/30`), `52` hareket (`17/17` birincil kas), `0` hata.
+- **Web Test & Build:** Vitest **24/24 PASS**; `tsc --noEmit` ve `VITE_BASE_PATH=/demirfit/ npm run build` **0 hata, 0 >500 kB uyarısı** (`index-3PW2tRep.js` `346.31 kB` / `102.41 kB` gzip).
+- **Native Apple (Swift 6.1.2 CLT):** `DemirFitCore` `swift build` (`1.07s`), `verify_core_v9` (`ALL DEMIRFITCORE V9 HEALTH SAFETY ASSERTIONS PASSED!`), 4 target parse **0 hata**.
+- **Yeni v9 Sağlık Yetenekleri:** Üst kol manşonlu tansiyon günlüğü + Valsalva/Bölge 2 egzersiz güvenlik uyumu, `HealthKit` `HKCorrelation` `.bloodPressure` & `.vo2Max` senkronu, VO₂max/HRR-1dk kardiyo sağlık paneli, HRV/RHR/uyku sapması erken uyarı bayrağı, göz kapalı 2 dk 4-4-6 soğuma nefesi (Web + Watch SE Taptic Engine), antrenman+sauna hidrasyon tahmini ve `demirfit-pwa-v9`.

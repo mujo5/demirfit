@@ -39,6 +39,8 @@ function migrateState(parsed: AppState): AppState {
     },
     cardioRecoveryLogs: Array.isArray(parsed.cardioRecoveryLogs) ? parsed.cardioRecoveryLogs : [],
     watchSEReadiness: parsed.watchSEReadiness,
+    bloodPressureLogs: Array.isArray(parsed.bloodPressureLogs) ? parsed.bloodPressureLogs : [],
+    cardioHealth: parsed.cardioHealth,
     gymProfile: parsed.gymProfile?.availableEquipmentIds?.length
       ? parsed.gymProfile
       : {

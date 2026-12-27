@@ -52,6 +52,32 @@ struct BodyNutritionView: View {
                     }
                 }
 
+                Section("Sağlık & Tansiyon Güvenliği (Apple Sağlık)") {
+                    if let bp = HealthKitManager.shared.latestBloodPressure {
+                        let assessment = HealthSafetyEngine.evaluateBloodPressure(systolic: bp.systolic, diastolic: bp.diastolic)
+                        HStack {
+                            Text("Son Manşonlu Tansiyon")
+                            Spacer()
+                            Text("\(bp.systolic)/\(bp.diastolic) mmHg")
+                                .font(.subheadline.bold().monospacedDigit())
+                        }
+                        Text("\(assessment.categoryTR): \(assessment.guidanceTR)")
+                            .font(.caption)
+                            .foregroundStyle(assessment.severity == "normal" ? .green : .orange)
+                    } else {
+                        Text("Apple Watch SE doğrudan tansiyon ölçmez; üst kol manşonlu alet verileri Apple Sağlık üzerinden buraya gelir.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    if let vo2 = HealthKitManager.shared.latestVO2Max {
+                        HStack {
+                            Text("VO₂max (Kardiyo Fitness)")
+                            Spacer()
+                            Text(String(format: "%.1f ml/kg/dk", vo2)).monospacedDigit()
+                        }
+                    }
+                }
+
                 Section("Vücut Ölçümü Kaydet (HealthKit Senkron)") {
                     TextField("Kilo (kg)", text: $weightText)
                         .keyboardType(.decimalPad)

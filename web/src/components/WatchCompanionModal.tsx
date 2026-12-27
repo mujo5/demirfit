@@ -18,12 +18,14 @@ import {
   VolumeX,
   Watch,
   Waves,
+  Wind,
   X,
   Zap,
 } from 'lucide-react';
 import { buildExerciseMap, EQUIPMENT_MAP } from '@/data/catalog';
 import { speakTurkish } from '@/engines/coach';
 import { findAlternatives } from '@/engines/equipment';
+import { getBreathingPhase } from '@/engines/healthSafety';
 import {
   calculateSwimSwolf,
   estimateSEBatteryDrain,
@@ -36,7 +38,7 @@ import type {
   WorkoutSession,
 } from '@/types/models';
 
-type WatchSimMode = 'strength' | 'zone2' | 'swim' | 'sauna';
+type WatchSimMode = 'strength' | 'zone2' | 'swim' | 'sauna' | 'breath';
 type WatchHardware = 'se' | 'ultra';
 
 const MOTION_PROFILE_OPTIONS: Array<{ id: ExerciseMotionProfile; label: string }> = [
@@ -239,7 +241,8 @@ export const WatchCompanionModal: React.FC<WatchCompanionProps> = ({
   const swimStrokes = swimLaps * 16;
   const swimSwolf = calculateSwimSwolf(swimMeters, modeSeconds, swimStrokes, 25);
   const zone2Lock = evaluateZone2Lock(heartRate, 29, watchReadiness?.restingHrBpm ?? 60);
-  const seBattery = estimateSEBatteryDrain(60, mode, isSE);
+  const seBattery = estimateSEBatteryDrain(60, mode === 'breath' ? 'sauna' : mode, isSE);
+  const breathPhase = getBreathingPhase(modeSeconds);
   const tempoPhase =
     tempoTick < 3
       ? { label: `İniş (${3 - tempoTick}s)`, pct: ((tempoTick + 1) / 3) * 100, cls: 'bg-sky-400' }
@@ -289,7 +292,7 @@ export const WatchCompanionModal: React.FC<WatchCompanionProps> = ({
       </div>
 
       {/* Mode Switcher */}
-      <div className="mb-2.5 grid w-full grid-cols-4 gap-1 rounded-xl border border-[#232736] bg-[#0e1017] p-1 text-[9px] font-semibold">
+      <div className="mb-2.5 grid w-full grid-cols-5 gap-0.5 rounded-xl border border-[#232736] bg-[#0e1017] p-1 text-[8.5px] font-semibold">
         <button
           type="button"
           onClick={() => {
@@ -333,6 +336,17 @@ export const WatchCompanionModal: React.FC<WatchCompanionProps> = ({
           className={`rounded-lg py-1 transition ${mode === 'sauna' ? 'bg-orange-400 text-[#090a0f]' : 'text-slate-400'}`}
         >
           Sauna
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setMode('breath');
+            setModeSeconds(0);
+            setWaterLock(false);
+          }}
+          className={`rounded-lg py-1 transition ${mode === 'breath' ? 'bg-teal-400 text-[#090a0f]' : 'text-slate-400'}`}
+        >
+          Nefes
         </button>
       </div>
 
@@ -425,6 +439,18 @@ export const WatchCompanionModal: React.FC<WatchCompanionProps> = ({
                 )}
                 <div className="rounded-full bg-cyan-500/15 border border-cyan-500/30 px-2.5 py-0.5 text-[9px] text-cyan-200">
                   💧 Su Kilidi Aktif (50m WR)
+                </div>
+              </div>
+            ) : mode === 'breath' ? (
+              <div className="my-auto flex flex-col items-center gap-2 py-3 text-center">
+                <Wind className="h-6 w-6 text-teal-400" />
+                <div className="text-[11px] font-bold text-teal-300">4-4-6 Soğuma Nefesi</div>
+                <div className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-teal-400 bg-teal-500/15 font-mono text-2xl font-bold text-white transition-all">
+                  {breathPhase.remainingInPhase}
+                </div>
+                <div className="text-xs font-bold text-white">{breathPhase.labelTR}</div>
+                <div className="text-[8px] text-slate-400">
+                  Döngü {breathPhase.cycleNumber} · Göz kapalı Taptic titreşim
                 </div>
               </div>
             ) : mode === 'sauna' ? (

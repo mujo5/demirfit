@@ -117,4 +117,30 @@ final class DemirFitCoreTests: XCTestCase {
         analyzer.configure(profile: .curlArc)
         XCTAssertGreaterThan(ExerciseMotionProfile.curlArc.project(ax: 0, ay: 1, az: 0, rotX: 2), 1.0)
     }
+
+    func testHealthSafetyEngine() {
+        let normal = HealthSafetyEngine.evaluateBloodPressure(systolic: 118, diastolic: 76)
+        XCTAssertFalse(normal.avoidValsalva)
+
+        let high = HealthSafetyEngine.evaluateBloodPressure(systolic: 145, diastolic: 92)
+        XCTAssertTrue(high.avoidValsalva)
+        XCTAssertTrue(high.preferZone2)
+
+        let critical = HealthSafetyEngine.evaluateBloodPressure(systolic: 185, diastolic: 110)
+        XCTAssertTrue(critical.pauseIntenseTraining)
+
+        let cardio = HealthSafetyEngine.evaluateCardioHealth(vo2Max: 44.2, hrr1MinBpm: 28)
+        XCTAssertEqual(cardio.vo2LabelTR, "İyi")
+        XCTAssertEqual(cardio.hrrLabelTR, "İyi")
+
+        let stress = HealthSafetyEngine.detectStressSignal(
+            input: SEReadinessInput(hrvMs: 34, restingHrBpm: 67, sleepHours: 5.0, baselineHrvMs: 50, baselineRhrBpm: 60)
+        )
+        XCTAssertEqual(stress.level, "alert")
+
+        XCTAssertEqual(HealthSafetyEngine.estimateHydrationMl(durationMinutes: 60, avgHrBpm: 140, saunaMinutes: 12), 1000)
+        XCTAssertEqual(HealthSafetyEngine.breathingPhase(elapsedSeconds: 0).labelTR, "Nefes Al")
+        XCTAssertEqual(HealthSafetyEngine.breathingPhase(elapsedSeconds: 5).labelTR, "Tut")
+        XCTAssertEqual(HealthSafetyEngine.breathingPhase(elapsedSeconds: 10).labelTR, "Yavaşça Ver")
+    }
 }

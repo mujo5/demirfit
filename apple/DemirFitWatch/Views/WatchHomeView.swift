@@ -105,6 +105,18 @@ struct WatchHomeView: View {
                 .tint(.orange)
                 .foregroundStyle(.black)
 
+                // Göz kapalı 2 dk 4-4-6 soğuma nefesi
+                Button {
+                    workoutManager.startSession(mode: .cooldownBreathing)
+                } label: {
+                    Label("Soğuma Nefesi (2d)", systemImage: "wind")
+                        .font(.caption.bold())
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.teal)
+                .foregroundStyle(.black)
+
                 // WorkoutKit export to native Apple Workout app
                 Button {
                     Task {

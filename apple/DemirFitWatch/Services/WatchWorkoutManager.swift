@@ -37,6 +37,7 @@ public final class WatchWorkoutManager: NSObject, ObservableObject {
     @Published public var zone2Lock: Zone2LockStatus?
     @Published public var tempoMetronomeEnabled = false
     @Published public var tempoPhaseLabelTR = ""
+    @Published public var breathingPhase: BreathingPhase?
     @Published public var isMotionSleepingForBattery = false
 
     public var heartRateZone: Int {
@@ -95,6 +96,9 @@ public final class WatchWorkoutManager: NSObject, ObservableObject {
             WatchVoiceCoach.shared.announceSaunaReminder()
         case .cardioZone2:
             config.activityType = .walking
+            config.locationType = .indoor
+        case .cooldownBreathing:
+            config.activityType = .mindAndBody
             config.locationType = .indoor
         }
 
@@ -266,6 +270,20 @@ public final class WatchWorkoutManager: NSObject, ObservableObject {
                     self.zone2Lock = lock
                     if !lock.inZone && self.elapsedSeconds % 10 == 0 {
                         WKInterfaceDevice.current().play(lock.hapticHint == "retry" ? .retry : .directionUp)
+                    }
+                } else if self.mode == .cooldownBreathing {
+                    let prevLabel = self.breathingPhase?.labelTR
+                    let phase = HealthSafetyEngine.breathingPhase(elapsedSeconds: self.elapsedSeconds)
+                    self.breathingPhase = phase
+                    if prevLabel != phase.labelTR {
+                        if phase.labelTR == "Nefes Al" {
+                            WKInterfaceDevice.current().play(.directionUp)
+                        } else if phase.labelTR == "Yavaşça Ver" {
+                            WKInterfaceDevice.current().play(.directionDown)
+                        }
+                    }
+                    if self.elapsedSeconds == 120 {
+                        WKInterfaceDevice.current().play(.success)
                     }
                 } else if self.mode == .strength && self.tempoMetronomeEnabled && self.restRemainingSeconds == 0 {
                     // 3-1-1 haptic tempo metronome for eyes-free Apple Watch SE lifting

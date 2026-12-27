@@ -572,6 +572,21 @@ export function App() {
                 onUpdateTargets={(nutritionTargets, userBiometrics) =>
                   setState((prev) => ({ ...prev, nutritionTargets, userBiometrics }))
                 }
+                onAddBloodPressure={(bp) =>
+                  setState((prev) => ({
+                    ...prev,
+                    bloodPressureLogs: [bp, ...prev.bloodPressureLogs],
+                  }))
+                }
+                onDeleteBloodPressure={(id) =>
+                  setState((prev) => ({
+                    ...prev,
+                    bloodPressureLogs: prev.bloodPressureLogs.filter((b) => b.id !== id),
+                  }))
+                }
+                onUpdateCardioHealth={(cardioHealth) =>
+                  setState((prev) => ({ ...prev, cardioHealth }))
+                }
               />
             )}
 

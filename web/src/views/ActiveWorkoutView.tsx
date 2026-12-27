@@ -39,6 +39,7 @@ import {
 import { acquireWakeLock, isWakeLockSupported, releaseWakeLock, speakTurkish } from '@/engines/coach';
 import { findAlternatives, isExerciseAvailable } from '@/engines/equipment';
 import { buildAppleShortcutRunUrl, downloadTextFile, exportSessionsCSV } from '@/engines/exportIntegrations';
+import { evaluateBloodPressure } from '@/engines/healthSafety';
 import { calculatePlates, estimated1RM, getOverloadSuggestion } from '@/engines/overload';
 import { downloadWorkoutShareCardPNG } from '@/engines/shareCard';
 import { playRestFinishedAlert, playSetCompleteClick } from '@/engines/sound';
@@ -652,6 +653,25 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
             Deload Haftası Aktif: Ağırlıkları %85 seviyesinde tut, RPE 6–7 bandında eklemleri dinlendir.
           </div>
         )}
+
+        {/* Blood Pressure Breathing Safety Banner */}
+        {(() => {
+          const latestBP = [...state.bloodPressureLogs].sort((a, b) =>
+            `${b.date} ${b.time}` > `${a.date} ${a.time}` ? 1 : -1,
+          )[0];
+          if (!latestBP) return null;
+          const assess = evaluateBloodPressure(latestBP.systolic, latestBP.diastolic);
+          if (!assess.avoidValsalva) return null;
+          return (
+            <div className={`mt-2 rounded-xl border px-3 py-1.5 text-[11px] font-semibold ${
+              assess.severity === 'critical'
+                ? 'border-rose-500/50 bg-rose-500/15 text-rose-200'
+                : 'border-amber-500/40 bg-amber-500/10 text-amber-200'
+            }`}>
+              Tansiyon Notu ({latestBP.systolic}/{latestBP.diastolic} mmHg): Nefesi kilitleme (Valsalva yok), kaldırırken ver; RPE ≤ 8 koru.
+            </div>
+          );
+        })()}
 
         {/* Rest Timer Strip */}
         {(restRemaining > 0 || restFinishedPulse) && (

@@ -255,6 +255,7 @@ public enum WatchWorkoutMode: String, Codable, Sendable, CaseIterable {
     case berlikaSwim25m = "berlika_swim_25m"
     case saunaRecovery = "sauna_recovery"
     case cardioZone2 = "cardio_zone_2"
+    case cooldownBreathing = "cooldown_breathing"
 
     public var labelTR: String {
         switch self {
@@ -262,6 +263,7 @@ public enum WatchWorkoutMode: String, Codable, Sendable, CaseIterable {
         case .berlikaSwim25m: return "Havuz 25m"
         case .saunaRecovery: return "Sauna / Hamam"
         case .cardioZone2: return "Kardiyo Bölge 2"
+        case .cooldownBreathing: return "Soğuma Nefesi"
         }
     }
 }

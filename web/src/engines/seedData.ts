@@ -351,6 +351,16 @@ export function createSeedState(): AppState {
       baselineHrvMs: 50,
       baselineRhrBpm: 59,
     },
+    bloodPressureLogs: [
+      { id: 'bp-1', date: dateStrDaysAgo(10), time: '08:20', systolic: 122, diastolic: 78, pulseBpm: 60, context: 'morning', source: 'manual_cuff' },
+      { id: 'bp-2', date: dateStrDaysAgo(5), time: '17:40', systolic: 119, diastolic: 76, pulseBpm: 62, context: 'pre_workout', source: 'manual_cuff' },
+      { id: 'bp-3', date: today, time: '08:10', systolic: 118, diastolic: 75, pulseBpm: 58, context: 'morning', source: 'manual_cuff' },
+    ],
+    cardioHealth: {
+      vo2Max: 44.2,
+      hrr1MinBpm: 28,
+      updatedAt: today,
+    },
   };
 }
 
@@ -389,5 +399,6 @@ export function createEmptyState(): AppState {
       fatG: 75,
       waterMl: 3000,
     },
+    bloodPressureLogs: [],
   };
 }

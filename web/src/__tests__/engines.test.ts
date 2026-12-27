@@ -10,6 +10,13 @@ import {
 import { buildPresetProfile, findAlternatives, isExerciseAvailable } from '@/engines/equipment';
 import { exportSessionsCSV, generateProgramICS } from '@/engines/exportIntegrations';
 import { analyzeGymInput } from '@/engines/gymAnalyzer';
+import {
+  detectStressOrIllnessSignal,
+  estimateWorkoutHydrationMl,
+  evaluateBloodPressure,
+  evaluateCardioHealth,
+  getBreathingPhase,
+} from '@/engines/healthSafety';
 import { detectDeloadNeed, getMesocyclePrescription } from '@/engines/mesocycle';
 import { calculatePlates, estimated1RM, getOverloadSuggestion } from '@/engines/overload';
 import { generateProgramForGym } from '@/engines/programGenerator';
@@ -537,5 +544,70 @@ describe('DemirFit Engines', () => {
     expect(saved.savedPercent).toBe(4);
     expect(full.drainPercent).toBe(13);
     expect(full.savedPercent).toBe(0);
+  });
+
+  it('evaluates blood pressure exercise safety guidance tiers accurately', () => {
+    const normal = evaluateBloodPressure(118, 76);
+    expect(normal.severity).toBe('normal');
+    expect(normal.avoidValsalva).toBe(false);
+
+    const elevated = evaluateBloodPressure(134, 82);
+    expect(elevated.severity).toBe('elevated');
+    expect(elevated.avoidValsalva).toBe(true);
+    expect(elevated.preferZone2).toBe(false);
+
+    const high = evaluateBloodPressure(145, 92);
+    expect(high.severity).toBe('high');
+    expect(high.preferZone2).toBe(true);
+    expect(high.pauseIntenseTraining).toBe(false);
+
+    const critical = evaluateBloodPressure(185, 110);
+    expect(critical.severity).toBe('critical');
+    expect(critical.pauseIntenseTraining).toBe(true);
+  });
+
+  it('classifies VO2max and 1-minute heart rate recovery cleanly', () => {
+    const good = evaluateCardioHealth({ vo2Max: 44.2, hrr1MinBpm: 28, updatedAt: '2026-12-27' });
+    expect(good.vo2LabelTR).toBe('İyi');
+    expect(good.hrrLabelTR).toBe('İyi');
+
+    const elite = evaluateCardioHealth({ vo2Max: 50, hrr1MinBpm: 34, updatedAt: '2026-12-27' });
+    expect(elite.vo2LabelTR).toBe('Üstün');
+    expect(elite.hrrLabelTR).toBe('Mükemmel');
+  });
+
+  it('detects multi-signal stress/fatigue deviations without medical claims', () => {
+    const normal = detectStressOrIllnessSignal({
+      date: '2026-12-27',
+      hrvMs: 52,
+      restingHrBpm: 59,
+      sleepHours: 7.5,
+      baselineHrvMs: 50,
+      baselineRhrBpm: 60,
+    });
+    expect(normal.level).toBe('normal');
+
+    const alert = detectStressOrIllnessSignal({
+      date: '2026-12-27',
+      hrvMs: 34,
+      restingHrBpm: 67,
+      sleepHours: 5.0,
+      baselineHrvMs: 50,
+      baselineRhrBpm: 60,
+    });
+    expect(alert.level).toBe('alert');
+    expect(alert.flaggedSignals.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('estimates workout and sauna hydration need rounded to 250 ml', () => {
+    expect(estimateWorkoutHydrationMl(60, 140, 12)).toBe(1000);
+    expect(estimateWorkoutHydrationMl(10, 110, 0)).toBe(250);
+  });
+
+  it('cycles 4-4-6 cooldown breathing phases correctly', () => {
+    expect(getBreathingPhase(0).labelTR).toBe('Nefes Al');
+    expect(getBreathingPhase(5).labelTR).toBe('Tut');
+    expect(getBreathingPhase(10).labelTR).toBe('Yavaşça Ver');
+    expect(getBreathingPhase(14).cycleNumber).toBe(2);
   });
 });

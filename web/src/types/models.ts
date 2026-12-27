@@ -301,6 +301,23 @@ export type ExerciseMotionProfile =
   | 'curl_arc'
   | 'lower_body';
 
+export interface BloodPressureLog {
+  id: string;
+  date: string; // YYYY-MM-DD
+  time: string; // HH:mm
+  systolic: number;
+  diastolic: number;
+  pulseBpm?: number;
+  context: 'morning' | 'evening' | 'pre_workout' | 'post_workout';
+  source: 'manual_cuff' | 'apple_health_cuff';
+}
+
+export interface CardioHealthSnapshot {
+  vo2Max?: number;      // ml/kg/dk (Watch SE yürüyüş/koşu tahmini)
+  hrr1MinBpm?: number;  // 1 dk nabız düşüşü (BPM)
+  updatedAt: string;
+}
+
 export interface AppState {
   activeProgramId: string;
   nextDayIndex: number;
@@ -321,6 +338,8 @@ export interface AppState {
   userBiometrics?: UserBiometrics;
   voiceCoachEnabled?: boolean;
   watchSEReadiness?: WatchSEReadinessInput;
+  bloodPressureLogs: BloodPressureLog[];
+  cardioHealth?: CardioHealthSnapshot;
 }
 
 export type NavTab = 'dashboard' | 'library' | 'workout' | 'progress' | 'body' | 'profile';
