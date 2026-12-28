@@ -5,3 +5,7 @@ dist/
 .DS_Store
 *.xcuserstate
 DerivedData/
+apple/build/
+apple/DemirFitCore/build/
+apple/DemirFit.xcodeproj/
+apple/*/Info.plist

@@ -160,6 +160,40 @@ public struct GymFacility: Codable, Identifiable, Hashable, Sendable {
     public let availableEquipmentIds: [String]
     public let isCustom: Bool
 
+    public init(
+        id: String,
+        name: String,
+        city: String,
+        address: String,
+        phone: String,
+        sourceUrl: String,
+        hours: String,
+        closedDays: [String],
+        equipmentBrand: String,
+        analysisSummary: String,
+        recoveryAmenities: [String],
+        verifiedEquipmentIds: [String],
+        unverifiedEquipmentIds: [String],
+        availableEquipmentIds: [String],
+        isCustom: Bool
+    ) {
+        self.id = id
+        self.name = name
+        self.city = city
+        self.address = address
+        self.phone = phone
+        self.sourceUrl = sourceUrl
+        self.hours = hours
+        self.closedDays = closedDays
+        self.equipmentBrand = equipmentBrand
+        self.analysisSummary = analysisSummary
+        self.recoveryAmenities = recoveryAmenities
+        self.verifiedEquipmentIds = verifiedEquipmentIds
+        self.unverifiedEquipmentIds = unverifiedEquipmentIds
+        self.availableEquipmentIds = availableEquipmentIds
+        self.isCustom = isCustom
+    }
+
     public func toGymProfile() -> GymProfile {
         GymProfile(preset: .custom, name: name, availableEquipmentIds: availableEquipmentIds)
     }

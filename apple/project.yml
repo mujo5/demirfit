@@ -5,6 +5,10 @@ options:
     iOS: "17.0"
     watchOS: "10.0"
 
+settings:
+  base:
+    CODE_SIGN_STYLE: Automatic
+
 packages:
   DemirFitCore:
     path: DemirFitCore
@@ -13,6 +17,9 @@ targets:
   DemirFitApp:
     type: application
     platform: iOS
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.muhsin.DemirFitApp
     sources:
       - DemirFitApp
       - DemirFitWidgets/DemirFitWorkoutAttributes.swift
@@ -34,6 +41,9 @@ targets:
   DemirFitWatch:
     type: application
     platform: watchOS
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.muhsin.DemirFitApp.Watch
     sources:
       - DemirFitWatch
     entitlements:
@@ -56,6 +66,9 @@ targets:
   DemirFitWatchWidgets:
     type: app-extension
     platform: watchOS
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.muhsin.DemirFitApp.Watch.Widgets
     sources:
       - DemirFitWatchWidgets
     entitlements:
@@ -72,6 +85,9 @@ targets:
   DemirFitWidgets:
     type: app-extension
     platform: iOS
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.muhsin.DemirFitApp.Widgets
     sources:
       - DemirFitWidgets
     entitlements:
