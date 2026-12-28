@@ -25,6 +25,11 @@ targets:
       - DemirFitWidgets/DemirFitWorkoutAttributes.swift
     entitlements:
       path: DemirFitApp/DemirFitApp.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.access: []
+        com.apple.security.application-groups:
+          - group.com.muhsin.demirfit
     dependencies:
       - package: DemirFitCore
       - target: DemirFitWatch
@@ -48,6 +53,10 @@ targets:
       - DemirFitWatch
     entitlements:
       path: DemirFitWatch/DemirFitWatch.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+        com.apple.security.application-groups:
+          - group.com.muhsin.demirfit
     dependencies:
       - package: DemirFitCore
       - target: DemirFitWatchWidgets
@@ -73,6 +82,9 @@ targets:
       - DemirFitWatchWidgets
     entitlements:
       path: DemirFitWatchWidgets/DemirFitWatchWidgets.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.muhsin.demirfit
     dependencies:
       - package: DemirFitCore
     info:
@@ -92,6 +104,9 @@ targets:
       - DemirFitWidgets
     entitlements:
       path: DemirFitWidgets/DemirFitWidgets.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.muhsin.demirfit
     info:
       path: DemirFitWidgets/Info.plist
       properties:
