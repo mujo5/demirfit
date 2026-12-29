@@ -38,6 +38,9 @@ import type {
 const GymQRModal = lazy(() =>
   import('@/components/GymQRModal').then((m) => ({ default: m.GymQRModal })),
 );
+const SwimHubModal = lazy(() =>
+  import('@/components/SwimHubModal').then((m) => ({ default: m.SwimHubModal })),
+);
 
 const WatchCompanionModal = lazy(() =>
   import('@/components/WatchCompanionModal').then((m) => ({ default: m.WatchCompanionModal })),
@@ -65,6 +68,7 @@ export function App() {
   const [wizardOpen, setWizardOpen] = useState(false);
   const [qrModalOpen, setQrModalOpen] = useState(false);
   const [qrModalMode, setQrModalMode] = useState<'scan' | 'poster'>('scan');
+  const [swimHubOpen, setSwimHubOpen] = useState(false);
   const [restRemaining, setRestRemaining] = useState(0);
   const [restFinishedPulse, setRestFinishedPulse] = useState(false);
   const [pendingImportGym, setPendingImportGym] = useState<GymFacility | null>(() => {
@@ -701,6 +705,7 @@ export function App() {
                 setQrModalMode('scan');
                 setQrModalOpen(true);
               }}
+              onOpenSwimHub={() => setSwimHubOpen(true)}
               onUpdateMesocycle={(mesocycle: MesocycleState) =>
                 setState((prev) => ({ ...prev, mesocycle }))
               }
@@ -962,6 +967,32 @@ export function App() {
             setTab('dashboard');
           }}
         />
+      )}
+
+      {/* Yüzme Pro Merkezi Modal */}
+      {swimHubOpen && (
+        <Suspense fallback={null}>
+          <SwimHubModal
+            open={swimHubOpen}
+            state={state}
+            onClose={() => setSwimHubOpen(false)}
+            onAddSwimLog={(log) =>
+              setState((prev) => ({
+                ...prev,
+                swimLogs: [log, ...(prev.swimLogs ?? [])].sort((a, b) => (b.date > a.date ? 1 : -1)),
+              }))
+            }
+            onDeleteSwimLog={(id) =>
+              setState((prev) => ({
+                ...prev,
+                swimLogs: (prev.swimLogs ?? []).filter((l) => l.id !== id),
+              }))
+            }
+            onUpdatePrefs={(swimPreferences) =>
+              setState((prev) => ({ ...prev, swimPreferences }))
+            }
+          />
+        </Suspense>
       )}
 
       {/* Salon QR Check-In & Poster Modal */}

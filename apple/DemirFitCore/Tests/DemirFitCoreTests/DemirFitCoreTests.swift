@@ -375,4 +375,44 @@ final class DemirFitCoreTests: XCTestCase {
         XCTAssertEqual(brief.lastSessionTonnageKg, 1280, accuracy: 0.1)
         XCTAssertEqual(brief.lastSessionName, "İtiş A")
     }
+
+    func testSwimProEngineCSSPlanMetricsAndHybridGuard() {
+        // 1. CSS zones (400m = 7:40 = 460s, 200m = 3:35 = 215s -> delta 245s -> ~123s/100m)
+        let css = SwimEngine.calculateCSS(time400mSec: 460, time200mSec: 215)
+        XCTAssertEqual(css.cssPacePer100mSec, 123)
+        XCTAssertEqual(css.z1RecoverySec, css.cssPacePer100mSec + 18)
+        XCTAssertEqual(css.z2AerobicSec, css.cssPacePer100mSec + 8)
+        XCTAssertLessThan(css.z4SprintSec, css.cssPacePer100mSec)
+
+        // 2. Session metrics with rest subtracted (moving pace, DPS, SPM, SWOLF)
+        let metrics = SwimEngine.analyzeSession(
+            distanceMeters: 1000,
+            totalSeconds: 1320,
+            restSeconds: 120,
+            poolLength: .m25,
+            strokeCount: 680
+        )
+        XCTAssertEqual(metrics.laps, 40)
+        XCTAssertEqual(metrics.movingPacePer100mSec, 120)
+        XCTAssertNotNil(metrics.dpsMeters)
+        XCTAssertGreaterThan(metrics.dpsMeters ?? 0, 1.4)
+        XCTAssertNotNil(metrics.spm)
+        XCTAssertNotNil(metrics.swolfScore)
+
+        // 3. Plan generation + upper-body fatigue hybrid guard
+        let plan = SwimEngine.generatePlan(
+            goal: .cssSpeed,
+            level: .intermediate,
+            poolLength: .m50,
+            durationMinutes: 40,
+            recentUpperBodyFatigue: true
+        )
+        XCTAssertEqual(plan.goal, .recovery)
+        XCTAssertNotNil(plan.hybridWarningTR)
+        XCTAssertEqual(plan.blocks.count, 4)
+        XCTAssertGreaterThanOrEqual(plan.totalMeters, 400)
+        XCTAssertEqual(plan.totalMeters % 50, 0)
+        XCTAssertEqual(SwimEngine.drills.count, 6)
+        XCTAssertEqual(SwimEngine.formatPace(123), "2:03 /100m")
+    }
 }

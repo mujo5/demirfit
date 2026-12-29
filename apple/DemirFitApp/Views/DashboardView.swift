@@ -426,7 +426,10 @@ struct DashboardView: View {
             .sheet(isPresented: $showSettingsSheet) { settingsSheet }
             .sheet(isPresented: $showGymWizard) { GymSetupWizardView() }
             .sheet(isPresented: $showReadinessEditor) { readinessEditorSheet }
-            .sheet(isPresented: $showPoolSheet) { poolSheet }
+            .sheet(isPresented: $showPoolSheet) {
+                SwimHubView()
+                    .environmentObject(store)
+            }
             .sheet(isPresented: $showTabataSheet) { tabataSheet }
             .alert("Yedekleme", isPresented: Binding(get: { backupAlertMessage != nil }, set: { if !$0 { backupAlertMessage = nil } })) {
                 Button("Tamam", role: .cancel) { backupAlertMessage = nil }

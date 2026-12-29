@@ -353,6 +353,12 @@ export interface AppState {
   checkIns?: GymCheckIn[];
   gymQrBindings?: Record<string, string>;
   hasCompletedSetup?: boolean;
+  swimLogs?: import('@/engines/swimEngine').SwimSessionLog[];
+  swimPreferences?: {
+    poolLength: import('@/engines/swimEngine').SwimPoolLength;
+    css400Sec: number;
+    css200Sec: number;
+  };
 }
 
 export type NavTab = 'dashboard' | 'library' | 'workout' | 'progress' | 'body' | 'profile';

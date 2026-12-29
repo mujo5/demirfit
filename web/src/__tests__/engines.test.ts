@@ -9,6 +9,13 @@ import {
   parseScannedQR,
 } from '@/engines/gymSetup';
 import {
+  SWIM_DRILLS,
+  analyzeSwimSession,
+  calculateCSS,
+  formatSwimPace,
+  generateSwimPlan,
+} from '@/engines/swimEngine';
+import {
   buildWeeklyCoachReport,
   getAdjustedOverloadSuggestion,
   getDailyNutritionPrescription,
@@ -1103,5 +1110,41 @@ describe('DemirFit Engines', () => {
     expect(brief.lastSessionTonnageKg).toBe(1280);
     expect(brief.lastSessionName).toBe('İtiş A');
     expect(brief.recommendedDayName).toBe('Çekiş A');
+  });
+
+  it('computes Swim CSS pace zones, moving pace, DPS, SPM and normalized SWOLF', () => {
+    const css = calculateCSS(460, 215);
+    expect(css.cssPacePer100mSec).toBe(123);
+    expect(css.z1RecoverySec).toBe(141);
+    expect(css.z2AerobicSec).toBe(131);
+    expect(formatSwimPace(css.cssPacePer100mSec)).toBe('2:03 /100m');
+
+    const metrics = analyzeSwimSession({
+      distanceMeters: 1000,
+      totalSeconds: 1320,
+      restSeconds: 120,
+      poolLength: '25m',
+      strokeCount: 680,
+    });
+    expect(metrics.laps).toBe(40);
+    expect(metrics.movingPacePer100mSec).toBe(120);
+    expect(metrics.dpsMeters).toBeGreaterThan(1.4);
+    expect(metrics.spm).toBeGreaterThan(30);
+    expect(metrics.swolfScore).not.toBeNull();
+  });
+
+  it('generates 4-phase pool-snapped swim plans with upper-body fatigue guard', () => {
+    const plan = generateSwimPlan({
+      goal: 'cssSpeed',
+      level: 'intermediate',
+      poolLength: '50m',
+      durationMinutes: 40,
+      recentUpperBodyFatigue: true,
+    });
+    expect(plan.goal).toBe('recovery');
+    expect(plan.hybridWarningTR).toBeTruthy();
+    expect(plan.blocks.length).toBe(4);
+    expect(plan.totalMeters % 50).toBe(0);
+    expect(SWIM_DRILLS.length).toBe(6);
   });
 });

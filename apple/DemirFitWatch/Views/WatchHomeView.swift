@@ -81,17 +81,54 @@ struct WatchHomeView: View {
                 .tint(.blue)
                 .foregroundStyle(.white)
 
-                // Berlika 25m Pool Swim (Auto Water Lock + Real distanceSwimming + SWOLF)
+                // Universal Pool / Open Water Swim (Auto Water Lock + DPS/SWOLF + Style)
+                HStack(spacing: 4) {
+                    Button {
+                        workoutManager.startSession(mode: .berlikaSwim25m)
+                    } label: {
+                        Label("Yüzme · \(workoutManager.selectedPoolLength.shortLabel)", systemImage: "figure.pool.swim")
+                            .font(.caption.bold())
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.cyan)
+                    .foregroundStyle(.black)
+
+                    Button {
+                        let all = SwimPoolLength.allCases
+                        if let idx = all.firstIndex(of: workoutManager.selectedPoolLength) {
+                            workoutManager.selectedPoolLength = all[(idx + 1) % all.count]
+                        }
+                    } label: {
+                        Image(systemName: "arrow.left.arrow.right")
+                            .font(.system(size: 10, weight: .bold))
+                    }
+                    .buttonStyle(.bordered)
+                    .frame(width: 34)
+                }
+
+                // WorkoutKit Swimming Plan Export
                 Button {
-                    workoutManager.startSession(mode: .berlikaSwim25m)
+                    Task {
+                        let plan = SwimEngine.generatePlan(
+                            goal: .fatLossZone2,
+                            level: .intermediate,
+                            poolLength: workoutManager.selectedPoolLength,
+                            durationMinutes: 30
+                        )
+                        do {
+                            try await WorkoutKitExporter.scheduleSwimPlan(plan)
+                            workoutKitNotice = "Yüzme seti Apple Antrenman'a eklendi ✓"
+                        } catch {
+                            workoutKitNotice = "Yüzme planı aktarılamadı"
+                        }
+                    }
                 } label: {
-                    Label("Havuz 25m (Kilitli)", systemImage: "figure.pool.swim")
-                        .font(.caption.bold())
+                    Label("WorkoutKit Yüzme", systemImage: "figure.pool.swim.circle")
+                        .font(.caption2)
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(.cyan)
-                .foregroundStyle(.black)
+                .buttonStyle(.bordered)
 
                 // Berlika Sauna / Hamam SE safety note
                 Button {

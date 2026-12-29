@@ -1,3 +1,4 @@
+import DemirFitCore
 import Foundation
 import HealthKit
 
@@ -32,6 +33,8 @@ public final class HealthKitManager: ObservableObject {
             HKObjectType.quantityType(forIdentifier: .heartRateRecoveryOneMinute)!,
             HKObjectType.quantityType(forIdentifier: .heartRateVariabilitySDNN)!,
             HKObjectType.quantityType(forIdentifier: .restingHeartRate)!,
+            HKObjectType.quantityType(forIdentifier: .distanceSwimming)!,
+            HKObjectType.quantityType(forIdentifier: .swimmingStrokeCount)!,
             HKObjectType.categoryType(forIdentifier: .sleepAnalysis)!,
             HKObjectType.workoutType()
         ]
@@ -208,6 +211,82 @@ public final class HealthKitManager: ObservableObject {
                 }
                 store.execute(query)
             }
+        }
+    }
+
+    public func fetchRecentSwimWorkouts(limit: Int = 20) async -> [SwimSessionLog] {
+        guard isAvailable else { return [] }
+        let start = Date().addingTimeInterval(-60 * 86_400)
+        let datePred = HKQuery.predicateForSamples(withStart: start, end: Date(), options: .strictStartDate)
+        let swimPred = HKQuery.predicateForWorkouts(with: .swimming)
+        let predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [datePred, swimPred])
+        let sort = NSSortDescriptor(key: HKSampleSortIdentifierEndDate, ascending: false)
+
+        return await withCheckedContinuation { continuation in
+            let query = HKSampleQuery(sampleType: .workoutType(), predicate: predicate, limit: limit, sortDescriptors: [sort]) { _, samples, _ in
+                let workouts = (samples as? [HKWorkout]) ?? []
+                let logs: [SwimSessionLog] = workouts.compactMap { w in
+                    var distMeters = 0.0
+                    if let dType = HKQuantityType.quantityType(forIdentifier: .distanceSwimming),
+                       let sum = w.statistics(for: dType)?.sumQuantity()?.doubleValue(for: .meter()) {
+                        distMeters = sum
+                    } else if let total = w.totalDistance?.doubleValue(for: .meter()) {
+                        distMeters = total
+                    }
+                    guard distMeters > 0 else { return nil }
+
+                    var strokes: Int? = nil
+                    if let sType = HKQuantityType.quantityType(forIdentifier: .swimmingStrokeCount),
+                       let sum = w.statistics(for: sType)?.sumQuantity()?.doubleValue(for: .count()),
+                       sum > 0 {
+                        strokes = Int(sum.rounded())
+                    }
+
+                    var cals = 0
+                    if let eType = HKQuantityType.quantityType(forIdentifier: .activeEnergyBurned),
+                       let sum = w.statistics(for: eType)?.sumQuantity()?.doubleValue(for: .kilocalorie()) {
+                        cals = Int(sum.rounded())
+                    }
+
+                    var avgHr: Int? = nil
+                    if let hrType = HKQuantityType.quantityType(forIdentifier: .heartRate),
+                       let avg = w.statistics(for: hrType)?.averageQuantity()?.doubleValue(for: HKUnit.count().unitDivided(by: .minute())) {
+                        avgHr = Int(avg.rounded())
+                    }
+
+                    let lapMeters = (w.metadata?[HKMetadataKeyLapLength] as? HKQuantity)?.doubleValue(for: .meter()) ?? 25.0
+                    let poolLen = SwimPoolLength.from(meters: lapMeters)
+                    let durSec = max(1, Int(w.duration.rounded()))
+                    let detail = SwimEngine.analyzeSession(
+                        distanceMeters: Int(distMeters.rounded()),
+                        totalSeconds: durSec,
+                        restSeconds: 0,
+                        poolLength: poolLen,
+                        strokeCount: strokes
+                    )
+
+                    return SwimSessionLog(
+                        date: w.startDate,
+                        poolLength: poolLen,
+                        stroke: .freestyle,
+                        distanceMeters: detail.meters,
+                        durationSeconds: durSec,
+                        restSeconds: 0,
+                        strokeCount: strokes,
+                        calories: max(cals, Int((Double(detail.meters) * 0.22).rounded())),
+                        avgHeartRate: avgHr,
+                        swolfScore: detail.swolfScore,
+                        dpsMeters: detail.dpsMeters,
+                        pacePer100mSec: detail.movingPacePer100mSec,
+                        source: "healthkit",
+                        healthKitUUID: w.uuid.uuidString
+                    )
+                }
+                Task { @MainActor in
+                    continuation.resume(returning: logs)
+                }
+            }
+            store.execute(query)
         }
     }
 }

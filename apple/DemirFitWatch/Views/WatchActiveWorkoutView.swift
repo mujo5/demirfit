@@ -191,7 +191,7 @@ struct WatchActiveWorkoutView: View {
                         .foregroundStyle(lock.inZone ? .green : .yellow)
                 }
             } else if workoutManager.mode == .berlikaSwim25m {
-                Label("Berlika 25m · Su Kilidi \(workoutManager.waterLockEnabled ? "Açık" : "Kapalı")", systemImage: "drop.fill")
+                Label("\(workoutManager.selectedPoolLength.shortLabel) · \(workoutManager.swimStrokeStyleTR) · \(workoutManager.waterLockEnabled ? "Kilitli" : "Açık")", systemImage: "drop.fill")
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(.cyan)
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
@@ -206,9 +206,14 @@ struct WatchActiveWorkoutView: View {
                         .foregroundStyle(.cyan)
                 }
                 if let pace = workoutManager.swimPacePer100mSec {
-                    Text(String(format: "Tempo: %d:%02d / 100m", pace / 60, pace % 60))
+                    Text("Tempo: \(SwimEngine.formatPace(pace))")
                         .font(.caption2.monospacedDigit())
                         .foregroundStyle(.secondary)
+                }
+                if let dps = workoutManager.swimDpsMeters, let spm = workoutManager.swimSpm {
+                    Text(String(format: "DPS: %.2fm · %d kulaç/dk", dps, spm))
+                        .font(.system(size: 9, weight: .semibold).monospacedDigit())
+                        .foregroundStyle(.green)
                 }
                 if let swolf = workoutManager.swimSwolfScore {
                     Text("SWOLF: \(swolf) · \(workoutManager.swimEfficiencyTR ?? "")")

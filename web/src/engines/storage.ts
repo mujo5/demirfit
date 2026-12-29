@@ -45,6 +45,12 @@ function migrateState(parsed: AppState): AppState {
     gymQrBindings:
       parsed.gymQrBindings && typeof parsed.gymQrBindings === 'object' ? parsed.gymQrBindings : {},
     hasCompletedSetup: parsed.hasCompletedSetup ?? false,
+    swimLogs: Array.isArray(parsed.swimLogs) ? parsed.swimLogs : [],
+    swimPreferences: parsed.swimPreferences ?? {
+      poolLength: '25m',
+      css400Sec: 460,
+      css200Sec: 215,
+    },
     gymProfile: parsed.gymProfile?.availableEquipmentIds?.length
       ? parsed.gymProfile
       : {

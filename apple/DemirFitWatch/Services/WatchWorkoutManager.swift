@@ -28,10 +28,14 @@ public final class WatchWorkoutManager: NSObject, ObservableObject {
     @Published public var saunaSafety: SaunaSafetyResult?
     @Published public var strainScore: Int = 0
     @Published public var waterLockEnabled = false
+    @Published public var selectedPoolLength: SwimPoolLength = .m25
+    @Published public var swimStrokeStyleTR: String = "Serbest"
     @Published public var swimDistanceMeters: Int = 0
     @Published public var swimLapCount: Int = 0
     @Published public var swimStrokeCount: Int = 0
     @Published public var swimSwolfScore: Int?
+    @Published public var swimDpsMeters: Double?
+    @Published public var swimSpm: Int?
     @Published public var swimEfficiencyTR: String?
     @Published public var swimPacePer100mSec: Int?
     @Published public var zone2Lock: Zone2LockStatus?
@@ -75,6 +79,9 @@ public final class WatchWorkoutManager: NSObject, ObservableObject {
         self.swimLapCount = 0
         self.swimStrokeCount = 0
         self.swimSwolfScore = nil
+        self.swimDpsMeters = nil
+        self.swimSpm = nil
+        self.swimStrokeStyleTR = "Serbest"
         self.swimEfficiencyTR = nil
         self.swimPacePer100mSec = nil
         self.zone2Lock = nil
@@ -87,8 +94,12 @@ public final class WatchWorkoutManager: NSObject, ObservableObject {
             config.locationType = .indoor
         case .berlikaSwim25m:
             config.activityType = .swimming
-            config.swimmingLocationType = .pool
-            config.lapLength = HKQuantity(unit: .meter(), doubleValue: 25)
+            if selectedPoolLength == .openWater {
+                config.swimmingLocationType = .openWater
+            } else {
+                config.swimmingLocationType = .pool
+                config.lapLength = HKQuantity(unit: .meter(), doubleValue: selectedPoolLength.meters)
+            }
             enableWaterLock()
         case .saunaRecovery:
             config.activityType = .mindAndBody
@@ -319,7 +330,25 @@ extension WatchWorkoutManager: HKWorkoutSessionDelegate {
 }
 
 extension WatchWorkoutManager: HKLiveWorkoutBuilderDelegate {
-    nonisolated public func workoutBuilderDidCollectEvent(_ workoutBuilder: HKLiveWorkoutBuilder) {}
+    nonisolated public func workoutBuilderDidCollectEvent(_ workoutBuilder: HKLiveWorkoutBuilder) {
+        guard let event = workoutBuilder.workoutEvents.last else { return }
+        if event.type == .lap || event.type == .segment {
+            let strokeRaw = (event.metadata?[HKMetadataKeySwimmingStrokeStyle] as? NSNumber)?.intValue
+            Task { @MainActor in
+                WKInterfaceDevice.current().play(.click)
+                if let raw = strokeRaw, let style = HKSwimmingStrokeStyle(rawValue: raw) {
+                    switch style {
+                    case .freestyle: self.swimStrokeStyleTR = "Serbest"
+                    case .backstroke: self.swimStrokeStyleTR = "Sırtüstü"
+                    case .breaststroke: self.swimStrokeStyleTR = "Kurbağalama"
+                    case .butterfly: self.swimStrokeStyleTR = "Kelebek"
+                    case .kickboard: self.swimStrokeStyleTR = "Ayak Tahtası"
+                    default: self.swimStrokeStyleTR = "Karışık"
+                    }
+                }
+            }
+        }
+    }
 
     nonisolated public func workoutBuilder(
         _ workoutBuilder: HKLiveWorkoutBuilder,
@@ -349,17 +378,20 @@ extension WatchWorkoutManager: HKLiveWorkoutBuilderDelegate {
                     }
                 case HKQuantityType.quantityType(forIdentifier: .distanceSwimming):
                     if let val = statistics.sumQuantity()?.doubleValue(for: .meter()) {
-                        let summary = WatchBiometricsEngine.swimLapSummary(
-                            distanceMeters: val,
-                            elapsedSeconds: self.elapsedSeconds,
-                            poolLengthMeters: 25.0,
+                        let detail = SwimEngine.analyzeSession(
+                            distanceMeters: Int(val.rounded()),
+                            totalSeconds: self.elapsedSeconds,
+                            restSeconds: 0,
+                            poolLength: self.selectedPoolLength,
                             strokeCount: self.swimStrokeCount > 0 ? self.swimStrokeCount : nil
                         )
-                        self.swimDistanceMeters = summary.meters
-                        self.swimLapCount = summary.laps
-                        self.swimPacePer100mSec = summary.pacePer100mSec
-                        self.swimSwolfScore = summary.swolfScore
-                        self.swimEfficiencyTR = summary.efficiencyTR
+                        self.swimDistanceMeters = detail.meters
+                        self.swimLapCount = detail.laps
+                        self.swimPacePer100mSec = detail.movingPacePer100mSec
+                        self.swimSwolfScore = detail.swolfScore
+                        self.swimDpsMeters = detail.dpsMeters
+                        self.swimSpm = detail.spm
+                        self.swimEfficiencyTR = detail.efficiencyTR
                     }
                 case HKQuantityType.quantityType(forIdentifier: .swimmingStrokeCount):
                     if let val = statistics.sumQuantity()?.doubleValue(for: .count()) {

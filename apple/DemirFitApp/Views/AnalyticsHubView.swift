@@ -37,9 +37,10 @@ struct AnalyticsHubView: View {
     @State private var breathActive = false
     @State private var breathSec = 0
     @State private var showBarcodeScanner = false
+    @State private var showSwimHub = false
     private let breathTimer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
-    private let sectionTitles = ["Toparlanma", "Performans", "Beslenme", "Sağlık"]
+    private let sectionTitles = ["Toparlanma", "Performans", "Yüzme", "Beslenme", "Sağlık"]
 
     var body: some View {
         NavigationStack {
@@ -60,7 +61,8 @@ struct AnalyticsHubView: View {
                     switch section {
                     case 0: recoverySection
                     case 1: performanceSection
-                    case 2: nutritionSection
+                    case 2: swimSummarySection
+                    case 3: nutritionSection
                     default: healthSection
                     }
                 }
@@ -72,6 +74,10 @@ struct AnalyticsHubView: View {
             .navigationTitle("Analiz")
             .sheet(isPresented: $showBarcodeScanner) {
                 BarcodeScannerSheet()
+            }
+            .sheet(isPresented: $showSwimHub) {
+                SwimHubView()
+                    .environmentObject(store)
             }
             .onReceive(breathTimer) { _ in
                 guard breathActive else { return }
@@ -415,6 +421,82 @@ struct AnalyticsHubView: View {
                         }
                     }
                     .padding(.vertical, 3)
+                }
+            }
+        }
+    }
+
+    // MARK: - 2. Yüzme Özeti
+    @ViewBuilder
+    private var swimSummarySection: some View {
+        let cal = Calendar.current
+        let monthMeters = store.swimLogs
+            .filter { cal.isDate($0.date, equalTo: Date(), toGranularity: .month) }
+            .reduce(0) { $0 + $1.distanceMeters }
+        let swolfVals = store.swimLogs.compactMap(\.swolfScore)
+        let avgSwolf = swolfVals.isEmpty ? nil : swolfVals.reduce(0, +) / swolfVals.count
+        let dpsVals = store.swimLogs.compactMap(\.dpsMeters)
+        let avgDps = dpsVals.isEmpty ? nil : dpsVals.reduce(0, +) / Double(dpsVals.count)
+        let zones = SwimEngine.calculateCSS(time400mSec: store.css400Sec, time200mSec: store.css200Sec)
+
+        DemirCard(padding: 18, cornerRadius: 20) {
+            HStack {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("YÜZME PRO")
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(DemirTheme.accent)
+                    Text(String(format: "%.2f km bu ay", Double(monthMeters) / 1000.0))
+                        .font(.title2.weight(.bold).monospacedDigit())
+                        .foregroundStyle(DemirTheme.neutralText)
+                    Text("CSS Tempo: \(SwimEngine.formatPace(zones.cssPacePer100mSec))")
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(DemirTheme.secondaryText)
+                }
+                Spacer()
+                Image(systemName: "figure.pool.swim")
+                    .font(.largeTitle)
+                    .foregroundStyle(DemirTheme.accent)
+            }
+
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Ort. SWOLF").font(.caption2).foregroundStyle(DemirTheme.secondaryText)
+                    Text(avgSwolf.map { "\($0)" } ?? "—").font(.headline.monospacedDigit()).foregroundStyle(DemirTheme.neutralText)
+                }
+                Spacer()
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Ort. DPS").font(.caption2).foregroundStyle(DemirTheme.secondaryText)
+                    Text(avgDps.map { String(format: "%.2fm", $0) } ?? "—").font(.headline.monospacedDigit()).foregroundStyle(DemirTheme.neutralText)
+                }
+                Spacer()
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Havuz").font(.caption2).foregroundStyle(DemirTheme.secondaryText)
+                    Text(store.preferredPoolLength.shortLabel).font(.headline).foregroundStyle(DemirTheme.accent)
+                }
+            }
+
+            DemirPrimaryButton(title: "Yüzme Pro Merkezini Aç", systemImage: "figure.pool.swim") {
+                showSwimHub = true
+            }
+        }
+
+        ForEach(Array(store.swimLogs.prefix(5))) { log in
+            DemirCard(padding: 14, cornerRadius: 16) {
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("\(log.distanceMeters)m · \(log.stroke.labelTR)")
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(DemirTheme.neutralText)
+                        Text("\(log.date.formatted(date: .abbreviated, time: .shortened))  ·  \(SwimEngine.formatPace(log.pacePer100mSec))")
+                            .font(.caption2.monospacedDigit())
+                            .foregroundStyle(DemirTheme.secondaryText)
+                    }
+                    Spacer()
+                    if let sw = log.swolfScore {
+                        Text("SWOLF \(sw)")
+                            .font(.caption2.weight(.bold).monospacedDigit())
+                            .foregroundStyle(DemirTheme.accent)
+                    }
                 }
             }
         }

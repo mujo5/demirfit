@@ -67,6 +67,10 @@ public final class AppStore: ObservableObject {
     @Published public var gymQrBindings: [String: String] = [:]
     @Published public var pendingCheckInBrief: GymCheckInBrief?
     @Published public var pendingScannedMachineId: String?
+    @Published public var swimLogs: [SwimSessionLog] = []
+    @Published public var preferredPoolLength: SwimPoolLength = .m25
+    @Published public var css400Sec: Int = 460
+    @Published public var css200Sec: Int = 215
 
     private var restMonitorTask: Task<Void, Never>?
     private var lastTenSecSpokenFor: Date?
@@ -97,6 +101,10 @@ public final class AppStore: ObservableObject {
         var hasCompletedSetup: Bool?
         var checkIns: [GymCheckIn]?
         var gymQrBindings: [String: String]?
+        var swimLogs: [SwimSessionLog]?
+        var preferredPoolLength: SwimPoolLength?
+        var css400Sec: Int?
+        var css200Sec: Int?
     }
 
     public init() {
@@ -154,7 +162,8 @@ public final class AppStore: ObservableObject {
         let didStrengthToday = sessions.contains { $0.endedAt != nil && cal.isDateInToday($0.startedAt) }
         let isStrengthDay = activeWorkout != nil || didStrengthToday
         let todayCardio = cardioRecoveryLogs.filter { $0.dateKey == todayKey }
-        let hadCardioOrSwim = todayCardio.contains { $0.type == "swim_25m" || $0.type == "cardio" || $0.type == "reformer" }
+        let hadSwimToday = swimLogs.contains { $0.dateKey == todayKey }
+        let hadCardioOrSwim = hadSwimToday || todayCardio.contains { $0.type == "swim_25m" || $0.type == "cardio" || $0.type == "reformer" }
         let saunaCount = todayCardio.filter { $0.type == "sauna_hamam" }.count
         return SmartCoachEngine.dailyNutritionPrescription(
             biometrics: userBiometrics,
@@ -196,7 +205,11 @@ public final class AppStore: ObservableObject {
             wearableMode: wearableMode,
             hasCompletedSetup: hasCompletedSetup,
             checkIns: checkIns,
-            gymQrBindings: gymQrBindings
+            gymQrBindings: gymQrBindings,
+            swimLogs: swimLogs,
+            preferredPoolLength: preferredPoolLength,
+            css400Sec: css400Sec,
+            css200Sec: css200Sec
         )
     }
 
@@ -246,6 +259,57 @@ public final class AppStore: ObservableObject {
         if let done = snap.hasCompletedSetup { hasCompletedSetup = done }
         if let ci = snap.checkIns { checkIns = ci }
         if let bindings = snap.gymQrBindings { gymQrBindings = bindings }
+        if let sl = snap.swimLogs { swimLogs = sl }
+        if let pl = snap.preferredPoolLength { preferredPoolLength = pl }
+        if let c4 = snap.css400Sec { css400Sec = c4 }
+        if let c2 = snap.css200Sec { css200Sec = c2 }
+    }
+
+    public var hasRecentUpperBodyFatigue: Bool {
+        let cutoff = Date().addingTimeInterval(-24 * 3600)
+        let upperMuscles: Set<String> = ["chest", "lats", "upper_back", "front_delts", "side_delts", "rear_delts"]
+        for s in sessions where s.endedAt != nil && s.startedAt >= cutoff {
+            for exLog in s.exercises {
+                guard let ex = catalog.exerciseById[exLog.exerciseId] else { continue }
+                if ex.primaryMuscles.contains(where: { upperMuscles.contains($0) }) {
+                    return true
+                }
+            }
+        }
+        return false
+    }
+
+    public func addSwimLog(_ log: SwimSessionLog) {
+        swimLogs.insert(log, at: 0)
+        swimLogs.sort { $0.date > $1.date }
+        persist()
+    }
+
+    public func deleteSwimLog(id: String) {
+        swimLogs.removeAll { $0.id == id }
+        persist()
+    }
+
+    public func updateSwimPreferences(poolLength: SwimPoolLength, css400: Int, css200: Int) {
+        preferredPoolLength = poolLength
+        css400Sec = css400
+        css200Sec = css200
+        persist()
+    }
+
+    public func syncHealthKitSwimWorkouts() async -> Int {
+        let fetched = await HealthKitManager.shared.fetchRecentSwimWorkouts(limit: 25)
+        let existingUUIDs = Set(swimLogs.compactMap(\.healthKitUUID))
+        let newlyFound = fetched.filter { log in
+            guard let uuid = log.healthKitUUID else { return false }
+            return !existingUUIDs.contains(uuid)
+        }
+        if !newlyFound.isEmpty {
+            swimLogs.append(contentsOf: newlyFound)
+            swimLogs.sort { $0.date > $1.date }
+            persist()
+        }
+        return newlyFound.count
     }
 
     public var monthlyCheckInCount: Int {

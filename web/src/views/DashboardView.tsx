@@ -46,6 +46,7 @@ interface DashboardViewProps {
   onOpenGenerator: () => void;
   onOpenSetupWizard?: () => void;
   onOpenQrCheckIn?: () => void;
+  onOpenSwimHub?: () => void;
   onUpdateMesocycle: (next: MesocycleState) => void;
   onAddCardioRecoveryLog: (log: CardioRecoveryLog) => void;
   onUpdateWatchReadiness?: (next: WatchSEReadinessInput) => void;
@@ -62,6 +63,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onOpenGenerator,
   onOpenSetupWizard,
   onOpenQrCheckIn,
+  onOpenSwimHub,
   onUpdateMesocycle,
   onAddCardioRecoveryLog,
   onUpdateWatchReadiness,
@@ -222,6 +224,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               {activeGym.availableEquipmentIds.length}
             </span>
           </button>
+          {onOpenSwimHub && (
+            <button
+              type="button"
+              onClick={onOpenSwimHub}
+              className="flex items-center gap-1.5 rounded-lg border border-cyan-400/35 bg-cyan-500/10 px-3 py-1.5 text-xs font-bold text-cyan-300 hover:bg-cyan-500/20 transition"
+            >
+              <Waves className="h-3.5 w-3.5" /> Yüzme Pro
+            </button>
+          )}
           {onOpenQrCheckIn && (
             <button
               type="button"
