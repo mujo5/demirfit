@@ -492,25 +492,32 @@ enum Exercise3DKinematics {
         }
     }
 
+    private static let backClearance: Float = 0.135
+    private static let seatClearance: Float = 0.125
+
     // MARK: - Torso Builders
-    private static func seatedTorso(seatY: Float = 0.50, backZ: Float = -0.05, leanRad: Float = 0) -> (Vec3, Vec3, Vec3, Vec3, Vec3, Vec3, Vec3, Vec3, Vec3) {
-        let pelvis = Vec3(0, seatY, backZ)
-        let waist = rotXAround(Vec3(0, seatY + 0.18, backZ), origin: pelvis, angleRad: leanRad)
-        let chest = rotXAround(Vec3(0, seatY + 0.42, backZ), origin: pelvis, angleRad: leanRad)
-        let neck = rotXAround(Vec3(0, seatY + 0.58, backZ), origin: pelvis, angleRad: leanRad)
-        let head = rotXAround(Vec3(0, seatY + 0.72, backZ + 0.02), origin: pelvis, angleRad: leanRad)
-        return (pelvis, waist, chest, neck, head, chest + Vec3(0.20, 0.04, 0), chest + Vec3(-0.20, 0.04, 0), Vec3(0.11, seatY, backZ + 0.04), Vec3(-0.11, seatY, backZ + 0.04))
+    private static func seatedTorso(seatY: Float = 0.48, backZ: Float = -0.04, leanRad: Float = 0) -> (Vec3, Vec3, Vec3, Vec3, Vec3, Vec3, Vec3, Vec3, Vec3) {
+        let pY = seatY + seatClearance
+        let pelvis = Vec3(0, pY, backZ)
+        let waist = rotXAround(Vec3(0, pY + 0.18, backZ), origin: pelvis, angleRad: leanRad)
+        let chest = rotXAround(Vec3(0, pY + 0.42, backZ), origin: pelvis, angleRad: leanRad)
+        let neck = rotXAround(Vec3(0, pY + 0.56, backZ), origin: pelvis, angleRad: leanRad)
+        let head = rotXAround(Vec3(0, pY + 0.70, backZ + 0.01), origin: pelvis, angleRad: leanRad)
+        return (pelvis, waist, chest, neck, head, chest + Vec3(0.19, 0.03, 0), chest + Vec3(-0.19, 0.03, 0), Vec3(0.10, pY, backZ + 0.03), Vec3(-0.10, pY, backZ + 0.03))
     }
 
-    private static func lyingTorso(benchY: Float = 0.50, inclineDeg: Float = 0) -> (Vec3, Vec3, Vec3, Vec3, Vec3, Vec3, Vec3, Vec3, Vec3) {
+    private static func lyingTorso(benchY: Float = 0.48, inclineDeg: Float = 0, pivotZ: Float = 0.08) -> (Vec3, Vec3, Vec3, Vec3, Vec3, Vec3, Vec3, Vec3, Vec3) {
         let rad = inclineDeg * .pi / 180
-        let pivot = Vec3(0, benchY, 0.10)
-        let pelvis = Vec3(0, benchY + 0.06, 0.10)
-        let waist = rotXAround(Vec3(0, benchY + 0.08, -0.08), origin: pivot, angleRad: -rad)
-        let chest = rotXAround(Vec3(0, benchY + 0.10, -0.32), origin: pivot, angleRad: -rad)
-        let neck = rotXAround(Vec3(0, benchY + 0.11, -0.47), origin: pivot, angleRad: -rad)
-        let head = rotXAround(Vec3(0, benchY + 0.16, -0.60), origin: pivot, angleRad: -rad)
-        return (pelvis, waist, chest, neck, head, chest + Vec3(0.20, 0.02, 0), chest + Vec3(-0.20, 0.02, 0), Vec3(0.11, benchY + 0.05, 0.12), Vec3(-0.11, benchY + 0.05, 0.12))
+        let spineDir = Vec3(0, sin(rad), -cos(rad))
+        let normal = Vec3(0, cos(rad), sin(rad))
+        let pivot = Vec3(0, benchY, pivotZ)
+        func at(_ along: Float, _ off: Float = backClearance) -> Vec3 { pivot + normal * off + spineDir * along }
+        let pelvis = at(0.06)
+        let waist = at(0.24)
+        let chest = at(0.46)
+        let neck = at(0.60)
+        let head = at(0.73, backClearance + 0.01)
+        return (pelvis, waist, chest, neck, head, chest + Vec3(0.19, 0, 0), chest + Vec3(-0.19, 0, 0), pelvis + Vec3(0.10, 0, 0), pelvis + Vec3(-0.10, 0, 0))
     }
 
     private static func hingeTorso(pelvisY: Float, pelvisZ: Float, leanRad: Float) -> (Vec3, Vec3, Vec3, Vec3, Vec3, Vec3, Vec3, Vec3, Vec3) {
@@ -556,31 +563,32 @@ enum Exercise3DKinematics {
         case .barbellBenchPress, .dumbbellBenchPress, .dumbbellFloorPress:
             let isFloor = pattern == .dumbbellFloorPress
             let isDB = pattern != .barbellBenchPress
-            let bY: Float = isFloor ? 0.06 : 0.48
-            let t = lyingTorso(benchY: bY, inclineDeg: 0)
+            let bY: Float = isFloor ? 0.025 : 0.48
+            let t = lyingTorso(benchY: bY, inclineDeg: 0, pivotZ: isFloor ? 0.10 : 0.12)
             let lift = p * 0.36
             let spread: Float = isDB ? lerp(0.32, 0.19, p) : 0.34
-            let hL = Vec3(spread, bY + 0.24 + lift, -0.32 + p * 0.02)
-            let hR = Vec3(-spread, bY + 0.24 + lift, -0.32 + p * 0.02)
-            let aL = Vec3(isFloor ? 0.16 : 0.18, 0.08, isFloor ? 0.65 : 0.56)
-            let aR = Vec3(isFloor ? -0.16 : -0.18, 0.08, isFloor ? 0.65 : 0.56)
+            let hL = Vec3(spread, t.2.y + 0.18 + lift, t.2.z + 0.02)
+            let hR = Vec3(-spread, t.2.y + 0.18 + lift, t.2.z + 0.02)
+            let aL = Vec3(isFloor ? 0.18 : 0.20, 0.08, isFloor ? 0.68 : 0.56)
+            let aR = Vec3(isFloor ? -0.18 : -0.20, 0.08, isFloor ? 0.68 : 0.56)
+            let elY = max(bY + 0.06, t.2.y - 0.03)
             let pose = buildIKPose(t, handL: hL, handR: hR,
-                elbowPoleL: Vec3(0.45, bY + 0.06, -0.15), elbowPoleR: Vec3(-0.45, bY + 0.06, -0.15),
+                elbowPoleL: Vec3(0.45, elY, t.2.z + 0.14), elbowPoleR: Vec3(-0.45, elY, t.2.z + 0.14),
                 ankleL: aL, ankleR: aR,
-                kneePoleL: Vec3(0.20, isFloor ? 0.44 : 0.50, 0.45), kneePoleR: Vec3(-0.20, isFloor ? 0.44 : 0.50, 0.45))
+                kneePoleL: Vec3(0.22, isFloor ? 0.46 : 0.56, 0.46), kneePoleR: Vec3(-0.22, isFloor ? 0.46 : 0.56, 0.46))
             return (pose, p, lerp3(hL, hR, 0.5))
 
         case .inclineDumbbellPress, .smithInclinePress:
             let isSmith = pattern == .smithInclinePress
-            let t = lyingTorso(benchY: 0.48, inclineDeg: 34)
-            let lift = p * 0.38
+            let t = lyingTorso(benchY: 0.48, inclineDeg: 32, pivotZ: 0.08)
+            let lift = p * 0.36
             let spread: Float = isSmith ? 0.32 : lerp(0.30, 0.16, p)
-            let hL = Vec3(spread, t.5.y + 0.14 + lift, t.5.z + 0.08 - p * 0.04)
-            let hR = Vec3(-spread, t.6.y + 0.14 + lift, t.6.z + 0.08 - p * 0.04)
+            let hL = Vec3(spread, t.5.y + 0.16 + lift, t.5.z + 0.12 - p * 0.03)
+            let hR = Vec3(-spread, t.6.y + 0.16 + lift, t.6.z + 0.12 - p * 0.03)
             let pose = buildIKPose(t, handL: hL, handR: hR,
-                elbowPoleL: Vec3(0.48, t.5.y - 0.14, t.5.z + 0.12), elbowPoleR: Vec3(-0.48, t.6.y - 0.14, t.6.z + 0.12),
-                ankleL: Vec3(0.18, 0.08, 0.55), ankleR: Vec3(-0.18, 0.08, 0.55),
-                kneePoleL: Vec3(0.20, 0.48, 0.46), kneePoleR: Vec3(-0.20, 0.48, 0.46))
+                elbowPoleL: Vec3(0.46, t.5.y - 0.08, t.5.z + 0.16), elbowPoleR: Vec3(-0.46, t.6.y - 0.08, t.6.z + 0.16),
+                ankleL: Vec3(0.20, 0.08, 0.56), ankleR: Vec3(-0.20, 0.08, 0.56),
+                kneePoleL: Vec3(0.22, 0.54, 0.46), kneePoleR: Vec3(-0.22, 0.54, 0.46))
             return (pose, p, lerp3(hL, hR, 0.5))
 
         case .chestPressMachine:
@@ -768,9 +776,9 @@ enum Exercise3DKinematics {
             return (pose, p, lerp3(hL, hR, 0.5))
 
         case .inclineDumbbellCurl:
-            let t = lyingTorso(benchY: 0.48, inclineDeg: 52)
-            let eL = Vec3(0.25, t.5.y - 0.26, t.5.z - 0.06)
-            let eR = Vec3(-0.25, t.6.y - 0.26, t.6.z - 0.06)
+            let t = lyingTorso(benchY: 0.48, inclineDeg: 52, pivotZ: 0.08)
+            let eL = Vec3(0.25, t.5.y - 0.25, t.5.z + 0.08)
+            let eR = Vec3(-0.25, t.6.y - 0.25, t.6.z + 0.08)
             let ang = lerp(-1.35, 1.15, p)
             let hL = Vec3(0.25, eL.y + sin(ang) * 0.27, eL.z + cos(ang) * 0.27)
             let hR = Vec3(-0.25, eR.y + sin(ang) * 0.27, eR.z + cos(ang) * 0.27)
@@ -847,14 +855,14 @@ enum Exercise3DKinematics {
             return (pose, depth, t.0)
 
         case .legPress45:
-            let push = p * 0.40
-            let t = lyingTorso(benchY: 0.46, inclineDeg: 26)
-            let fL = Vec3(0.16, 0.96 + push * 0.68, 0.58 + push * 0.68)
-            let fR = Vec3(-0.16, 0.96 + push * 0.68, 0.58 + push * 0.68)
-            let pose = buildIKPose(t, handL: Vec3(0.28, 0.56, 0.12), handR: Vec3(-0.28, 0.56, 0.12),
-                elbowPoleL: Vec3(0.32, 0.64, -0.10), elbowPoleR: Vec3(-0.32, 0.64, -0.10),
+            let push = p * 0.36
+            let t = lyingTorso(benchY: 0.44, inclineDeg: 34, pivotZ: 0.04)
+            let fL = Vec3(0.16, 0.94 + push * 0.68, 0.62 + push * 0.68)
+            let fR = Vec3(-0.16, 0.94 + push * 0.68, 0.62 + push * 0.68)
+            let pose = buildIKPose(t, handL: Vec3(0.28, 0.56, 0.14), handR: Vec3(-0.28, 0.56, 0.14),
+                elbowPoleL: Vec3(0.32, 0.64, -0.06), elbowPoleR: Vec3(-0.32, 0.64, -0.06),
                 ankleL: fL, ankleR: fR,
-                kneePoleL: Vec3(0.18, 1.06, 0.08), kneePoleR: Vec3(-0.18, 1.06, 0.08),
+                kneePoleL: Vec3(0.18, 1.08, 0.16), kneePoleR: Vec3(-0.18, 1.08, 0.16),
                 footOffsetL: Vec3(0, 0.12, 0.06), footOffsetR: Vec3(0, 0.12, 0.06))
             return (pose, p, lerp3(fL, fR, 0.5))
 
@@ -910,17 +918,17 @@ enum Exercise3DKinematics {
             return (pose, p, t.2)
 
         case .hipThrust:
-            let hipY = lerp(0.18, 0.48, p)
-            let pelvis = Vec3(0, hipY, 0.14)
-            let chest = Vec3(0, 0.48, -0.28)
-            let t = (pelvis, lerp3(pelvis, chest, 0.42), chest, Vec3(0, 0.54, -0.44), Vec3(0, 0.64, -0.52),
-                     chest + Vec3(0.20, 0.02, 0), chest + Vec3(-0.20, 0.02, 0),
-                     pelvis + Vec3(0.11, 0, 0), pelvis + Vec3(-0.11, 0, 0))
-            let pose = buildIKPose(t, handL: Vec3(0.24, hipY + 0.08, 0.12), handR: Vec3(-0.24, hipY + 0.08, 0.12),
-                elbowPoleL: Vec3(0.32, 0.42, -0.14), elbowPoleR: Vec3(-0.32, 0.42, -0.14),
-                ankleL: Vec3(0.18, 0.08, 0.56), ankleR: Vec3(-0.18, 0.08, 0.56),
-                kneePoleL: Vec3(0.20, 0.50, 0.54), kneePoleR: Vec3(-0.20, 0.50, 0.54))
-            return (pose, p, pelvis + Vec3(0, 0.10, 0))
+            let hipY = lerp(0.24, 0.58, p)
+            let pelvis = Vec3(0, hipY, 0.18)
+            let chest = Vec3(0, 0.58, -0.22)
+            let t = (pelvis, lerp3(pelvis, chest, 0.44), chest, Vec3(0, 0.62, -0.38), Vec3(0, 0.72, -0.48),
+                     chest + Vec3(0.19, 0, 0), chest + Vec3(-0.19, 0, 0),
+                     pelvis + Vec3(0.10, 0, 0), pelvis + Vec3(-0.10, 0, 0))
+            let pose = buildIKPose(t, handL: Vec3(0.24, hipY + 0.10, 0.16), handR: Vec3(-0.24, hipY + 0.10, 0.16),
+                elbowPoleL: Vec3(0.32, 0.50, -0.10), elbowPoleR: Vec3(-0.32, 0.50, -0.10),
+                ankleL: Vec3(0.18, 0.08, 0.58), ankleR: Vec3(-0.18, 0.08, 0.58),
+                kneePoleL: Vec3(0.20, 0.54, 0.56), kneePoleR: Vec3(-0.20, 0.54, 0.56))
+            return (pose, p, pelvis + Vec3(0, 0.12, 0))
 
         case .standingCalfRaise:
             let lift = p * 0.12
@@ -974,11 +982,11 @@ enum Exercise3DKinematics {
             return (pose, p, t.4)
 
         case .declineCrunch:
-            let t = lyingTorso(benchY: 0.28, inclineDeg: 12 + lerp(0.15, 0.92, p) * 40)
+            let t = lyingTorso(benchY: 0.44, inclineDeg: lerp(12, 48, p), pivotZ: 0.16)
             let pose = buildIKPose(t, handL: t.2 + Vec3(0.10, 0.08, 0.14), handR: t.2 + Vec3(-0.10, 0.08, 0.14),
                 elbowPoleL: t.2 + Vec3(0.28, 0.04, 0.06), elbowPoleR: t.2 + Vec3(-0.28, 0.04, 0.06),
-                ankleL: Vec3(0.14, 0.44, 0.58), ankleR: Vec3(-0.14, 0.44, 0.58),
-                kneePoleL: Vec3(0.15, 0.62, 0.42), kneePoleR: Vec3(-0.15, 0.62, 0.42))
+                ankleL: Vec3(0.16, 0.44, 0.62), ankleR: Vec3(-0.16, 0.44, 0.62),
+                kneePoleL: Vec3(0.16, 0.72, 0.44), kneePoleR: Vec3(-0.16, 0.72, 0.44))
             return (pose, p, t.4)
 
         case .hangingLegRaise:
@@ -993,32 +1001,32 @@ enum Exercise3DKinematics {
             return (pose, p, lerp3(aL, aR, 0.5))
 
         case .deadBug:
-            let t = lyingTorso(benchY: 0.06, inclineDeg: 0)
-            let hL = Vec3(0.18, lerp(0.64, 0.22, p), lerp(-0.30, -0.78, p))
-            let aR = Vec3(-0.14, lerp(0.50, 0.14, p), lerp(0.18, 0.86, p))
-            let pose = buildIKPose(t, handL: hL, handR: Vec3(-0.18, 0.64, -0.30),
+            let t = lyingTorso(benchY: 0.025, inclineDeg: 0, pivotZ: 0.10)
+            let hL = Vec3(0.18, lerp(0.68, 0.24, p), lerp(-0.30, -0.78, p))
+            let aR = Vec3(-0.14, lerp(0.54, 0.16, p), lerp(0.18, 0.86, p))
+            let pose = buildIKPose(t, handL: hL, handR: Vec3(-0.18, 0.68, -0.30),
                 elbowPoleL: Vec3(0.24, 0.36, -0.44), elbowPoleR: Vec3(-0.24, 0.36, -0.30),
-                ankleL: Vec3(0.14, 0.50, 0.18), ankleR: aR,
-                kneePoleL: Vec3(0.14, 0.50, 0.06), kneePoleR: Vec3(-0.14, lerp(0.50, 0.20, p), lerp(0.06, 0.48, p)))
+                ankleL: Vec3(0.14, 0.54, 0.18), ankleR: aR,
+                kneePoleL: Vec3(0.14, 0.54, 0.06), kneePoleR: Vec3(-0.14, lerp(0.54, 0.24, p), lerp(0.06, 0.48, p)))
             return (pose, p, aR)
 
         case .plank:
             let b = (p - 0.5) * 0.015
-            let pelvis = Vec3(0, 0.38 + b, 0.04)
-            let waist = Vec3(0, 0.40 + b, -0.14)
-            let chest = Vec3(0, 0.42 + b, -0.36)
-            let neck = Vec3(0, 0.44 + b, -0.50)
-            let head = Vec3(0, 0.48 + b, -0.62)
+            let pelvis = Vec3(0, 0.42 + b, 0.06)
+            let waist = Vec3(0, 0.44 + b, -0.14)
+            let chest = Vec3(0, 0.46 + b, -0.36)
+            let neck = Vec3(0, 0.48 + b, -0.50)
+            let head = Vec3(0, 0.50 + b, -0.62)
             let pose = Pose3D(
                 pelvis: pelvis, waist: waist, chest: chest, neck: neck, head: head,
                 shoulderL: chest + Vec3(0.19, 0, 0), shoulderR: chest + Vec3(-0.19, 0, 0),
-                elbowL: Vec3(0.19, 0.06, -0.36), elbowR: Vec3(-0.19, 0.06, -0.36),
-                wristL: Vec3(0.14, 0.06, -0.60), wristR: Vec3(-0.14, 0.06, -0.60),
-                handL: Vec3(0.12, 0.05, -0.66), handR: Vec3(-0.12, 0.05, -0.66),
+                elbowL: Vec3(0.19, 0.08, -0.36), elbowR: Vec3(-0.19, 0.08, -0.36),
+                wristL: Vec3(0.14, 0.08, -0.60), wristR: Vec3(-0.14, 0.08, -0.60),
+                handL: Vec3(0.12, 0.07, -0.66), handR: Vec3(-0.12, 0.07, -0.66),
                 hipL: pelvis + Vec3(0.10, -0.02, 0), hipR: pelvis + Vec3(-0.10, -0.02, 0),
-                kneeL: Vec3(0.11, 0.22, 0.44), kneeR: Vec3(-0.11, 0.22, 0.44),
+                kneeL: Vec3(0.11, 0.24, 0.44), kneeR: Vec3(-0.11, 0.24, 0.44),
                 ankleL: Vec3(0.11, 0.08, 0.80), ankleR: Vec3(-0.11, 0.08, 0.80),
-                footL: Vec3(0.11, 0.02, 0.82), footR: Vec3(-0.11, 0.02, 0.82)
+                footL: Vec3(0.11, 0.06, 0.84), footR: Vec3(-0.11, 0.06, 0.84)
             )
             return (pose, 0.72 + b * 6, waist)
         }

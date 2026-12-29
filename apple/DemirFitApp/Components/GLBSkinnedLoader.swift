@@ -82,11 +82,12 @@ struct RiggedAthlete {
         // 2) Position Hips in armature local space (cm)
         hips.simdPosition = pose.pelvis / scale
 
-        // 3) Torso orthonormal basis [left, up, fwd]
+        // 3) Right-handed torso orthonormal basis [left, up, fwd]
+        // cross(left, up) => standing: +Z forward, supine bench: +Y upward above bench!
         let upV = Exercise3DKinematics.safeNorm(pose.chest - pose.pelvis, fallback: SIMD3(0, 1, 0))
         let leftRaw = pose.shoulderL - pose.shoulderR
         let leftV = simd_length(leftRaw) > 0.001 ? simd_normalize(leftRaw) : SIMD3<Float>(1, 0, 0)
-        var fwdV = simd_cross(upV, leftV)
+        var fwdV = simd_cross(leftV, upV)
         fwdV = simd_length(fwdV) > 0.001 ? simd_normalize(fwdV) : SIMD3<Float>(0, 0, 1)
         if isProne && fwdV.y > 0 { fwdV = -fwdV }
         let orthLeft = simd_normalize(simd_cross(upV, fwdV))

@@ -601,44 +601,52 @@ function makePoseWithIK(
   };
 }
 
-function seatedTorso(seatY = 0.50, backZ = -0.05, leanRad = 0): Pick<Pose3D, 'pelvis' | 'waist' | 'chest' | 'neck' | 'head' | 'shoulderL' | 'shoulderR' | 'hipL' | 'hipR'> {
-  const pelvis = v3(0, seatY, backZ);
-  const waist = rotXAround(v3(0, seatY + 0.18, backZ), pelvis, leanRad);
-  const chest = rotXAround(v3(0, seatY + 0.42, backZ), pelvis, leanRad);
-  const neck = rotXAround(v3(0, seatY + 0.58, backZ), pelvis, leanRad);
-  const head = rotXAround(v3(0, seatY + 0.72, backZ + 0.02), pelvis, leanRad);
+const BACK_CLEARANCE = 0.135;
+const SEAT_CLEARANCE = 0.125;
+
+function seatedTorso(seatTopY = 0.48, backZ = -0.04, leanRad = 0): Pick<Pose3D, 'pelvis' | 'waist' | 'chest' | 'neck' | 'head' | 'shoulderL' | 'shoulderR' | 'hipL' | 'hipR'> {
+  const pelvisY = seatTopY + SEAT_CLEARANCE;
+  const pelvis = v3(0, pelvisY, backZ);
+  const waist = rotXAround(v3(0, pelvisY + 0.18, backZ), pelvis, leanRad);
+  const chest = rotXAround(v3(0, pelvisY + 0.42, backZ), pelvis, leanRad);
+  const neck = rotXAround(v3(0, pelvisY + 0.56, backZ), pelvis, leanRad);
+  const head = rotXAround(v3(0, pelvisY + 0.70, backZ + 0.01), pelvis, leanRad);
   return {
     pelvis,
     waist,
     chest,
     neck,
     head,
-    shoulderL: add3(chest, v3(0.20, 0.04, 0)),
-    shoulderR: add3(chest, v3(-0.20, 0.04, 0)),
-    hipL: v3(0.11, seatY, backZ + 0.04),
-    hipR: v3(-0.11, seatY, backZ + 0.04),
+    shoulderL: add3(chest, v3(0.19, 0.03, 0)),
+    shoulderR: add3(chest, v3(-0.19, 0.03, 0)),
+    hipL: v3(0.10, pelvisY, backZ + 0.03),
+    hipR: v3(-0.10, pelvisY, backZ + 0.03),
   };
 }
 
-function lyingBenchTorso(benchY = 0.50, inclineDeg = 0): Pick<Pose3D, 'pelvis' | 'waist' | 'chest' | 'neck' | 'head' | 'shoulderL' | 'shoulderR' | 'hipL' | 'hipR'> {
-  // Athlete head towards -Z, feet towards +Z
+function lyingBenchTorso(benchTopY = 0.48, inclineDeg = 0, pivotZ = 0.08): Pick<Pose3D, 'pelvis' | 'waist' | 'chest' | 'neck' | 'head' | 'shoulderL' | 'shoulderR' | 'hipL' | 'hipR'> {
+  // Exact contact geometry: spine runs along backrest at +BACK_CLEARANCE along outward normal
   const rad = (inclineDeg * Math.PI) / 180;
-  const pivot = v3(0, benchY, 0.10);
-  const pelvis = v3(0, benchY + 0.06, 0.10);
-  const waist = rotXAround(v3(0, benchY + 0.08, -0.08), pivot, -rad);
-  const chest = rotXAround(v3(0, benchY + 0.10, -0.32), pivot, -rad);
-  const neck = rotXAround(v3(0, benchY + 0.11, -0.47), pivot, -rad);
-  const head = rotXAround(v3(0, benchY + 0.16, -0.60), pivot, -rad);
+  const spineDir = v3(0, Math.sin(rad), -Math.cos(rad));
+  const normal = v3(0, Math.cos(rad), Math.sin(rad));
+  const pivot = v3(0, benchTopY, pivotZ);
+
+  const at = (along: number, off = BACK_CLEARANCE) => add3(add3(pivot, scale3(normal, off)), scale3(spineDir, along));
+  const pelvis = at(0.06);
+  const waist = at(0.24);
+  const chest = at(0.46);
+  const neck = at(0.60);
+  const head = at(0.73, BACK_CLEARANCE + 0.01);
   return {
     pelvis,
     waist,
     chest,
     neck,
     head,
-    shoulderL: add3(chest, v3(0.20, 0.02, 0)),
-    shoulderR: add3(chest, v3(-0.20, 0.02, 0)),
-    hipL: v3(0.11, benchY + 0.05, 0.12),
-    hipR: v3(-0.11, benchY + 0.05, 0.12),
+    shoulderL: add3(chest, v3(0.19, 0, 0)),
+    shoulderR: add3(chest, v3(-0.19, 0, 0)),
+    hipL: add3(pelvis, v3(0.10, 0, 0)),
+    hipR: add3(pelvis, v3(-0.10, 0, 0)),
   };
 }
 
@@ -675,24 +683,24 @@ export function sampleExercisePose3D(
     case 'dumbbell_floor_press': {
       const isFloor = pattern === 'dumbbell_floor_press';
       const isDB = pattern !== 'barbell_bench_press';
-      const benchY = isFloor ? 0.06 : 0.48;
-      const t = lyingBenchTorso(benchY, 0);
+      const benchTopY = isFloor ? 0.025 : 0.48;
+      const t = lyingBenchTorso(benchTopY, 0, isFloor ? 0.10 : 0.12);
       const lift = p * 0.36;
       const spread = isDB ? lerp(0.32, 0.19, p) : 0.34;
-      const handL = v3(spread, benchY + 0.24 + lift, -0.32 + p * 0.02);
-      const handR = v3(-spread, benchY + 0.24 + lift, -0.32 + p * 0.02);
-      const ankleL = isFloor ? v3(0.16, 0.08, 0.65) : v3(0.18, 0.08, 0.56);
-      const ankleR = isFloor ? v3(-0.16, 0.08, 0.65) : v3(-0.18, 0.08, 0.56);
+      const handL = v3(spread, t.chest.y + 0.18 + lift, t.chest.z + 0.02);
+      const handR = v3(-spread, t.chest.y + 0.18 + lift, t.chest.z + 0.02);
+      const ankleL = isFloor ? v3(0.18, 0.08, 0.68) : v3(0.20, 0.08, 0.56);
+      const ankleR = isFloor ? v3(-0.18, 0.08, 0.68) : v3(-0.20, 0.08, 0.56);
       const pose = makePoseWithIK(
         t,
         handL,
         handR,
-        v3(0.45, benchY + 0.06, -0.15),
-        v3(-0.45, benchY + 0.06, -0.15),
+        v3(0.45, Math.max(benchTopY + 0.06, t.chest.y - 0.03), t.chest.z + 0.14),
+        v3(-0.45, Math.max(benchTopY + 0.06, t.chest.y - 0.03), t.chest.z + 0.14),
         ankleL,
         ankleR,
-        v3(0.20, isFloor ? 0.44 : 0.50, 0.45),
-        v3(-0.20, isFloor ? 0.44 : 0.50, 0.45),
+        v3(0.22, isFloor ? 0.46 : 0.56, 0.46),
+        v3(-0.22, isFloor ? 0.46 : 0.56, 0.46),
       );
       return { pose, contraction: p, trackPoint: lerp3(handL, handR, 0.5) };
     }
@@ -700,21 +708,21 @@ export function sampleExercisePose3D(
     case 'incline_dumbbell_press':
     case 'smith_incline_press': {
       const isSmith = pattern === 'smith_incline_press';
-      const t = lyingBenchTorso(0.48, 34);
-      const lift = p * 0.38;
+      const t = lyingBenchTorso(0.48, 32, 0.08);
+      const lift = p * 0.36;
       const spread = isSmith ? 0.32 : lerp(0.30, 0.16, p);
-      const handL = v3(spread, t.shoulderL.y + 0.14 + lift, t.shoulderL.z + 0.08 - p * 0.04);
-      const handR = v3(-spread, t.shoulderR.y + 0.14 + lift, t.shoulderR.z + 0.08 - p * 0.04);
+      const handL = v3(spread, t.shoulderL.y + 0.16 + lift, t.shoulderL.z + 0.12 - p * 0.03);
+      const handR = v3(-spread, t.shoulderR.y + 0.16 + lift, t.shoulderR.z + 0.12 - p * 0.03);
       const pose = makePoseWithIK(
         t,
         handL,
         handR,
-        v3(0.48, t.shoulderL.y - 0.14, t.shoulderL.z + 0.12),
-        v3(-0.48, t.shoulderR.y - 0.14, t.shoulderR.z + 0.12),
-        v3(0.18, 0.08, 0.55),
-        v3(-0.18, 0.08, 0.55),
-        v3(0.20, 0.48, 0.46),
-        v3(-0.20, 0.48, 0.46),
+        v3(0.46, t.shoulderL.y - 0.08, t.shoulderL.z + 0.16),
+        v3(-0.46, t.shoulderR.y - 0.08, t.shoulderR.z + 0.16),
+        v3(0.20, 0.08, 0.56),
+        v3(-0.20, 0.08, 0.56),
+        v3(0.22, 0.54, 0.46),
+        v3(-0.22, 0.54, 0.46),
       );
       return { pose, contraction: p, trackPoint: lerp3(handL, handR, 0.5) };
     }
@@ -1062,9 +1070,9 @@ export function sampleExercisePose3D(
     }
 
     case 'incline_dumbbell_curl': {
-      const t = lyingBenchTorso(0.48, 52);
-      const elbowL = v3(0.25, t.shoulderL.y - 0.26, t.shoulderL.z - 0.06);
-      const elbowR = v3(-0.25, t.shoulderR.y - 0.26, t.shoulderR.z - 0.06);
+      const t = lyingBenchTorso(0.48, 52, 0.08);
+      const elbowL = v3(0.25, t.shoulderL.y - 0.25, t.shoulderL.z + 0.08);
+      const elbowR = v3(-0.25, t.shoulderR.y - 0.25, t.shoulderR.z + 0.08);
       const ang = lerp(-1.35, 1.15, p);
       const handL = v3(0.25, elbowL.y + Math.sin(ang) * 0.27, elbowL.z + Math.cos(ang) * 0.27);
       const handR = v3(-0.25, elbowR.y + Math.sin(ang) * 0.27, elbowR.z + Math.cos(ang) * 0.27);
@@ -1216,22 +1224,22 @@ export function sampleExercisePose3D(
     }
 
     case 'leg_press_45': {
-      const push = p * 0.40;
-      const t = lyingBenchTorso(0.46, 26);
-      const footL = v3(0.16, 0.96 + push * 0.68, 0.58 + push * 0.68);
-      const footR = v3(-0.16, 0.96 + push * 0.68, 0.58 + push * 0.68);
-      const handL = v3(0.28, 0.56, 0.12);
-      const handR = v3(-0.28, 0.56, 0.12);
+      const push = p * 0.36;
+      const t = lyingBenchTorso(0.44, 34, 0.04);
+      const footL = v3(0.16, 0.94 + push * 0.68, 0.62 + push * 0.68);
+      const footR = v3(-0.16, 0.94 + push * 0.68, 0.62 + push * 0.68);
+      const handL = v3(0.28, 0.56, 0.14);
+      const handR = v3(-0.28, 0.56, 0.14);
       const pose = makePoseWithIK(
         t,
         handL,
         handR,
-        v3(0.32, 0.64, -0.10),
-        v3(-0.32, 0.64, -0.10),
+        v3(0.32, 0.64, -0.06),
+        v3(-0.32, 0.64, -0.06),
         footL,
         footR,
-        v3(0.18, 1.06, 0.08),
-        v3(-0.18, 1.06, 0.08),
+        v3(0.18, 1.08, 0.16),
+        v3(-0.18, 1.08, 0.16),
         v3(0, 0.12, 0.06),
         v3(0, 0.12, 0.06),
       );
@@ -1364,37 +1372,37 @@ export function sampleExercisePose3D(
     }
 
     case 'hip_thrust': {
-      const hipY = lerp(0.18, 0.48, p);
-      const pelvis = v3(0, hipY, 0.14);
-      const chest = v3(0, 0.48, -0.28);
-      const waist = lerp3(pelvis, chest, 0.42);
-      const neck = v3(0, 0.54, -0.44);
-      const head = v3(0, 0.64, -0.52);
+      const hipY = lerp(0.24, 0.58, p);
+      const pelvis = v3(0, hipY, 0.18);
+      const chest = v3(0, 0.58, -0.22);
+      const waist = lerp3(pelvis, chest, 0.44);
+      const neck = v3(0, 0.62, -0.38);
+      const head = v3(0, 0.72, -0.48);
       const t = {
         pelvis,
         waist,
         chest,
         neck,
         head,
-        shoulderL: add3(chest, v3(0.20, 0.02, 0)),
-        shoulderR: add3(chest, v3(-0.20, 0.02, 0)),
-        hipL: add3(pelvis, v3(0.11, 0, 0)),
-        hipR: add3(pelvis, v3(-0.11, 0, 0)),
+        shoulderL: add3(chest, v3(0.19, 0.0, 0)),
+        shoulderR: add3(chest, v3(-0.19, 0.0, 0)),
+        hipL: add3(pelvis, v3(0.10, 0, 0)),
+        hipR: add3(pelvis, v3(-0.10, 0, 0)),
       };
-      const handL = v3(0.24, hipY + 0.08, 0.12);
-      const handR = v3(-0.24, hipY + 0.08, 0.12);
+      const handL = v3(0.24, hipY + 0.10, 0.16);
+      const handR = v3(-0.24, hipY + 0.10, 0.16);
       const pose = makePoseWithIK(
         t,
         handL,
         handR,
-        v3(0.32, 0.42, -0.14),
-        v3(-0.32, 0.42, -0.14),
-        v3(0.18, 0.08, 0.56),
-        v3(-0.18, 0.08, 0.56),
-        v3(0.20, 0.50, 0.54),
-        v3(-0.20, 0.50, 0.54),
+        v3(0.32, 0.50, -0.10),
+        v3(-0.32, 0.50, -0.10),
+        v3(0.18, 0.08, 0.58),
+        v3(-0.18, 0.08, 0.58),
+        v3(0.20, 0.54, 0.56),
+        v3(-0.20, 0.54, 0.56),
       );
-      return { pose, contraction: p, trackPoint: add3(pelvis, v3(0, 0.10, 0)) };
+      return { pose, contraction: p, trackPoint: add3(pelvis, v3(0, 0.12, 0)) };
     }
 
     case 'standing_calf_raise': {
@@ -1493,8 +1501,8 @@ export function sampleExercisePose3D(
     }
 
     case 'decline_crunch': {
-      const rad = lerp(0.15, 0.92, p);
-      const t = lyingBenchTorso(0.28, 12 + rad * 40);
+      const deg = lerp(12, 48, p);
+      const t = lyingBenchTorso(0.44, deg, 0.16);
       const handL = add3(t.chest, v3(0.10, 0.08, 0.14));
       const handR = add3(t.chest, v3(-0.10, 0.08, 0.14));
       const pose = makePoseWithIK(
@@ -1503,10 +1511,10 @@ export function sampleExercisePose3D(
         handR,
         v3(0.28, t.chest.y + 0.04, t.chest.z + 0.06),
         v3(-0.28, t.chest.y + 0.04, t.chest.z + 0.06),
-        v3(0.14, 0.44, 0.58),
-        v3(-0.14, 0.44, 0.58),
-        v3(0.15, 0.62, 0.42),
-        v3(-0.15, 0.62, 0.42),
+        v3(0.16, 0.44, 0.62),
+        v3(-0.16, 0.44, 0.62),
+        v3(0.16, 0.72, 0.44),
+        v3(-0.16, 0.72, 0.44),
       );
       return { pose, contraction: p, trackPoint: t.head };
     }
@@ -1533,11 +1541,11 @@ export function sampleExercisePose3D(
     }
 
     case 'dead_bug': {
-      const t = lyingBenchTorso(0.06, 0);
-      const handL = v3(0.18, lerp(0.64, 0.22, p), lerp(-0.30, -0.78, p));
-      const handR = v3(-0.18, 0.64, -0.30);
-      const ankleL = v3(0.14, 0.50, 0.18);
-      const ankleR = v3(-0.14, lerp(0.50, 0.14, p), lerp(0.18, 0.86, p));
+      const t = lyingBenchTorso(0.025, 0, 0.10);
+      const handL = v3(0.18, lerp(0.68, 0.24, p), lerp(-0.30, -0.78, p));
+      const handR = v3(-0.18, 0.68, -0.30);
+      const ankleL = v3(0.14, 0.54, 0.18);
+      const ankleR = v3(-0.14, lerp(0.54, 0.16, p), lerp(0.18, 0.86, p));
       const pose = makePoseWithIK(
         t,
         handL,
@@ -1546,19 +1554,19 @@ export function sampleExercisePose3D(
         v3(-0.24, 0.36, -0.30),
         ankleL,
         ankleR,
-        v3(0.14, 0.50, 0.06),
-        v3(-0.14, lerp(0.50, 0.20, p), lerp(0.06, 0.48, p)),
+        v3(0.14, 0.54, 0.06),
+        v3(-0.14, lerp(0.54, 0.24, p), lerp(0.06, 0.48, p)),
       );
       return { pose, contraction: p, trackPoint: ankleR };
     }
 
     case 'plank': {
       const breathe = (p - 0.5) * 0.015;
-      const pelvis = v3(0, 0.38 + breathe, 0.04);
-      const waist = v3(0, 0.40 + breathe, -0.14);
-      const chest = v3(0, 0.42 + breathe, -0.36);
-      const neck = v3(0, 0.44 + breathe, -0.50);
-      const head = v3(0, 0.48 + breathe, -0.62);
+      const pelvis = v3(0, 0.42 + breathe, 0.06);
+      const waist = v3(0, 0.44 + breathe, -0.14);
+      const chest = v3(0, 0.46 + breathe, -0.36);
+      const neck = v3(0, 0.48 + breathe, -0.50);
+      const head = v3(0, 0.50 + breathe, -0.62);
       return {
         pose: {
           pelvis,
@@ -1568,20 +1576,20 @@ export function sampleExercisePose3D(
           head,
           shoulderL: add3(chest, v3(0.19, 0.0, 0)),
           shoulderR: add3(chest, v3(-0.19, 0.0, 0)),
-          elbowL: v3(0.19, 0.06, -0.36),
-          elbowR: v3(-0.19, 0.06, -0.36),
-          wristL: v3(0.14, 0.06, -0.60),
-          wristR: v3(-0.14, 0.06, -0.60),
-          handL: v3(0.12, 0.05, -0.66),
-          handR: v3(-0.12, 0.05, -0.66),
+          elbowL: v3(0.19, 0.08, -0.36),
+          elbowR: v3(-0.19, 0.08, -0.36),
+          wristL: v3(0.14, 0.08, -0.60),
+          wristR: v3(-0.14, 0.08, -0.60),
+          handL: v3(0.12, 0.07, -0.66),
+          handR: v3(-0.12, 0.07, -0.66),
           hipL: add3(pelvis, v3(0.10, -0.02, 0)),
           hipR: add3(pelvis, v3(-0.10, -0.02, 0)),
-          kneeL: v3(0.11, 0.22, 0.44),
-          kneeR: v3(-0.11, 0.22, 0.44),
+          kneeL: v3(0.11, 0.24, 0.44),
+          kneeR: v3(-0.11, 0.24, 0.44),
           ankleL: v3(0.11, 0.08, 0.80),
           ankleR: v3(-0.11, 0.08, 0.80),
-          footL: v3(0.11, 0.02, 0.82),
-          footR: v3(-0.11, 0.02, 0.82),
+          footL: v3(0.11, 0.06, 0.84),
+          footR: v3(-0.11, 0.06, 0.84),
         },
         contraction: 0.72 + breathe * 6,
         trackPoint: waist,

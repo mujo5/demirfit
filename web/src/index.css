@@ -17,12 +17,8 @@
 
 html,
 body {
-  background-color: #05070c;
-  background-image:
-    radial-gradient(ellipse 80% 50% at 50% -15%, rgba(46, 217, 150, 0.10), transparent 60%),
-    radial-gradient(ellipse 60% 40% at 100% 0%, rgba(56, 189, 248, 0.06), transparent 55%);
-  background-attachment: fixed;
-  color: #f1f5f9;
+  background-color: #09090b;
+  color: #f4f4f5;
   overflow-x: hidden;
   font-variant-numeric: tabular-nums;
 }

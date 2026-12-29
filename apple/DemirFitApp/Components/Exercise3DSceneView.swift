@@ -198,19 +198,19 @@ struct Exercise3DSceneKitView: UIViewRepresentable {
         Coordinator(onTelemetry: onTelemetry)
     }
 
-    func makeUIView(context: Context) -> SCNView {
-        let view = SCNView(frame: .zero)
-        view.backgroundColor = UIColor(red: 0.025, green: 0.035, blue: 0.065, alpha: 1.0)
-        view.antialiasingMode = .multisampling4X
-        view.preferredFramesPerSecond = 60
-        view.isPlaying = true
-        view.allowsCameraControl = false
-        view.autoenablesDefaultLighting = false
+        func makeUIView(context: Context) -> SCNView {
+            let view = SCNView(frame: .zero)
+            view.backgroundColor = UIColor(red: 0.067, green: 0.071, blue: 0.086, alpha: 1.0)
+            view.antialiasingMode = .multisampling4X
+            view.preferredFramesPerSecond = 60
+            view.isPlaying = true
+            view.allowsCameraControl = false
+            view.autoenablesDefaultLighting = false
 
-        let scene = SCNScene()
-        scene.background.contents = UIColor(red: 0.025, green: 0.035, blue: 0.065, alpha: 1.0)
-        view.scene = scene
-        view.delegate = context.coordinator
+            let scene = SCNScene()
+            scene.background.contents = UIColor(red: 0.067, green: 0.071, blue: 0.086, alpha: 1.0)
+            view.scene = scene
+            view.delegate = context.coordinator
 
         context.coordinator.setupScene(scene, for: exercise)
 
@@ -352,36 +352,28 @@ struct Exercise3DSceneKitView: UIViewRepresentable {
             let rim = SCNNode()
             rim.light = SCNLight()
             rim.light?.type = .omni
-            rim.light?.color = UIColor(red: 0.18, green: 0.85, blue: 0.59, alpha: 1)
-            rim.light?.intensity = 780
+            rim.light?.color = UIColor(red: 0.84, green: 0.87, blue: 0.92, alpha: 1)
+            rim.light?.intensity = 520
             rim.simdPosition = Vec3(-1.7, 2.3, -2.0)
             scene.rootNode.addChildNode(rim)
 
-            // Studio Floor + Glowing Halo Ring
+            // Clean Matte Neutral Studio Floor (no neon halo)
             let floor = SCNFloor()
-            floor.reflectivity = 0.08
-            floor.firstMaterial = makeMaterial(UIColor(red: 0.04, green: 0.06, blue: 0.10, alpha: 1), metalness: 0.12, roughness: 0.86)
+            floor.reflectivity = 0.04
+            floor.firstMaterial = makeMaterial(UIColor(red: 0.078, green: 0.082, blue: 0.10, alpha: 1), metalness: 0.05, roughness: 0.88)
             scene.rootNode.addChildNode(SCNNode(geometry: floor))
 
-            let haloGeo = SCNTorus(ringRadius: 1.18, pipeRadius: 0.012)
-            haloGeo.materials = [accentMat]
-            let halo = SCNNode(geometry: haloGeo)
-            halo.simdPosition = Vec3(0, 0.004, 0)
-            scene.rootNode.addChildNode(halo)
-
-            let gridMat = makeMaterial(UIColor(red: 0.30, green: 0.38, blue: 0.52, alpha: 0.28))
-            let centerGridMat = makeMaterial(UIColor(red: 0.18, green: 0.85, blue: 0.59, alpha: 0.45), emission: UIColor(red: 0.08, green: 0.42, blue: 0.28, alpha: 1))
+            let gridMat = makeMaterial(UIColor(red: 0.25, green: 0.27, blue: 0.32, alpha: 0.35))
             for i in -4...4 {
                 let c = Float(i) * 0.4
-                let m = i == 0 ? centerGridMat : gridMat
-                let lineX = SCNBox(width: 3.2, height: 0.002, length: i == 0 ? 0.010 : 0.004, chamferRadius: 0)
-                lineX.materials = [m]
+                let lineX = SCNBox(width: 3.2, height: 0.002, length: 0.004, chamferRadius: 0)
+                lineX.materials = [gridMat]
                 let nX = SCNNode(geometry: lineX)
                 nX.simdPosition = Vec3(0, 0.002, c)
                 scene.rootNode.addChildNode(nX)
 
-                let lineZ = SCNBox(width: i == 0 ? 0.010 : 0.004, height: 0.002, length: 3.2, chamferRadius: 0)
-                lineZ.materials = [m]
+                let lineZ = SCNBox(width: 0.004, height: 0.002, length: 3.2, chamferRadius: 0)
+                lineZ.materials = [gridMat]
                 let nZ = SCNNode(geometry: lineZ)
                 nZ.simdPosition = Vec3(c, 0.002, 0)
                 scene.rootNode.addChildNode(nZ)
@@ -630,13 +622,27 @@ struct Exercise3DSceneKitView: UIViewRepresentable {
         }
 
         private func buildStaticEquipment(prop: EquipmentPropType) {
-            func addBench(z: Float, len: Float, y: Float, deg: Float = 0) {
-                equipmentRoot.addChildNode(makeBox(size: Vec3(0.34, 0.08, len), material: padMat, pos: Vec3(0, y, z), rotX: -deg * .pi / 180))
-                equipmentRoot.addChildNode(makeBox(size: Vec3(0.36, 0.015, len + 0.02), material: accentMat, pos: Vec3(0, y - 0.04, z), rotX: -deg * .pi / 180, chamfer: 0.004))
+            func addHingedBench(pivotZ: Float, topY: Float, deg: Float, backLen: Float = 0.86) {
+                equipmentRoot.addChildNode(makeBox(size: Vec3(0.34, 0.08, 0.36), material: padMat, pos: Vec3(0, topY - 0.04, pivotZ + 0.18)))
+                let rad = deg * .pi / 180
+                let sy = sin(rad), sz = -cos(rad)
+                let ny = cos(rad), nz = sin(rad)
+                let cy = topY + sy * (backLen * 0.5) - ny * 0.04
+                let cz = pivotZ + sz * (backLen * 0.5) - nz * 0.04
+                equipmentRoot.addChildNode(makeBox(size: Vec3(0.34, 0.08, backLen), material: padMat, pos: Vec3(0, cy, cz), rotX: rad))
                 let p1 = makeCapsule(radius: 0.034, material: frameMat)
-                alignCapsuleNode(p1, from: Vec3(0, 0, z - len * 0.34), to: Vec3(0, y - 0.03, z - len * 0.34), radius: 0.034)
+                alignCapsuleNode(p1, from: Vec3(0, 0, pivotZ + 0.24), to: Vec3(0, topY - 0.06, pivotZ + 0.24), radius: 0.034)
                 let p2 = makeCapsule(radius: 0.034, material: frameMat)
-                alignCapsuleNode(p2, from: Vec3(0, 0, z + len * 0.34), to: Vec3(0, y - 0.03, z + len * 0.34), radius: 0.034)
+                alignCapsuleNode(p2, from: Vec3(0, 0, pivotZ - 0.36), to: Vec3(0, cy - 0.02, pivotZ - 0.36), radius: 0.034)
+                equipmentRoot.addChildNode(p1); equipmentRoot.addChildNode(p2)
+            }
+            func addBench(z: Float, len: Float, y: Float, deg: Float = 0) {
+                if deg > 0 { addHingedBench(pivotZ: 0.08, topY: y, deg: deg); return }
+                equipmentRoot.addChildNode(makeBox(size: Vec3(0.34, 0.08, len), material: padMat, pos: Vec3(0, y - 0.04, z)))
+                let p1 = makeCapsule(radius: 0.034, material: frameMat)
+                alignCapsuleNode(p1, from: Vec3(0, 0, z - len * 0.34), to: Vec3(0, y - 0.06, z - len * 0.34), radius: 0.034)
+                let p2 = makeCapsule(radius: 0.034, material: frameMat)
+                alignCapsuleNode(p2, from: Vec3(0, 0, z + len * 0.34), to: Vec3(0, y - 0.06, z + len * 0.34), radius: 0.034)
                 equipmentRoot.addChildNode(p1); equipmentRoot.addChildNode(p2)
             }
             func addTower(x: Float, z: Float, pulleyY: Float) {
@@ -660,12 +666,12 @@ struct Exercise3DSceneKitView: UIViewRepresentable {
             }
 
             switch prop {
-            case .flatBenchBarbell, .flatBenchDumbbells: addBench(z: -0.10, len: 1.08, y: 0.45)
+            case .flatBenchBarbell, .flatBenchDumbbells: addBench(z: -0.18, len: 1.12, y: 0.48)
             case .floorMatDumbbells, .floorMat:
-                equipmentRoot.addChildNode(makeBox(size: Vec3(0.80, 0.022, 1.76), material: padMat, pos: Vec3(0, 0.011, 0)))
-            case .inclineBenchDumbbells: addBench(z: -0.14, len: 0.94, y: 0.62, deg: 34)
+                equipmentRoot.addChildNode(makeBox(size: Vec3(0.80, 0.025, 1.82), material: padMat, pos: Vec3(0, 0.0125, 0)))
+            case .inclineBenchDumbbells: addHingedBench(pivotZ: 0.08, topY: 0.48, deg: 32)
             case .smithInclineBench:
-                addBench(z: -0.14, len: 0.94, y: 0.62, deg: 34)
+                addHingedBench(pivotZ: 0.08, topY: 0.48, deg: 32)
                 for x: Float in [0.64, -0.64] {
                     let rail = makeCapsule(radius: 0.026, material: chromeMat)
                     alignCapsuleNode(rail, from: Vec3(x, 0, -0.28), to: Vec3(x, 2.08, -0.28), radius: 0.026)
@@ -728,7 +734,7 @@ struct Exercise3DSceneKitView: UIViewRepresentable {
             case .preacherCurlMachine:
                 equipmentRoot.addChildNode(makeBox(size: Vec3(0.36, 0.08, 0.36), material: padMat, pos: Vec3(0, 0.46, -0.06)))
                 equipmentRoot.addChildNode(makeBox(size: Vec3(0.48, 0.32, 0.07), material: padMat, pos: Vec3(0, 0.80, 0.26), rotX: -0.68))
-            case .inclineCurlBench: addBench(z: -0.16, len: 0.92, y: 0.68, deg: 52)
+            case .inclineCurlBench: addHingedBench(pivotZ: 0.08, topY: 0.48, deg: 52)
             case .bulgarianBench: addBench(z: -0.52, len: 0.44, y: 0.42)
             case .hackSquatMachine:
                 for x: Float in [0.36, -0.36] {
@@ -743,7 +749,7 @@ struct Exercise3DSceneKitView: UIViewRepresentable {
                     alignCapsuleNode(r, from: Vec3(x, 0.44, 0.18), to: Vec3(x, 1.92, 1.34), radius: 0.035)
                     equipmentRoot.addChildNode(r)
                 }
-                equipmentRoot.addChildNode(makeBox(size: Vec3(0.42, 0.08, 0.50), material: padMat, pos: Vec3(0, 0.42, -0.08), rotX: -0.45))
+                addHingedBench(pivotZ: 0.04, topY: 0.44, deg: 34, backLen: 0.78)
             case .recumbentBike:
                 equipmentRoot.addChildNode(makeBox(size: Vec3(0.42, 0.08, 0.44), material: padMat, pos: Vec3(0, 0.42, -0.18)))
                 let wheel = SCNCylinder(radius: 0.19, height: 0.12)
@@ -1126,73 +1132,21 @@ struct Exercise3DModelCard: View {
     )
 
     private let speeds: [Double] = [0.5, 1.0, 1.5]
-    private var phaseColor: Color {
-        Color(red: Double(telemetry.accentRGB.x), green: Double(telemetry.accentRGB.y), blue: Double(telemetry.accentRGB.z))
+    private var shortPhaseLabel: String {
+        switch telemetry.phaseID {
+        case .eccentric: return "İndir"
+        case .bottomPause: return "Bekle"
+        case .concentric: return "İt / Çek"
+        case .topPause: return "Tepe"
+        case .isometric: return "Sabit"
+        case .cardio: return "Akış"
+        }
     }
 
     var body: some View {
         VStack(spacing: 0) {
-            // Header
-            HStack(spacing: 8) {
-                Label("3D Stüdyo", systemImage: "cube.transparent.fill")
-                    .font(.caption.bold())
-                    .foregroundStyle(Color(red: 0.18, green: 0.85, blue: 0.59))
-                Text("Tempo \(exercise.tempo)")
-                    .font(.caption2.monospaced())
-                    .foregroundStyle(.secondary)
-                Spacer()
-                Button {
-                    showMuscles.toggle()
-                } label: {
-                    Text("Kas")
-                        .font(.caption2.bold())
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 4)
-                        .background(showMuscles ? Color(red: 0.18, green: 0.85, blue: 0.59).opacity(0.20) : Color.white.opacity(0.08))
-                        .foregroundStyle(showMuscles ? Color(red: 0.18, green: 0.85, blue: 0.59) : .secondary)
-                        .clipShape(Capsule())
-                }
-                if showFullscreenButton {
-                    Button {
-                        showFullscreen = true
-                    } label: {
-                        Image(systemName: "arrow.up.left.and.arrow.down.right")
-                            .font(.caption2.bold())
-                            .padding(6)
-                            .background(Color.white.opacity(0.09))
-                            .clipShape(Circle())
-                    }
-                }
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .background(Color(red: 0.04, green: 0.055, blue: 0.095))
-
-            // Layer Mode Segmented Switcher
-            HStack(spacing: 6) {
-                ForEach(ModelLayerMode.allCases) { m in
-                    Button {
-                        withAnimation(.easeInOut(duration: 0.18)) { layerMode = m }
-                    } label: {
-                        Text(m.rawValue)
-                            .font(.caption2.bold())
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 6)
-                            .background(
-                                layerMode == m
-                                    ? Color(red: 0.18, green: 0.85, blue: 0.59).opacity(0.20)
-                                    : Color.clear
-                            )
-                            .foregroundStyle(layerMode == m ? Color(red: 0.18, green: 0.85, blue: 0.59) : .secondary)
-                            .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
-                    }
-                }
-            }
-            .padding(5)
-            .background(Color(red: 0.035, green: 0.045, blue: 0.08))
-
-            // 3D SceneKit Viewport
-            ZStack(alignment: .topLeading) {
+            // Minimal Pro 3D Stage
+            ZStack {
                 Exercise3DSceneKitView(
                     exercise: exercise,
                     layerMode: layerMode,
@@ -1212,112 +1166,88 @@ struct Exercise3DModelCard: View {
                 }
                 .frame(height: height)
 
-                // Phase badge
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 6) {
-                        Circle().fill(phaseColor).frame(width: 7, height: 7)
-                        Text(telemetry.labelTR)
+                // Top-left: single clean phase pill
+                VStack {
+                    HStack {
+                        Text(shortPhaseLabel)
                             .font(.caption2.bold())
-                            .foregroundStyle(phaseColor)
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 5)
+                            .background(Color.black.opacity(0.55))
+                            .clipShape(Capsule())
+                        Spacer()
+                        // Top-right: compact layer menu + fullscreen button
+                        HStack(spacing: 6) {
+                            Menu {
+                                ForEach(ModelLayerMode.allCases) { m in
+                                    Button {
+                                        layerMode = m
+                                    } label: {
+                                        Label(m.rawValue, systemImage: layerMode == m ? "checkmark" : "circle")
+                                    }
+                                }
+                                Divider()
+                                Button {
+                                    showMuscles.toggle()
+                                } label: {
+                                    Label(showMuscles ? "Kas Vurgusu Açık" : "Kas Vurgusu Kapalı", systemImage: "figure.strengthtraining.traditional")
+                                }
+                            } label: {
+                                Text(layerMode.rawValue)
+                                    .font(.caption2.bold())
+                                    .foregroundStyle(.white)
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 5)
+                                    .background(Color.black.opacity(0.55))
+                                    .clipShape(Capsule())
+                            }
+                            if showFullscreenButton {
+                                Button {
+                                    showFullscreen = true
+                                } label: {
+                                    Image(systemName: "arrow.up.left.and.arrow.down.right")
+                                        .font(.caption2.bold())
+                                        .foregroundStyle(.white)
+                                        .frame(width: 28, height: 28)
+                                        .background(Color.black.opacity(0.55))
+                                        .clipShape(Circle())
+                                }
+                            }
+                        }
                     }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
-                    .background(.ultraThinMaterial)
-                    .clipShape(Capsule())
-
-                    Text(telemetry.cueTR)
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.85))
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 2)
-                        .background(Color.black.opacity(0.55))
-                        .clipShape(RoundedRectangle(cornerRadius: 6))
+                    Spacer()
+                    // Joint angle HUD shown ONLY in Biyomekanik mode
+                    if layerMode == .biomechanics {
+                        HStack {
+                            Text("Dirsek \(angles.elbowDeg)°  ·  Diz \(angles.kneeDeg)°  ·  Gövde \(angles.torsoLeanDeg)°")
+                                .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 5)
+                                .background(Color.black.opacity(0.62))
+                                .clipShape(Capsule())
+                            Spacer()
+                        }
+                    }
                 }
                 .padding(10)
-                .allowsHitTesting(false)
-
-                // Bottom-left Live Biomechanical Angle HUD
-                VStack {
-                    Spacer()
-                    HStack {
-                        HStack(spacing: 6) {
-                            Text("Dirsek \(angles.elbowDeg)°").foregroundStyle(.cyan)
-                            Text("·").foregroundStyle(.white.opacity(0.25))
-                            Text("Diz \(angles.kneeDeg)°").foregroundStyle(Color(red: 0.18, green: 0.85, blue: 0.59))
-                            Text("·").foregroundStyle(.white.opacity(0.25))
-                            Text("Gövde \(angles.torsoLeanDeg)°").foregroundStyle(.orange)
-                        }
-                        .font(.system(size: 10, weight: .semibold, design: .monospaced))
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(.ultraThinMaterial)
-                        .clipShape(Capsule())
-                        Spacer()
-                    }
-                }
-                .padding(9)
-                .allowsHitTesting(false)
             }
 
-            // Camera Presets + Playback Bar
-            HStack(spacing: 6) {
-                ForEach(CameraPreset3D.allCases) { preset in
-                    Button {
-                        selectedPreset = preset
-                        presetTrigger += 1
-                        autoRotate = false
-                    } label: {
-                        Text(preset.rawValue)
-                            .font(.caption2.bold())
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 5)
-                            .background(selectedPreset == preset && !autoRotate ? Color(red: 0.18, green: 0.85, blue: 0.59).opacity(0.20) : Color.white.opacity(0.07))
-                            .foregroundStyle(selectedPreset == preset && !autoRotate ? Color(red: 0.18, green: 0.85, blue: 0.59) : .primary)
-                            .clipShape(RoundedRectangle(cornerRadius: 8))
-                    }
-                }
-                Button {
-                    autoRotate.toggle()
-                } label: {
-                    Image(systemName: "arrow.triangle.2.circlepath")
-                        .font(.caption2.bold())
-                        .padding(6)
-                        .background(autoRotate ? Color(red: 0.18, green: 0.85, blue: 0.59).opacity(0.20) : Color.white.opacity(0.07))
-                        .foregroundStyle(autoRotate ? Color(red: 0.18, green: 0.85, blue: 0.59) : .secondary)
-                        .clipShape(RoundedRectangle(cornerRadius: 8))
-                }
-                Spacer()
-                Button {
-                    speedIndex = (speedIndex + 1) % speeds.count
-                } label: {
-                    Text(String(format: "%.1f×", speeds[speedIndex]))
-                        .font(.caption2.monospacedDigit().bold())
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 5)
-                        .background(Color.white.opacity(0.07))
-                        .clipShape(RoundedRectangle(cornerRadius: 8))
-                }
+            // Single sleek control strip below viewport
+            HStack(spacing: 10) {
                 Button {
                     manualPhase = nil
                     isPlaying.toggle()
                 } label: {
                     Image(systemName: (isPlaying && manualPhase == nil) ? "pause.fill" : "play.fill")
-                        .font(.caption.bold())
-                        .frame(width: 30, height: 28)
-                        .background(Color(red: 0.18, green: 0.85, blue: 0.59).opacity(0.22))
-                        .foregroundStyle(Color(red: 0.18, green: 0.85, blue: 0.59))
-                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                        .font(.subheadline.bold())
+                        .foregroundStyle(.white)
+                        .frame(width: 30, height: 30)
+                        .background(DemirTheme.surfaceElevated)
+                        .clipShape(Circle())
                 }
-            }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 7)
-            .background(Color(red: 0.04, green: 0.055, blue: 0.095))
 
-            // Phase Scrubber
-            HStack(spacing: 8) {
-                Text("FAZ")
-                    .font(.system(size: 9, weight: .bold))
-                    .foregroundStyle(.secondary)
                 Slider(
                     value: Binding(
                         get: { scrubberValue },
@@ -1329,47 +1259,44 @@ struct Exercise3DModelCard: View {
                     ),
                     in: 0...100
                 )
-                .tint(Color(red: 0.18, green: 0.85, blue: 0.59))
-                Text("%\(Int(round(scrubberValue)))")
-                    .font(.caption2.monospacedDigit())
-                    .foregroundStyle(.secondary)
-                    .frame(width: 36, alignment: .trailing)
+                .tint(DemirTheme.accent)
+
+                Button {
+                    speedIndex = (speedIndex + 1) % speeds.count
+                } label: {
+                    Text(String(format: "%.1f×", speeds[speedIndex]))
+                        .font(.caption2.bold().monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .frame(width: 34)
+                }
+
+                Menu {
+                    ForEach(CameraPreset3D.allCases) { preset in
+                        Button(preset.rawValue) {
+                            selectedPreset = preset
+                            presetTrigger += 1
+                            autoRotate = false
+                        }
+                    }
+                    Divider()
+                    Button(autoRotate ? "Otomatik Dönüşü Kapat" : "Otomatik Döndür") {
+                        autoRotate.toggle()
+                    }
+                } label: {
+                    Image(systemName: "camera.rotate")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .frame(width: 30, height: 30)
+                }
             }
             .padding(.horizontal, 12)
-            .padding(.bottom, 8)
-            .background(Color(red: 0.04, green: 0.055, blue: 0.095))
-
-            // Muscle legend pills
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 6) {
-                    ForEach(exercise.primaryMuscles, id: \.self) { m in
-                        Text("● \(MuscleCatalog.labelsTR[m] ?? m)")
-                            .font(.system(size: 10, weight: .semibold))
-                            .foregroundStyle(Color(red: 0.18, green: 0.85, blue: 0.59))
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 3)
-                            .background(Color.green.opacity(0.14))
-                            .clipShape(Capsule())
-                    }
-                    ForEach(exercise.secondaryMuscles, id: \.self) { m in
-                        Text("● \(MuscleCatalog.labelsTR[m] ?? m)")
-                            .font(.system(size: 10, weight: .medium))
-                            .foregroundStyle(.orange)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 3)
-                            .background(Color.orange.opacity(0.14))
-                            .clipShape(Capsule())
-                    }
-                }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-            }
-            .background(Color(red: 0.03, green: 0.04, blue: 0.075))
+            .padding(.vertical, 10)
+            .background(DemirTheme.surface)
         }
-        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .stroke(Color.white.opacity(0.10), lineWidth: 1)
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .stroke(DemirTheme.hairline, lineWidth: 1)
         )
         .sheet(isPresented: $showFullscreen) {
             Exercise3DFullscreenSheet(exercise: exercise)
@@ -1385,34 +1312,22 @@ struct Exercise3DFullscreenSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    Exercise3DModelCard(exercise: exercise, height: 430, showFullscreenButton: false)
-
-                    VStack(alignment: .leading, spacing: 8) {
-                        Label("Kurulum & Nefes İpuçları", systemImage: "gearshape.2.fill")
-                            .font(.subheadline.bold())
-                            .foregroundStyle(Color(red: 0.18, green: 0.85, blue: 0.59))
-                        Label(exercise.breathing, systemImage: "wind")
+                    Exercise3DModelCard(exercise: exercise, height: 460, showFullscreenButton: false)
+                    DemirCard {
+                        Text(exercise.breathing)
                             .font(.subheadline)
-                            .foregroundStyle(.cyan)
-                        Text("Koltuk / Yükseklik: \(exercise.machineSetup.seatHeight)")
+                            .foregroundStyle(.white)
+                        Text("Koltuk: \(exercise.machineSetup.seatHeight)")
                             .font(.caption)
                             .foregroundStyle(.secondary)
-                        Text("Tutuş & Duruş: \(exercise.machineSetup.gripAndStance)")
+                        Text("Tutuş: \(exercise.machineSetup.gripAndStance)")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
-                    .padding(16)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color(red: 0.055, green: 0.07, blue: 0.11))
-                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 18, style: .continuous)
-                            .stroke(Color.white.opacity(0.08), lineWidth: 1)
-                    )
                 }
                 .padding()
             }
-            .background(Color(red: 0.02, green: 0.028, blue: 0.048).ignoresSafeArea())
+            .background(DemirTheme.bgCanvas.ignoresSafeArea())
             .navigationTitle(exercise.name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

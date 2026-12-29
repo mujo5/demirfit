@@ -2,34 +2,18 @@ import SwiftUI
 import UIKit
 
 enum DemirTheme {
-    // OLED Obsidian Palette
-    static let bgCanvas = Color(red: 0.02, green: 0.028, blue: 0.048)       // #05070C
-    static let cardSurface = Color(red: 0.055, green: 0.070, blue: 0.110)   // #0E121C
-    static let cardElevated = Color(red: 0.082, green: 0.106, blue: 0.157)  // #151B28
-    static let borderStroke = Color.white.opacity(0.08)
-    static let borderSheen = Color.white.opacity(0.14)
+    // Pure Neutral OLED Hierarchy (Apple Fitness+ × Strong × Linear)
+    static let bgCanvas = Color.black                                        // #000000
+    static let surface = Color(red: 0.078, green: 0.078, blue: 0.094)        // #141418
+    static let surfaceElevated = Color(red: 0.125, green: 0.125, blue: 0.145) // #202025
+    static let hairline = Color.white.opacity(0.08)
 
-    // Athletic High-Contrast Accents
-    static let emerald = Color(red: 0.18, green: 0.85, blue: 0.59)          // #2ED996
-    static let teal = Color(red: 0.08, green: 0.72, blue: 0.65)             // #14B8A6
-    static let coral = Color(red: 1.00, green: 0.30, blue: 0.43)            // #FF4D6D
-    static let amber = Color(red: 0.96, green: 0.62, blue: 0.04)            // #F59E0B
-    static let cyan = Color(red: 0.22, green: 0.74, blue: 0.97)             // #38BDF8
-
-    static let primaryGradient = LinearGradient(
-        colors: [emerald, teal],
-        startPoint: .leading,
-        endPoint: .trailing
-    )
-
-    static let heroGradient = LinearGradient(
-        colors: [
-            Color(red: 0.07, green: 0.16, blue: 0.16),
-            Color(red: 0.055, green: 0.070, blue: 0.115),
-        ],
-        startPoint: .topLeading,
-        endPoint: .bottomTrailing
-    )
+    // Disciplined Accent Palette
+    static let accent = Color(red: 0.063, green: 0.725, blue: 0.506)         // #10B981
+    static let warning = Color(red: 1.00, green: 0.624, blue: 0.039)         // #FF9F0A
+    static let danger = Color(red: 1.00, green: 0.271, blue: 0.227)          // #FF453A
+    static let neutralText = Color(red: 0.95, green: 0.95, blue: 0.97)       // #F2F2F7
+    static let secondaryText = Color(red: 0.56, green: 0.56, blue: 0.58)     // #8E8E93
 
     static func hapticLight() {
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
@@ -46,39 +30,20 @@ enum DemirTheme {
 
 struct DemirCard<Content: View>: View {
     var padding: CGFloat = 16
-    var cornerRadius: CGFloat = 18
-    var accentGlow: Color? = nil
-    var useHeroGradient: Bool = false
+    var cornerRadius: CGFloat = 16
     @ViewBuilder let content: () -> Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             content()
         }
         .padding(padding)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            Group {
-                if useHeroGradient {
-                    DemirTheme.heroGradient
-                } else {
-                    DemirTheme.cardSurface
-                }
-            }
-        )
+        .background(DemirTheme.surface)
         .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                .stroke(
-                    accentGlow?.opacity(0.32) ?? DemirTheme.borderStroke,
-                    lineWidth: 1
-                )
-        )
-        .shadow(
-            color: (accentGlow ?? .clear).opacity(0.14),
-            radius: accentGlow == nil ? 0 : 12,
-            x: 0,
-            y: 4
+                .stroke(DemirTheme.hairline, lineWidth: 1)
         )
     }
 }
@@ -87,36 +52,28 @@ struct DemirCircularRing: View {
     let progress: Double // 0...1
     let valueText: String
     var subtitle: String = ""
-    var tint: Color = DemirTheme.emerald
+    var tint: Color = DemirTheme.accent
     var size: CGFloat = 68
-    var lineWidth: CGFloat = 6.5
+    var lineWidth: CGFloat = 6
 
     var body: some View {
         ZStack {
             Circle()
-                .stroke(Color.white.opacity(0.10), lineWidth: lineWidth)
+                .stroke(Color.white.opacity(0.08), lineWidth: lineWidth)
             Circle()
                 .trim(from: 0, to: CGFloat(max(0, min(1, progress))))
-                .stroke(
-                    AngularGradient(
-                        colors: [tint.opacity(0.65), tint],
-                        center: .center,
-                        startAngle: .degrees(0),
-                        endAngle: .degrees(360)
-                    ),
-                    style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
-                )
+                .stroke(tint, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-                .animation(.easeOut(duration: 0.45), value: progress)
+                .animation(.easeOut(duration: 0.35), value: progress)
 
             VStack(spacing: 0) {
                 Text(valueText)
-                    .font(.system(size: size * 0.28, weight: .bold, design: .monospaced))
-                    .foregroundStyle(.white)
+                    .font(.system(size: size * 0.27, weight: .semibold, design: .monospaced))
+                    .foregroundStyle(DemirTheme.neutralText)
                 if !subtitle.isEmpty {
                     Text(subtitle)
-                        .font(.system(size: max(8, size * 0.13), weight: .semibold))
-                        .foregroundStyle(.secondary)
+                        .font(.system(size: max(8, size * 0.13), weight: .medium))
+                        .foregroundStyle(DemirTheme.secondaryText)
                 }
             }
         }
@@ -127,7 +84,6 @@ struct DemirCircularRing: View {
 struct DemirPrimaryButton: View {
     let title: String
     var systemImage: String? = nil
-    var tintGradient: LinearGradient = DemirTheme.primaryGradient
     let action: () -> Void
 
     var body: some View {
@@ -138,48 +94,16 @@ struct DemirPrimaryButton: View {
             HStack(spacing: 8) {
                 if let img = systemImage {
                     Image(systemName: img)
-                        .font(.subheadline.bold())
+                        .font(.subheadline.weight(.semibold))
                 }
                 Text(title)
-                    .font(.subheadline.bold())
+                    .font(.body.weight(.semibold))
             }
             .frame(maxWidth: .infinity)
             .frame(minHeight: 50)
-            .background(tintGradient)
-            .foregroundStyle(Color(red: 0.03, green: 0.06, blue: 0.06))
-            .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
-            .shadow(color: DemirTheme.emerald.opacity(0.28), radius: 10, x: 0, y: 4)
-        }
-    }
-}
-
-struct DemirSectionHeader: View {
-    let eyebrow: String
-    let title: String
-    var trailingText: String? = nil
-    var trailingColor: Color = DemirTheme.emerald
-
-    var body: some View {
-        HStack(alignment: .bottom) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(eyebrow.uppercased())
-                    .font(.system(size: 10, weight: .bold))
-                    .tracking(1.1)
-                    .foregroundStyle(.secondary)
-                Text(title)
-                    .font(.headline.bold())
-                    .foregroundStyle(.white)
-            }
-            Spacer()
-            if let trailing = trailingText {
-                Text(trailing)
-                    .font(.caption2.bold())
-                    .padding(.horizontal, 9)
-                    .padding(.vertical, 4)
-                    .background(trailingColor.opacity(0.16))
-                    .foregroundStyle(trailingColor)
-                    .clipShape(Capsule())
-            }
+            .background(DemirTheme.accent)
+            .foregroundStyle(.black)
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
     }
 }
@@ -187,7 +111,6 @@ struct DemirSectionHeader: View {
 struct DemirChip: View {
     let label: String
     let isSelected: Bool
-    var color: Color = DemirTheme.emerald
     var action: (() -> Void)? = nil
 
     var body: some View {
@@ -205,15 +128,11 @@ struct DemirChip: View {
 
     private var chipBody: some View {
         Text(label)
-            .font(.caption2.bold())
-            .padding(.horizontal, 11)
+            .font(.caption.weight(.medium))
+            .padding(.horizontal, 12)
             .padding(.vertical, 6)
-            .background(isSelected ? color.opacity(0.20) : Color.white.opacity(0.06))
-            .foregroundStyle(isSelected ? color : .secondary)
+            .background(isSelected ? DemirTheme.accent : DemirTheme.surfaceElevated)
+            .foregroundStyle(isSelected ? .black : DemirTheme.neutralText)
             .clipShape(Capsule())
-            .overlay(
-                Capsule()
-                    .stroke(isSelected ? color.opacity(0.45) : DemirTheme.borderStroke, lineWidth: 1)
-            )
     }
 }

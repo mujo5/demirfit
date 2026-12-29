@@ -1,10 +1,9 @@
 import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Camera,
   Maximize2,
   Pause,
   Play,
-  RotateCw,
-  Sparkles,
   X,
 } from 'lucide-react';
 import type { Exercise } from '@/types/models';
@@ -38,11 +37,23 @@ interface Exercise3DViewerProps {
 }
 
 const SPEEDS = [0.5, 1, 1.5] as const;
-const LAYER_MODES: { id: LayerMode3D; label: string }[] = [
+const CAM_ORDER = ['34', 'side', 'front', 'top'] as const;
+const LAYER_OPTIONS: { id: LayerMode3D; label: string }[] = [
   { id: 'athletic', label: 'Atletik' },
   { id: 'anatomy', label: 'Anatomi' },
   { id: 'biomechanics', label: 'Biyomekanik' },
 ];
+
+function shortPhaseTR(id: TempoSample['phaseId']): string {
+  switch (id) {
+    case 'eccentric': return 'İndir';
+    case 'bottom_pause': return 'Bekle';
+    case 'concentric': return 'İt / Çek';
+    case 'top_pause': return 'Tepe';
+    case 'isometric': return 'Sabit';
+    case 'cardio': return 'Akış';
+  }
+}
 
 function drawFallbackBox(
   ctx: CanvasRenderingContext2D,
@@ -68,7 +79,7 @@ function drawFallbackBox(
   });
   const faces = [[0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4], [2, 3, 7, 6], [0, 3, 7, 4], [1, 2, 6, 5]];
   ctx.fillStyle = fill;
-  ctx.strokeStyle = stroke || 'rgba(148,163,184,0.35)';
+  ctx.strokeStyle = stroke || 'rgba(255,255,255,0.12)';
   ctx.lineWidth = 1;
   for (const f of faces) {
     ctx.beginPath();
@@ -84,12 +95,11 @@ const FallbackCanvas3D: React.FC<{
   exercise: Exercise;
   playing: boolean;
   speed: number;
-  autoRotate: boolean;
   showMuscles: boolean;
   manualPhase: number | null;
   cameraPreset: { yaw: number; pitch: number; trigger: number } | null;
   onTelemetry: (sample: TempoSample, angles: JointAngles3D, phasePct: number) => void;
-}> = ({ exercise, playing, speed, autoRotate, showMuscles, manualPhase, cameraPreset, onTelemetry }) => {
+}> = ({ exercise, playing, speed, showMuscles, manualPhase, cameraPreset, onTelemetry }) => {
   const cfg = useMemo(() => resolve3DPattern(exercise), [exercise.id, exercise.equipmentId, exercise.animationType]);
   const timeline = useMemo(
     () => parseTempoTimeline(exercise.tempo, cfg.isIsometric, cfg.isCardio),
@@ -100,8 +110,8 @@ const FallbackCanvas3D: React.FC<{
   const containerRef = useRef<HTMLDivElement | null>(null);
   const camRef = useRef<Camera3D>({ ...cfg.defaultCamera });
   const dragRef = useRef({ active: false, x: 0, y: 0, yaw: cfg.defaultCamera.yaw, pitch: cfg.defaultCamera.pitch });
-  const stateRef = useRef({ playing, speed, autoRotate, showMuscles, manualPhase, onTelemetry });
-  stateRef.current = { playing, speed, autoRotate, showMuscles, manualPhase, onTelemetry };
+  const stateRef = useRef({ playing, speed, showMuscles, manualPhase, onTelemetry });
+  stateRef.current = { playing, speed, showMuscles, manualPhase, onTelemetry };
 
   useEffect(() => {
     if (!cameraPreset) return;
@@ -133,14 +143,13 @@ const FallbackCanvas3D: React.FC<{
       const dt = Math.min(0.05, Math.max(0, (now - lastNow) / 1000));
       lastNow = now;
       const st = stateRef.current;
-      if (st.autoRotate && !dragRef.current.active) camRef.current.yaw += dt * 0.52;
       const sample = st.manualPhase !== null
         ? {
             phase: st.manualPhase,
             phaseId: 'concentric' as const,
-            labelTR: `Manuel Kare · %${Math.round(st.manualPhase * 100)}`,
-            cueTR: '360° döndürerek incele',
-            accentHex: '#38bdf8',
+            labelTR: `Manuel %${Math.round(st.manualPhase * 100)}`,
+            cueTR: '',
+            accentHex: '#ffffff',
             cycleProgress: st.manualPhase,
           }
         : (() => {
@@ -149,7 +158,7 @@ const FallbackCanvas3D: React.FC<{
           })();
       const { pose, contraction } = sampleExercisePose3D(cfg.pattern, sample.phase);
 
-      ctx.fillStyle = '#070a12';
+      ctx.fillStyle = '#111216';
       ctx.fillRect(0, 0, width, height);
       const prims = buildScenePrimitives3D(pose, cfg.prop, exercise.primaryMuscles, exercise.secondaryMuscles, contraction, st.showMuscles);
       const sorted = prims
@@ -188,7 +197,7 @@ const FallbackCanvas3D: React.FC<{
       }
 
       if (trajectory.length > 1) {
-        ctx.strokeStyle = 'rgba(46,217,150,0.55)';
+        ctx.strokeStyle = 'rgba(16,185,129,0.5)';
         ctx.setLineDash([4, 4]);
         ctx.beginPath();
         trajectory.forEach((pt, idx) => {
@@ -246,15 +255,15 @@ const ViewerSurface: React.FC<{
   );
 
   const [layerMode, setLayerMode] = useState<LayerMode3D>('athletic');
+  const [menuOpen, setMenuOpen] = useState(false);
   const [playing, setPlaying] = useState(true);
   const [speedIdx, setSpeedIdx] = useState(1);
-  const [autoRotate, setAutoRotate] = useState(false);
   const [showMuscles, setShowMuscles] = useState(true);
   const [mode2D, setMode2D] = useState(false);
   const [webglFallback, setWebglFallback] = useState(false);
   const [manualPhase, setManualPhase] = useState<number | null>(null);
   const [scrubberVal, setScrubberVal] = useState(0);
-  const [activePreset, setActivePreset] = useState<'34' | 'side' | 'front' | 'top'>('34');
+  const [camIdx, setCamIdx] = useState(0);
   const [cameraPreset, setCameraPreset] = useState<{ yaw: number; pitch: number; trigger: number } | null>(null);
   const [phaseInfo, setPhaseInfo] = useState<TempoSample>(() => sampleTempoAtTime(0, 1, timeline));
   const [angles, setAngles] = useState<JointAngles3D>({ elbowDeg: 90, kneeDeg: 170, hipDeg: 170, torsoLeanDeg: 5 });
@@ -265,9 +274,10 @@ const ViewerSurface: React.FC<{
     setPhaseInfo(sampleTempoAtTime(0, 1, timeline));
   }, [exercise.id, timeline]);
 
-  const applyPreset = (key: '34' | 'side' | 'front' | 'top') => {
-    setActivePreset(key);
-    setAutoRotate(false);
+  const cycleCamera = () => {
+    const next = (camIdx + 1) % CAM_ORDER.length;
+    setCamIdx(next);
+    const key = CAM_ORDER[next];
     setCameraPreset((prev) => ({
       yaw: CAMERA_PRESETS[key].yaw,
       pitch: CAMERA_PRESETS[key].pitch,
@@ -282,74 +292,16 @@ const ViewerSurface: React.FC<{
   };
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#070a12] shadow-xl">
-      {/* Top toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-1.5 border-b border-white/[0.06] bg-[#0b101b]/90 px-2.5 py-2">
-        <div className="flex items-center gap-1.5">
-          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">
-            <Sparkles className="h-3 w-3" /> 3D Stüdyo
-          </span>
-          <span className="font-mono text-[10px] text-slate-400">Tempo {timeline.displayTempo}</span>
-        </div>
-
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => setShowMuscles((v) => !v)}
-            className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold transition ${
-              showMuscles
-                ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
-                : 'border-white/10 bg-[#141a29] text-slate-400'
-            }`}
-          >
-            Kas
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode2D((v) => !v)}
-            className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold transition ${
-              mode2D
-                ? 'border-sky-500/40 bg-sky-500/15 text-sky-300'
-                : 'border-white/10 bg-[#141a29] text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            {mode2D ? '3D Model' : '2D'}
-          </button>
-          {onExpand && (
-            <button
-              type="button"
-              onClick={onExpand}
-              className="flex h-6 w-6 items-center justify-center rounded-full border border-white/10 bg-[#141a29] text-slate-300 hover:border-emerald-500/40 hover:text-emerald-300"
-              title="Tam Ekran 3D"
-            >
-              <Maximize2 className="h-3 w-3" />
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Layer mode segmented switcher */}
-      {!mode2D && (
-        <div className="grid grid-cols-3 gap-1 border-b border-white/[0.06] bg-[#0a0e18] p-1.5">
-          {LAYER_MODES.map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              onClick={() => setLayerMode(m.id)}
-              className={`rounded-lg py-1 text-[10px] font-bold transition ${
-                layerMode === m.id
-                  ? 'bg-emerald-500/20 text-emerald-300 shadow-inner ring-1 ring-emerald-400/40'
-                  : 'text-slate-400 hover:bg-white/5 hover:text-slate-200'
-              }`}
-            >
-              {m.label}
-            </button>
-          ))}
-        </div>
-      )}
-
+    <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111216]">
       {mode2D ? (
-        <div className="p-2">
+        <div className="relative p-2">
+          <button
+            type="button"
+            onClick={() => setMode2D(false)}
+            className="absolute right-3 top-3 z-10 rounded-full bg-black/70 px-2.5 py-1 text-[11px] font-medium text-white"
+          >
+            3D Model
+          </button>
           <ExerciseAnimationSVG animationType={exercise.animationType} compact={compact} />
         </div>
       ) : (
@@ -360,7 +312,6 @@ const ViewerSurface: React.FC<{
                 exercise={exercise}
                 playing={playing}
                 speed={SPEEDS[speedIdx]}
-                autoRotate={autoRotate}
                 showMuscles={showMuscles}
                 manualPhase={manualPhase}
                 cameraPreset={cameraPreset}
@@ -369,8 +320,8 @@ const ViewerSurface: React.FC<{
             ) : (
               <Suspense
                 fallback={
-                  <div className="flex h-full w-full items-center justify-center bg-[#070a12] text-xs text-slate-400">
-                    3D model hazırlanıyor...
+                  <div className="flex h-full w-full items-center justify-center bg-[#111216] text-xs text-zinc-500">
+                    Yükleniyor...
                   </div>
                 }
               >
@@ -379,7 +330,7 @@ const ViewerSurface: React.FC<{
                   layerMode={layerMode}
                   playing={playing}
                   speed={SPEEDS[speedIdx]}
-                  autoRotate={autoRotate}
+                  autoRotate={false}
                   showMuscles={showMuscles}
                   manualPhase={manualPhase}
                   cameraPreset={cameraPreset}
@@ -389,98 +340,85 @@ const ViewerSurface: React.FC<{
               </Suspense>
             )}
 
-            {/* Top-left Phase badge */}
-            <div className="pointer-events-none absolute left-2.5 top-2.5 flex flex-col gap-1">
-              <span
-                className="inline-flex w-fit items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-bold backdrop-blur-md"
-                style={{
-                  borderColor: `${phaseInfo.accentHex}66`,
-                  backgroundColor: 'rgba(7, 10, 18, 0.78)',
-                  color: phaseInfo.accentHex,
-                }}
-              >
-                <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: phaseInfo.accentHex }} />
-                {phaseInfo.labelTR}
+            {/* Top-left: single 1-word phase pill */}
+            <div className="pointer-events-none absolute left-3 top-3">
+              <span className="rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
+                {manualPhase !== null ? `%${scrubberVal}` : shortPhaseTR(phaseInfo.phaseId)}
               </span>
-              {!compact && (
-                <span className="rounded-lg bg-[#070a12]/75 px-2 py-0.5 text-[10px] text-slate-200 backdrop-blur-sm">
-                  {phaseInfo.cueTR}
-                </span>
+            </div>
+
+            {/* Top-right: compact layer selector + fullscreen */}
+            <div className="absolute right-3 top-3 flex items-center gap-1.5">
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setMenuOpen((v) => !v)}
+                  className="rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-sm hover:bg-black/75"
+                >
+                  {LAYER_OPTIONS.find((l) => l.id === layerMode)?.label}
+                </button>
+                {menuOpen && (
+                  <div className="absolute right-0 top-8 z-20 w-36 overflow-hidden rounded-xl border border-white/10 bg-[#18181c] py-1 shadow-xl">
+                    {LAYER_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => { setLayerMode(opt.id); setMenuOpen(false); }}
+                        className={`flex w-full items-center justify-between px-3 py-1.5 text-left text-xs ${
+                          layerMode === opt.id ? 'font-semibold text-emerald-400' : 'text-zinc-200 hover:bg-white/5'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                    <div className="my-1 border-t border-white/[0.08]" />
+                    <button
+                      type="button"
+                      onClick={() => { setShowMuscles((v) => !v); setMenuOpen(false); }}
+                      className="flex w-full px-3 py-1.5 text-left text-xs text-zinc-200 hover:bg-white/5"
+                    >
+                      {showMuscles ? 'Kasları Gizle' : 'Kasları Göster'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setMode2D(true); setMenuOpen(false); }}
+                      className="flex w-full px-3 py-1.5 text-left text-xs text-zinc-200 hover:bg-white/5"
+                    >
+                      2D Şema
+                    </button>
+                  </div>
+                )}
+              </div>
+              {onExpand && (
+                <button
+                  type="button"
+                  onClick={onExpand}
+                  className="flex h-7 w-7 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm hover:bg-black/75"
+                  title="Tam Ekran"
+                >
+                  <Maximize2 className="h-3.5 w-3.5" />
+                </button>
               )}
             </div>
 
-            {/* Bottom-left Biomechanical Joint Angle HUD */}
-            <div className="pointer-events-none absolute bottom-2 left-2.5 flex items-center gap-1.5 rounded-full border border-white/10 bg-[#070a12]/80 px-2.5 py-1 font-mono text-[10px] text-slate-200 backdrop-blur-md">
-              <span className="text-sky-300">Dirsek {angles.elbowDeg}°</span>
-              <span className="text-white/20">·</span>
-              <span className="text-emerald-300">Diz {angles.kneeDeg}°</span>
-              <span className="text-white/20">·</span>
-              <span className="text-amber-300">Gövde {angles.torsoLeanDeg}°</span>
-            </div>
-
-            {/* Bottom-right Drag Hint */}
-            {!compact && (
-              <div className="pointer-events-none absolute bottom-2 right-2.5 rounded-full bg-[#070a12]/70 px-2 py-0.5 text-[9px] text-slate-400">
-                Sürükle · 360°
+            {/* Joint angle HUD shown ONLY in Biyomekanik mode */}
+            {layerMode === 'biomechanics' && (
+              <div className="pointer-events-none absolute bottom-3 left-3 rounded-full bg-black/65 px-3 py-1 font-mono text-[10px] font-medium text-white backdrop-blur-sm">
+                Dirsek {angles.elbowDeg}° · Diz {angles.kneeDeg}° · Gövde {angles.torsoLeanDeg}°
               </div>
             )}
           </div>
 
-          {/* Camera preset + playback row */}
-          <div className="flex flex-wrap items-center justify-between gap-1.5 border-t border-white/[0.06] bg-[#0b101b]/90 px-2.5 py-1.5">
-            <div className="flex items-center gap-1">
-              {(['34', 'side', 'front', 'top'] as const).map((k) => (
-                <button
-                  key={k}
-                  type="button"
-                  onClick={() => applyPreset(k)}
-                  className={`rounded-lg border px-2 py-0.5 text-[10px] font-semibold transition ${
-                    activePreset === k && !autoRotate
-                      ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
-                      : 'border-white/10 bg-[#141a29] text-slate-300 hover:border-emerald-500/30'
-                  }`}
-                >
-                  {CAMERA_PRESETS[k].label}
-                </button>
-              ))}
-              <button
-                type="button"
-                onClick={() => setAutoRotate((v) => !v)}
-                className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[10px] font-semibold transition ${
-                  autoRotate
-                    ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
-                    : 'border-white/10 bg-[#141a29] text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                <RotateCw className="h-2.5 w-2.5" /> Oto
-              </button>
-            </div>
-
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => setSpeedIdx((i) => (i + 1) % SPEEDS.length)}
-                className="rounded-lg border border-white/10 bg-[#141a29] px-2 py-0.5 font-mono text-[10px] font-bold text-slate-200 hover:border-emerald-500/40"
-              >
-                {SPEEDS[speedIdx]}×
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setManualPhase(null);
-                  setPlaying((v) => !v);
-                }}
-                className="flex h-6 w-7 items-center justify-center rounded-lg border border-emerald-500/40 bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30"
-                title={playing ? 'Duraklat' : 'Oynat'}
-              >
-                {playing && manualPhase === null ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
-              </button>
-            </div>
-          </div>
-
-          {/* Interactive Phase Scrubber */}
-          <div className="flex items-center gap-2 border-t border-white/[0.06] bg-[#0a0e18] px-2.5 py-2">
-            <span className="text-[9px] font-bold uppercase tracking-wider text-slate-500">Faz</span>
+          {/* Single sleek control strip */}
+          <div className="flex items-center gap-2.5 border-t border-white/[0.06] bg-[#141418] px-3 py-2.5">
+            <button
+              type="button"
+              onClick={() => { setManualPhase(null); setPlaying((v) => !v); }}
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#202025] text-white hover:bg-[#2a2a31]"
+              title={playing ? 'Duraklat' : 'Oynat'}
+            >
+              {playing && manualPhase === null ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+            </button>
             <input
               type="range"
               min={0}
@@ -492,10 +430,25 @@ const ViewerSurface: React.FC<{
                 setManualPhase(v / 100);
                 setScrubberVal(v);
               }}
-              className="demir-slider h-1.5 flex-1 cursor-pointer accent-emerald-400"
+              className="demir-slider h-1 flex-1 cursor-pointer accent-emerald-500"
               aria-label="Hareket fazı"
             />
-            <span className="w-9 text-right font-mono text-[10px] text-slate-300">%{scrubberVal}</span>
+            <button
+              type="button"
+              onClick={() => setSpeedIdx((i) => (i + 1) % SPEEDS.length)}
+              className="w-9 shrink-0 text-center font-mono text-[11px] font-semibold text-zinc-400 hover:text-white"
+            >
+              {SPEEDS[speedIdx]}×
+            </button>
+            <button
+              type="button"
+              onClick={cycleCamera}
+              className="flex h-7 items-center gap-1 rounded-full bg-[#202025] px-2 text-[10px] font-medium text-zinc-300 hover:text-white"
+              title="Kamera açısını değiştir"
+            >
+              <Camera className="h-3 w-3" />
+              {CAMERA_PRESETS[CAM_ORDER[camIdx]].label}
+            </button>
           </div>
         </>
       )}
@@ -511,44 +464,33 @@ export const Exercise3DViewer: React.FC<Exercise3DViewerProps> = ({ exercise, co
       <ViewerSurface
         exercise={exercise}
         compact={compact}
-        heightClass={compact ? 'h-[230px]' : 'h-[300px]'}
+        heightClass={compact ? 'h-[230px]' : 'h-[310px]'}
         onExpand={() => setFullscreen(true)}
       />
 
       {fullscreen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-3 backdrop-blur-md"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-3 backdrop-blur-sm"
           onClick={() => setFullscreen(false)}
         >
           <div
-            className="w-full max-w-4xl space-y-3 rounded-3xl border border-white/15 bg-[#0a0e18] p-4 shadow-2xl"
+            className="w-full max-w-4xl space-y-3 rounded-2xl border border-white/10 bg-[#141418] p-4 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-2">
               <div>
-                <h3 className="text-base font-bold text-white">{exercise.name} — 3D Form Stüdyosu</h3>
-                <p className="text-xs text-slate-400">{exercise.breathing}</p>
+                <h3 className="text-base font-semibold text-white">{exercise.name}</h3>
+                <p className="text-xs text-zinc-400">{exercise.breathing}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setFullscreen(false)}
-                className="rounded-xl border border-white/10 bg-[#141a29] p-2 text-slate-300 hover:text-white"
+                className="rounded-full bg-[#202025] p-2 text-zinc-300 hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <ViewerSurface exercise={exercise} compact={false} heightClass="h-[440px] sm:h-[520px]" />
-            <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-400">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-gradient-to-r from-emerald-400 to-rose-500" /> Birincil Kas (kasılma + kabarma)
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-amber-400" /> İkincil Kas
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-1 w-4 rounded-full bg-emerald-400" /> İdeal 3D Yörünge Tüpü
-              </span>
-            </div>
+            <ViewerSurface exercise={exercise} compact={false} heightClass="h-[460px] sm:h-[540px]" />
           </div>
         </div>
       )}

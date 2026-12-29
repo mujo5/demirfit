@@ -1,4 +1,4 @@
-const CACHE_NAME = 'demirfit-pwa-v13';
+const CACHE_NAME = 'demirfit-pwa-v14';
 const PRECACHE = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (event) => {

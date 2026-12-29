@@ -21,7 +21,6 @@ import {
   PlaneGeometry,
   PointLight,
   Quaternion,
-  RingGeometry,
   Scene,
   SphereGeometry,
   TorusGeometry,
@@ -170,14 +169,37 @@ function buildStaticEquipment(
   const weightStacks: Mesh[] = [];
   const stackBaseY: number[] = [];
 
-  const bench = (z: number, len: number, y: number, deg = 0) => {
-    const rad = (-deg * Math.PI) / 180;
-    addBox(group, disposables, 0.34, 0.08, len, mats.pad, 0, y, z, rad);
-    addBox(group, disposables, 0.36, 0.015, len + 0.02, mats.accent, 0, y - 0.04, z, rad);
-    addPost(group, disposables, v3(0, 0, z - len * 0.34), v3(0, y - 0.03, z - len * 0.34), 0.034, mats.frame);
-    addPost(group, disposables, v3(0, 0, z + len * 0.34), v3(0, y - 0.03, z + len * 0.34), 0.034, mats.frame);
-    addBox(group, disposables, 0.44, 0.025, 0.14, mats.frame, 0, 0.013, z - len * 0.34);
-    addBox(group, disposables, 0.44, 0.025, 0.14, mats.frame, 0, 0.013, z + len * 0.34);
+  const hingedBench = (pivotZ: number, benchTopY: number, deg: number, backLen = 0.86) => {
+    // Horizontal seat pad (top at benchTopY)
+    addBox(group, disposables, 0.34, 0.08, 0.36, mats.pad, 0, benchTopY - 0.04, pivotZ + 0.18, 0);
+    // Hinged backrest pad starting at pivot (0, benchTopY, pivotZ), flush beneath athlete's back
+    const rad = (deg * Math.PI) / 180;
+    const spineY = Math.sin(rad);
+    const spineZ = -Math.cos(rad);
+    const normY = Math.cos(rad);
+    const normZ = Math.sin(rad);
+    const cx = 0;
+    const cy = benchTopY + spineY * (backLen / 2) - normY * 0.04;
+    const cz = pivotZ + spineZ * (backLen / 2) - normZ * 0.04;
+    addBox(group, disposables, 0.34, 0.08, backLen, mats.pad, cx, cy, cz, rad);
+    // Legs
+    addPost(group, disposables, v3(0, 0, pivotZ + 0.24), v3(0, benchTopY - 0.06, pivotZ + 0.24), 0.034, mats.frame);
+    addPost(group, disposables, v3(0, 0, pivotZ - 0.36), v3(0, cy - 0.02, pivotZ - 0.36), 0.034, mats.frame);
+    addBox(group, disposables, 0.44, 0.024, 0.14, mats.frame, 0, 0.012, pivotZ + 0.24);
+    addBox(group, disposables, 0.44, 0.024, 0.14, mats.frame, 0, 0.012, pivotZ - 0.36);
+  };
+
+  const bench = (z: number, len: number, topY: number, deg = 0) => {
+    if (deg > 0) {
+      hingedBench(0.08, topY, deg);
+      return;
+    }
+    // Flat bench pad: top surface sits strictly at topY
+    addBox(group, disposables, 0.34, 0.08, len, mats.pad, 0, topY - 0.04, z, 0);
+    addPost(group, disposables, v3(0, 0, z - len * 0.34), v3(0, topY - 0.06, z - len * 0.34), 0.034, mats.frame);
+    addPost(group, disposables, v3(0, 0, z + len * 0.34), v3(0, topY - 0.06, z + len * 0.34), 0.034, mats.frame);
+    addBox(group, disposables, 0.44, 0.024, 0.14, mats.frame, 0, 0.012, z - len * 0.34);
+    addBox(group, disposables, 0.44, 0.024, 0.14, mats.frame, 0, 0.012, z + len * 0.34);
   };
 
   const cableTower = (x: number, z: number, pulleyY: number) => {
@@ -199,22 +221,21 @@ function buildStaticEquipment(
   switch (prop) {
     case 'flat_bench_barbell':
     case 'flat_bench_dumbbells':
-      bench(-0.10, 1.08, 0.45, 0);
+      bench(-0.18, 1.12, 0.48, 0);
       if (prop === 'flat_bench_barbell') {
-        addPost(group, disposables, v3(0.46, 0, -0.52), v3(0.46, 1.02, -0.52), 0.028, mats.frame);
-        addPost(group, disposables, v3(-0.46, 0, -0.52), v3(-0.46, 1.02, -0.52), 0.028, mats.frame);
+        addPost(group, disposables, v3(0.48, 0, -0.58), v3(0.48, 1.06, -0.58), 0.028, mats.frame);
+        addPost(group, disposables, v3(-0.48, 0, -0.58), v3(-0.48, 1.06, -0.58), 0.028, mats.frame);
       }
       break;
     case 'floor_mat_dumbbells':
     case 'floor_mat':
-      addBox(group, disposables, 0.80, 0.022, 1.76, mats.pad, 0, 0.011, 0);
-      addBox(group, disposables, 0.82, 0.008, 1.78, mats.accent, 0, 0.004, 0);
+      addBox(group, disposables, 0.80, 0.025, 1.82, mats.pad, 0, 0.0125, 0);
       break;
     case 'incline_bench_dumbbells':
-      bench(-0.14, 0.94, 0.62, 34);
+      hingedBench(0.08, 0.48, 32);
       break;
     case 'smith_incline_bench':
-      bench(-0.14, 0.94, 0.62, 34);
+      hingedBench(0.08, 0.48, 32);
       addPost(group, disposables, v3(0.64, 0, -0.28), v3(0.64, 2.08, -0.28), 0.026, mats.chrome);
       addPost(group, disposables, v3(-0.64, 0, -0.28), v3(-0.64, 2.08, -0.28), 0.026, mats.chrome);
       addBox(group, disposables, 1.38, 0.05, 0.08, mats.frame, 0, 2.08, -0.28);
@@ -295,7 +316,7 @@ function buildStaticEquipment(
       addBox(group, disposables, 0.48, 0.32, 0.07, mats.pad, 0, 0.80, 0.26, -0.68);
       break;
     case 'incline_curl_bench':
-      bench(-0.16, 0.92, 0.68, 52);
+      hingedBench(0.08, 0.48, 52);
       break;
     case 'bulgarian_bench':
       bench(-0.52, 0.44, 0.42, 0);
@@ -308,7 +329,7 @@ function buildStaticEquipment(
     case 'leg_press_45_machine':
       addPost(group, disposables, v3(0.38, 0.44, 0.18), v3(0.38, 1.92, 1.34), 0.035, mats.chrome);
       addPost(group, disposables, v3(-0.38, 0.44, 0.18), v3(-0.38, 1.92, 1.34), 0.035, mats.chrome);
-      addBox(group, disposables, 0.42, 0.08, 0.50, mats.pad, 0, 0.42, -0.08, -0.45);
+      hingedBench(0.04, 0.44, 34, 0.78);
       break;
     case 'recumbent_bike': {
       addBox(group, disposables, 0.42, 0.08, 0.44, mats.pad, 0, 0.42, -0.18);
@@ -414,7 +435,8 @@ function applyPoseToSkeleton(
     pose.pelvis.z / ATHLETE_SCALE,
   );
 
-  // 3) Compute torso orthonormal basis [left, up, fwd]
+  // 3) Compute right-handed torso orthonormal basis [left, up, fwd]
+  // cross(left, up) => standing: +Z forward, supine bench: +Y upward above bench!
   const upVec = new Vector3(
     pose.chest.x - pose.pelvis.x,
     pose.chest.y - pose.pelvis.y,
@@ -426,7 +448,7 @@ function applyPoseToSkeleton(
     pose.shoulderL.z - pose.shoulderR.z,
   );
   const leftVec = leftRaw.lengthSq() > 1e-6 ? leftRaw.normalize() : new Vector3(1, 0, 0);
-  let fwdVec = new Vector3().crossVectors(upVec, leftVec);
+  let fwdVec = new Vector3().crossVectors(leftVec, upVec);
   if (fwdVec.lengthSq() < 1e-6) fwdVec.set(0, 0, 1);
   fwdVec.normalize();
   if (isProne && fwdVec.y > 0) {
@@ -518,8 +540,8 @@ export const Exercise3DThreeCanvas: React.FC<Exercise3DThreeCanvasProps> = ({
     container.appendChild(renderer.domElement);
 
     const scene = new Scene();
-    scene.background = new Color('#070a12');
-    scene.fog = new FogExp2('#070a12', 0.12);
+    scene.background = new Color('#111216');
+    scene.fog = new FogExp2('#111216', 0.08);
 
     // Photorealistic Studio IBL Environment
     const pmrem = new PMREMGenerator(renderer);
@@ -563,13 +585,13 @@ export const Exercise3DThreeCanvas: React.FC<Exercise3DThreeCanvasProps> = ({
     fill.position.set(-2.6, 1.8, 1.4);
     scene.add(fill);
 
-    const rim = new PointLight('#2ed996', 5.5, 9);
+    const rim = new PointLight('#d4dce8', 3.4, 9);
     rim.position.set(-1.6, 2.2, -2.0);
     scene.add(rim);
 
-    // Studio Floor & Glowing Halo Ring
+    // Clean Studio Floor (matte neutral — no neon halo)
     const floorGeo = new PlaneGeometry(16, 16);
-    const floorMat = new MeshStandardMaterial({ color: '#0b101b', roughness: 0.82, metalness: 0.14 });
+    const floorMat = new MeshStandardMaterial({ color: '#14151a', roughness: 0.88, metalness: 0.05 });
     disposables.g.push(floorGeo);
     disposables.m.push(floorMat);
     const floor = new Mesh(floorGeo, floorMat);
@@ -577,25 +599,16 @@ export const Exercise3DThreeCanvas: React.FC<Exercise3DThreeCanvasProps> = ({
     floor.receiveShadow = true;
     scene.add(floor);
 
-    const grid = new GridHelper(4.0, 10, '#2ed996', '#1e293b');
+    const grid = new GridHelper(4.0, 10, '#2c2f3a', '#1f212a');
     grid.position.y = 0.002;
     const gridMats = Array.isArray(grid.material) ? grid.material : [grid.material];
     gridMats.forEach((gm) => {
       gm.transparent = true;
-      gm.opacity = 0.24;
+      gm.opacity = 0.35;
       disposables.m.push(gm);
     });
     disposables.g.push(grid.geometry);
     scene.add(grid);
-
-    const ringGeo = new RingGeometry(1.18, 1.22, 64);
-    const ringMat = new MeshBasicMaterial({ color: '#2ed996', transparent: true, opacity: 0.38 });
-    disposables.g.push(ringGeo);
-    disposables.m.push(ringMat);
-    const halo = new Mesh(ringGeo, ringMat);
-    halo.rotation.x = -Math.PI / 2;
-    halo.position.y = 0.004;
-    scene.add(halo);
 
     // Equipment PBR Materials
     const frameMat = new MeshStandardMaterial({ color: '#2a3345', roughness: 0.38, metalness: 0.78 });

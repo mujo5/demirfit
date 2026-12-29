@@ -8,42 +8,42 @@ struct MainTabView: View {
         TabView(selection: $selectedTab) {
             DashboardView(onSwitchTab: { selectedTab = $0 })
                 .tabItem {
-                    Label("Bugün", systemImage: "house.fill")
+                    Label("Bugün", systemImage: "house")
                 }
                 .tag(0)
 
             EquipmentLibraryView()
                 .tabItem {
-                    Label("Aletler", systemImage: "cube.transparent.fill")
+                    Label("Hareketler", systemImage: "square.grid.2x2")
                 }
                 .tag(1)
 
             ActiveWorkoutView()
                 .tabItem {
-                    Label("Antrenman", systemImage: "dumbbell.fill")
+                    Label("Antrenman", systemImage: "dumbbell")
                 }
                 .badge(store.activeWorkout != nil ? "●" : nil)
                 .tag(2)
 
             ProgressAnalyticsView()
                 .tabItem {
-                    Label("İlerleme", systemImage: "chart.line.uptrend.xyaxis")
+                    Label("İlerleme", systemImage: "chart.bar")
                 }
                 .tag(3)
 
             BodyNutritionView()
                 .tabItem {
-                    Label("Vücut", systemImage: "heart.text.square.fill")
+                    Label("Vücut", systemImage: "heart")
                 }
                 .tag(4)
         }
-        .tint(DemirTheme.emerald)
+        .tint(DemirTheme.accent)
         .preferredColorScheme(.dark)
         .onAppear {
             let appearance = UITabBarAppearance()
             appearance.configureWithOpaqueBackground()
-            appearance.backgroundColor = UIColor(red: 0.025, green: 0.032, blue: 0.055, alpha: 0.96)
-            appearance.shadowColor = UIColor(white: 1.0, alpha: 0.08)
+            appearance.backgroundColor = UIColor(red: 0.04, green: 0.04, blue: 0.048, alpha: 1.0)
+            appearance.shadowColor = UIColor(white: 1.0, alpha: 0.07)
             UITabBar.appearance().standardAppearance = appearance
             UITabBar.appearance().scrollEdgeAppearance = appearance
         }

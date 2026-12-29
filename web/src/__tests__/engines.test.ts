@@ -13,7 +13,9 @@ import {
   buildScenePrimitives3D,
   computeJointAngles3D,
   computeVertexMuscleMask,
+  cross3,
   len3,
+  norm3,
   parseTempoTimeline,
   resolve3DPattern,
   sampleExercisePose3D,
@@ -767,5 +769,55 @@ describe('DemirFit Engines', () => {
     const mask = computeVertexMuscleMask(0.10, 1.35, 0.10, ['chest'], ['front_delts']);
     expect(mask.primary).toBeGreaterThan(0.8);
     expect(mask.secondary).toBe(0);
+  });
+
+  it('enforces correct facing orientation and zero bench/floor clipping across all 52 exercises', () => {
+    const supinePatterns = new Set([
+      'barbell_bench_press',
+      'dumbbell_bench_press',
+      'dumbbell_floor_press',
+      'incline_dumbbell_press',
+      'smith_incline_press',
+      'incline_dumbbell_curl',
+      'leg_press_45',
+      'hip_thrust',
+      'decline_crunch',
+      'dead_bug',
+    ]);
+    const benchTopMinPatterns = new Set([
+      'barbell_bench_press',
+      'dumbbell_bench_press',
+      'incline_dumbbell_press',
+      'smith_incline_press',
+    ]);
+
+    for (const ex of EXERCISES) {
+      const cfg = resolve3DPattern(ex);
+      for (const p of [0, 0.5, 1]) {
+        const { pose } = sampleExercisePose3D(cfg.pattern, p);
+        const up = norm3(sub3(pose.chest, pose.pelvis));
+        const left = norm3(sub3(pose.shoulderL, pose.shoulderR));
+        let fwd = norm3(cross3(left, up));
+        if (cfg.pattern === 'plank') {
+          fwd = { x: -fwd.x, y: -fwd.y, z: -fwd.z };
+          expect(fwd.y, `plank must face floor at p=${p}`).toBeLessThan(-0.7);
+        } else if (supinePatterns.has(cfg.pattern)) {
+          expect(fwd.y, `${ex.id} must face UP at p=${p}`).toBeGreaterThan(0.25);
+        } else if (cfg.pattern !== 'barbell_row' && cfg.pattern !== 'one_arm_dumbbell_row' && cfg.pattern !== 'romanian_deadlift' && cfg.pattern !== 'back_extension_45' && cfg.pattern !== 'cable_crunch') {
+          expect(fwd.z, `${ex.id} must face forward +Z at p=${p}`).toBeGreaterThan(0.15);
+        }
+
+        // Strict bench top clearance: spine joints strictly ABOVE 0.48 m bench top
+        if (benchTopMinPatterns.has(cfg.pattern)) {
+          expect(pose.pelvis.y, `${ex.id} pelvis clipping bench`).toBeGreaterThanOrEqual(0.58);
+          expect(pose.chest.y, `${ex.id} chest clipping bench`).toBeGreaterThanOrEqual(0.58);
+          expect(pose.head.y, `${ex.id} head clipping bench`).toBeGreaterThanOrEqual(0.58);
+        }
+
+        // No floor clipping on torso joints
+        expect(pose.pelvis.y, `${ex.id} pelvis below floor`).toBeGreaterThan(0.12);
+        expect(pose.chest.y, `${ex.id} chest below floor`).toBeGreaterThan(0.12);
+      }
+    }
   });
 });
