@@ -55,18 +55,72 @@ struct DashboardView: View {
                         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                     }
 
-                    // Module 1: Sıradaki Antrenman
-                    DemirCard(padding: 20, cornerRadius: 18) {
-                        Text(store.currentProgram.name)
-                            .font(.footnote.weight(.medium))
-                            .foregroundStyle(DemirTheme.secondaryText)
+                    // Module 1: Whoop Readiness Hero Card
+                    Button {
+                        DemirTheme.hapticLight()
+                        hrvText = "\(Int(store.readinessInput.hrvMs))"
+                        rhrText = "\(Int(store.readinessInput.restingHrBpm))"
+                        sleepText = String(format: "%.1f", store.readinessInput.sleepHours)
+                        healthSyncNote = nil
+                        showReadinessEditor = true
+                    } label: {
+                        let ringTint = readiness.score >= 78 ? DemirTheme.accent : (readiness.score >= 55 ? DemirTheme.warning : DemirTheme.danger)
+                        DemirCard(padding: 18, cornerRadius: 20) {
+                            HStack(spacing: 16) {
+                                DemirCircularRing(
+                                    progress: Double(readiness.score) / 100.0,
+                                    valueText: "\(readiness.score)",
+                                    subtitle: "hazırlık",
+                                    tint: ringTint,
+                                    size: 102,
+                                    lineWidth: 9
+                                )
+
+                                VStack(alignment: .leading, spacing: 8) {
+                                    Text(readiness.tierTR)
+                                        .font(.title3.weight(.bold))
+                                        .foregroundStyle(DemirTheme.neutralText)
+
+                                    HStack(spacing: 6) {
+                                        biometricPill("HRV \(Int(store.readinessInput.hrvMs))")
+                                        biometricPill("Nabız \(Int(store.readinessInput.restingHrBpm))")
+                                        biometricPill(String(format: "%.1fsa", store.readinessInput.sleepHours))
+                                    }
+
+                                    Text(readiness.coachNoteTR)
+                                        .font(.caption)
+                                        .foregroundStyle(DemirTheme.secondaryText)
+                                        .lineLimit(2)
+                                        .multilineTextAlignment(.leading)
+                                }
+                                Spacer(minLength: 0)
+                            }
+                        }
+                    }
+                    .buttonStyle(DemirPressScaleStyle())
+
+                    // Module 2: Sıradaki Antrenman Hero Card
+                    DemirCard(padding: 20, cornerRadius: 20) {
+                        HStack {
+                            Text(store.currentProgram.name)
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(DemirTheme.accent)
+                            Spacer()
+                            Text(store.mesocycle.isDeloadActive ? "DELOAD" : "H\(store.mesocycle.currentWeek)/\(store.mesocycle.totalWeeks)")
+                                .font(.caption2.weight(.bold).monospacedDigit())
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 3)
+                                .background(DemirTheme.surfaceElevated)
+                                .foregroundStyle(DemirTheme.secondaryText)
+                                .clipShape(Capsule())
+                        }
 
                         Text(store.nextProgramDay.name)
-                            .font(.title2.bold())
+                            .font(.title2.weight(.bold))
                             .foregroundStyle(DemirTheme.neutralText)
 
                         Text("\(store.nextProgramDay.estimatedMinutes) dk  ·  \(store.nextProgramDay.exercises.count) hareket  ·  \(store.nextProgramDay.focus)")
-                            .font(.subheadline)
+                            .font(.subheadline.monospacedDigit())
                             .foregroundStyle(DemirTheme.secondaryText)
 
                         DemirPrimaryButton(
@@ -76,22 +130,25 @@ struct DashboardView: View {
                             if store.activeWorkout == nil {
                                 store.startWorkout(program: store.currentProgram, day: store.nextProgramDay)
                             }
-                            onSwitchTab(2)
+                            onSwitchTab(1)
                         }
                         .padding(.top, 4)
                     }
 
-                    // Module 2: 3-Column Compact Daily Metrics
+                    // Module 3: 2-Column Quick Metrics
                     HStack(spacing: 10) {
                         Button {
-                            hrvText = "\(Int(store.readinessInput.hrvMs))"
-                            rhrText = "\(Int(store.readinessInput.restingHrBpm))"
-                            sleepText = String(format: "%.1f", store.readinessInput.sleepHours)
-                            healthSyncNote = nil
-                            showReadinessEditor = true
+                            DemirTheme.hapticLight()
+                            store.addWater(ml: 250)
+                            showToast("+250 ml su eklendi")
                         } label: {
-                            metricTile(title: "Hazırlık", value: "\(readiness.score)", unit: "/100")
+                            metricTile(
+                                title: "Su (+250 ml)",
+                                value: String(format: "%.1f", Double(waterMl) / 1000.0),
+                                unit: "L"
+                            )
                         }
+                        .buttonStyle(DemirPressScaleStyle())
 
                         Button {
                             showSettingsSheet = true
@@ -102,18 +159,7 @@ struct DashboardView: View {
                                 unit: store.mesocycle.isDeloadActive ? "" : "/\(store.mesocycle.totalWeeks)"
                             )
                         }
-
-                        Button {
-                            DemirTheme.hapticLight()
-                            store.addWater(ml: 250)
-                            showToast("+250 ml su eklendi")
-                        } label: {
-                            metricTile(
-                                title: "Su (+250)",
-                                value: String(format: "%.1f", Double(waterMl) / 1000.0),
-                                unit: "L"
-                            )
-                        }
+                        .buttonStyle(DemirPressScaleStyle())
                     }
 
                     // Module 3: 7-Day Consistency Strip
@@ -283,15 +329,25 @@ struct DashboardView: View {
         }
     }
 
+    private func biometricPill(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 10, weight: .semibold, design: .rounded).monospacedDigit())
+            .foregroundStyle(DemirTheme.neutralText)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 4)
+            .background(DemirTheme.surfaceElevated)
+            .clipShape(Capsule())
+    }
+
     private func metricTile(title: String, value: String, unit: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title)
-                .font(.caption)
+                .font(.caption.weight(.medium))
                 .foregroundStyle(DemirTheme.secondaryText)
                 .lineLimit(1)
             HStack(alignment: .firstTextBaseline, spacing: 2) {
                 Text(value)
-                    .font(.title3.weight(.semibold).monospacedDigit())
+                    .font(DemirTheme.metricFont(22, weight: .bold))
                     .foregroundStyle(DemirTheme.neutralText)
                 if !unit.isEmpty {
                     Text(unit)
@@ -303,8 +359,8 @@ struct DashboardView: View {
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(DemirTheme.surface)
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(DemirTheme.hairline, lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(DemirTheme.hairline, lineWidth: 1))
     }
 
     private func quickAction(_ title: String, icon: String, action: @escaping () -> Void) -> some View {

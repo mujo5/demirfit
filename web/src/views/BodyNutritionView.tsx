@@ -214,7 +214,7 @@ export const BodyNutritionView: React.FC<BodyNutritionViewProps> = ({
     const c = 2 * Math.PI * r;
     const offset = c * (1 - pct);
     return (
-      <div className="flex flex-col items-center rounded-2xl border border-white/[0.08] bg-[#0c0c0f] p-3">
+      <div className="flex flex-col items-center rounded-2xl border border-white/[0.08] bg-[#09090b] p-3">
         <div className="relative h-16 w-16">
           <svg className="h-16 w-16 -rotate-90" viewBox="0 0 70 70">
             <circle cx="35" cy="35" r={r} fill="none" stroke="#1e2230" strokeWidth="6" />
@@ -262,7 +262,7 @@ export const BodyNutritionView: React.FC<BodyNutritionViewProps> = ({
     }));
     return (
       <div className="space-y-1.5">
-        <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-auto rounded-xl bg-[#0c0c0f] p-2 border border-white/[0.08]">
+        <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-auto rounded-xl bg-[#09090b] p-2 border border-white/[0.08]">
           {pts.length > 1 && (
             <polyline
               fill="none"
@@ -298,7 +298,7 @@ export const BodyNutritionView: React.FC<BodyNutritionViewProps> = ({
             <span className="flex items-center gap-1"><span className="h-0.5 w-3 border-t border-dashed border-emerald-400 inline-block" /> 7 günlük trend</span>
           </div>
           {latestRolling && (
-            <span className="font-mono text-emerald-300">Ort: {latestRolling.rollingAvgKg.toFixed(1)} kg</span>
+            <span className="font-mono text-[#A6FF00]">Ort: {latestRolling.rollingAvgKg.toFixed(1)} kg</span>
           )}
         </div>
       </div>
@@ -315,14 +315,14 @@ export const BodyNutritionView: React.FC<BodyNutritionViewProps> = ({
       </div>
 
       {/* Collapsible TDEE / Macro Calculator */}
-      <div className="rounded-3xl border border-emerald-500/30 bg-[#141418] overflow-hidden">
+      <div className="rounded-3xl border border-[#A6FF00]/35 bg-[#121215] overflow-hidden">
         <button
           type="button"
           onClick={() => setTdeeOpen((v) => !v)}
           className="flex w-full items-center justify-between px-5 py-3.5 text-left"
         >
           <div className="flex items-center gap-2">
-            <Calculator className="h-4 w-4 text-emerald-400" />
+            <Calculator className="h-4 w-4 text-[#A6FF00]" />
             <span className="text-sm font-bold text-white">Kişisel Kalori / Protein / Su Hesaplayıcı (BMR & TDEE)</span>
           </div>
           {tdeeOpen ? <ChevronUp className="h-4 w-4 text-zinc-400" /> : <ChevronDown className="h-4 w-4 text-zinc-400" />}
@@ -333,26 +333,26 @@ export const BodyNutritionView: React.FC<BodyNutritionViewProps> = ({
             <div className="grid gap-2.5 grid-cols-2 sm:grid-cols-3 lg:grid-cols-6">
               <label className="text-xs space-y-1">
                 <span className="text-zinc-400">Cinsiyet</span>
-                <select value={bio.gender} onChange={(e) => setBio({ ...bio, gender: e.target.value as 'male'|'female' })} className="w-full rounded-xl border border-white/[0.08] bg-[#0c0c0f] px-2.5 py-2 text-white">
+                <select value={bio.gender} onChange={(e) => setBio({ ...bio, gender: e.target.value as 'male'|'female' })} className="w-full rounded-xl border border-white/[0.08] bg-[#09090b] px-2.5 py-2 text-white">
                   <option value="male">Erkek</option>
                   <option value="female">Kadın</option>
                 </select>
               </label>
               <label className="text-xs space-y-1">
                 <span className="text-zinc-400">Yaş</span>
-                <input type="number" value={bio.age} onChange={(e) => setBio({ ...bio, age: Number(e.target.value) })} className="w-full rounded-xl border border-white/[0.08] bg-[#0c0c0f] px-2.5 py-2 text-white" />
+                <input type="number" value={bio.age} onChange={(e) => setBio({ ...bio, age: Number(e.target.value) })} className="w-full rounded-xl border border-white/[0.08] bg-[#09090b] px-2.5 py-2 text-white" />
               </label>
               <label className="text-xs space-y-1">
                 <span className="text-zinc-400">Boy (cm)</span>
-                <input type="number" value={bio.heightCm} onChange={(e) => setBio({ ...bio, heightCm: Number(e.target.value) })} className="w-full rounded-xl border border-white/[0.08] bg-[#0c0c0f] px-2.5 py-2 text-white" />
+                <input type="number" value={bio.heightCm} onChange={(e) => setBio({ ...bio, heightCm: Number(e.target.value) })} className="w-full rounded-xl border border-white/[0.08] bg-[#09090b] px-2.5 py-2 text-white" />
               </label>
               <label className="text-xs space-y-1">
                 <span className="text-zinc-400">Kilo (kg)</span>
-                <input type="number" step="0.5" value={bio.weightKg} onChange={(e) => setBio({ ...bio, weightKg: Number(e.target.value) })} className="w-full rounded-xl border border-white/[0.08] bg-[#0c0c0f] px-2.5 py-2 text-white" />
+                <input type="number" step="0.5" value={bio.weightKg} onChange={(e) => setBio({ ...bio, weightKg: Number(e.target.value) })} className="w-full rounded-xl border border-white/[0.08] bg-[#09090b] px-2.5 py-2 text-white" />
               </label>
               <label className="text-xs space-y-1">
                 <span className="text-zinc-400">Aktivite</span>
-                <select value={bio.activity} onChange={(e) => setBio({ ...bio, activity: e.target.value as UserBiometrics['activity'] })} className="w-full rounded-xl border border-white/[0.08] bg-[#0c0c0f] px-2.5 py-2 text-white">
+                <select value={bio.activity} onChange={(e) => setBio({ ...bio, activity: e.target.value as UserBiometrics['activity'] })} className="w-full rounded-xl border border-white/[0.08] bg-[#09090b] px-2.5 py-2 text-white">
                   <option value="sedentary">Hareketsiz</option>
                   <option value="light">Hafif (1–2 gün)</option>
                   <option value="moderate">Orta (3–4 gün)</option>
@@ -362,7 +362,7 @@ export const BodyNutritionView: React.FC<BodyNutritionViewProps> = ({
               </label>
               <label className="text-xs space-y-1">
                 <span className="text-zinc-400">Hedef</span>
-                <select value={bio.goal} onChange={(e) => setBio({ ...bio, goal: e.target.value as UserBiometrics['goal'] })} className="w-full rounded-xl border border-white/[0.08] bg-[#0c0c0f] px-2.5 py-2 text-white">
+                <select value={bio.goal} onChange={(e) => setBio({ ...bio, goal: e.target.value as UserBiometrics['goal'] })} className="w-full rounded-xl border border-white/[0.08] bg-[#09090b] px-2.5 py-2 text-white">
                   <option value="cut">Yağ Yakımı (Definasyon)</option>
                   <option value="maintain">Kilo Koruma</option>
                   <option value="bulk">Temiz Kas (Lean Bulk)</option>
@@ -370,13 +370,13 @@ export const BodyNutritionView: React.FC<BodyNutritionViewProps> = ({
               </label>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.08] bg-[#0c0c0f] p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.08] bg-[#09090b] p-4">
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-3 text-xs font-mono">
                   <span className="text-zinc-400">BMR: <strong className="text-white">{tdeeResult.bmr}</strong></span>
                   <span className="text-zinc-400">TDEE: <strong className="text-white">{tdeeResult.tdee}</strong></span>
                   <span className="text-orange-400">Hedef: <strong>{tdeeResult.targets.calories} kcal</strong></span>
-                  <span className="text-emerald-400">P: <strong>{tdeeResult.targets.proteinG}g</strong></span>
+                  <span className="text-[#A6FF00]">P: <strong>{tdeeResult.targets.proteinG}g</strong></span>
                   <span className="text-sky-400">K: <strong>{tdeeResult.targets.carbsG}g</strong></span>
                   <span className="text-rose-400">Y: <strong>{tdeeResult.targets.fatG}g</strong></span>
                   <span className="text-cyan-400">Su: <strong>{tdeeResult.targets.waterMl}ml</strong></span>
@@ -390,7 +390,7 @@ export const BodyNutritionView: React.FC<BodyNutritionViewProps> = ({
                   setTdeeSavedNotice(true);
                   setTimeout(() => setTdeeSavedNotice(false), 2500);
                 }}
-                className="rounded-xl bg-emerald-400 px-4 py-2 text-xs font-bold text-[#090a0f] hover:bg-emerald-300"
+                className="rounded-xl bg-[#A6FF00] px-4 py-2 text-xs font-bold text-[#090a0f] hover:bg-[#b8ff33]"
               >
                 {tdeeSavedNotice ? 'Hedefler Uygulandı ✓' : 'Günlük Hedeflere Uygula'}
               </button>
@@ -410,14 +410,14 @@ export const BodyNutritionView: React.FC<BodyNutritionViewProps> = ({
 
       {/* Weekly Nutrition Adherence Summary */}
       {weeklyAdherence.loggedDays > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/[0.08] bg-[#141418] px-4 py-2.5 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/[0.08] bg-[#121215] px-4 py-2.5 text-xs">
           <span className="font-semibold text-zinc-300">
             Son 7 Gün Beslenme Özeti ({weeklyAdherence.loggedDays} kayıtlı gün)
           </span>
           <div className="flex flex-wrap items-center gap-3 font-mono text-[11px]">
             <span className="text-orange-300">Ort. {weeklyAdherence.avgCalories} kcal</span>
-            <span className="text-emerald-300">Ort. {weeklyAdherence.avgProteinG}g P</span>
-            <span className="rounded-lg bg-emerald-500/15 px-2 py-0.5 text-emerald-300">
+            <span className="text-[#A6FF00]">Ort. {weeklyAdherence.avgProteinG}g P</span>
+            <span className="rounded-lg bg-[#A6FF00]/15 px-2 py-0.5 text-[#A6FF00]">
               Protein Uyumu %{weeklyAdherence.proteinAdherencePct}
             </span>
           </div>
@@ -427,7 +427,7 @@ export const BodyNutritionView: React.FC<BodyNutritionViewProps> = ({
       {/* Health & Cardiovascular Safety Section (Watch SE + Cuff BP Bridge) */}
       <div className="grid gap-4 lg:grid-cols-2">
         {/* Blood Pressure Log & Exercise Safety */}
-        <div className="rounded-3xl border border-rose-500/30 bg-[#141418] p-5 space-y-3">
+        <div className="rounded-3xl border border-rose-500/30 bg-[#121215] p-5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="flex items-center gap-2 text-base font-bold text-white">
               <HeartPulse className="h-4 w-4 text-rose-400" />
@@ -439,13 +439,13 @@ export const BodyNutritionView: React.FC<BodyNutritionViewProps> = ({
                   ? 'bg-rose-500/20 text-rose-300'
                   : latestBPAssessment.severity === 'elevated'
                   ? 'bg-amber-500/20 text-amber-300'
-                  : 'bg-emerald-500/20 text-emerald-300'
+                  : 'bg-emerald-500/20 text-[#A6FF00]'
               }`}>
                 {latestBPAssessment.category}
               </span>
             )}
           </div>
-          <p className="rounded-xl border border-white/[0.08] bg-[#0c0c0f] px-3 py-2 text-[11px] text-zinc-300 leading-snug">
+          <p className="rounded-xl border border-white/[0.08] bg-[#09090b] px-3 py-2 text-[11px] text-zinc-300 leading-snug">
             <strong>Önemli:</strong> Apple Watch SE doğrudan tansiyon ölçmez. Üst kol manşonlu tansiyon aleti (veya Apple Sağlık) ölçümlerini buraya kaydet; DemirFit antrenman nefes ve yük önerisini otomatik uyarlasın.
           </p>
 
@@ -480,7 +480,7 @@ export const BodyNutritionView: React.FC<BodyNutritionViewProps> = ({
                 })
                 .join(' ');
             return (
-              <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-auto rounded-xl bg-[#0c0c0f] p-1 border border-white/[0.08]">
+              <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-auto rounded-xl bg-[#09090b] p-1 border border-white/[0.08]">
                 <polyline fill="none" stroke="#fb7185" strokeWidth="2" points={mapPts((p) => p.systolic)} />
                 <polyline fill="none" stroke="#38bdf8" strokeWidth="2" points={mapPts((p) => p.diastolic)} />
                 <text x={6} y={14} fill="#fb7185" fontSize="8">Sistolik</text>
@@ -512,9 +512,9 @@ export const BodyNutritionView: React.FC<BodyNutritionViewProps> = ({
               }}
               className="grid grid-cols-2 gap-2 sm:grid-cols-4"
             >
-              <input type="number" min="70" max="240" required placeholder="Sistolik (120)" value={bpSys} onChange={(e) => setBpSys(e.target.value)} className="rounded-xl border border-white/[0.08] bg-[#0c0c0f] px-2.5 py-2 text-xs text-white" />
-              <input type="number" min="40" max="150" required placeholder="Diyastolik (80)" value={bpDia} onChange={(e) => setBpDia(e.target.value)} className="rounded-xl border border-white/[0.08] bg-[#0c0c0f] px-2.5 py-2 text-xs text-white" />
-              <select value={bpContext} onChange={(e) => setBpContext(e.target.value as BloodPressureLog['context'])} className="rounded-xl border border-white/[0.08] bg-[#0c0c0f] px-2 py-2 text-xs text-white">
+              <input type="number" min="70" max="240" required placeholder="Sistolik (120)" value={bpSys} onChange={(e) => setBpSys(e.target.value)} className="rounded-xl border border-white/[0.08] bg-[#09090b] px-2.5 py-2 text-xs text-white" />
+              <input type="number" min="40" max="150" required placeholder="Diyastolik (80)" value={bpDia} onChange={(e) => setBpDia(e.target.value)} className="rounded-xl border border-white/[0.08] bg-[#09090b] px-2.5 py-2 text-xs text-white" />
+              <select value={bpContext} onChange={(e) => setBpContext(e.target.value as BloodPressureLog['context'])} className="rounded-xl border border-white/[0.08] bg-[#09090b] px-2 py-2 text-xs text-white">
                 <option value="morning">Sabah</option>
                 <option value="evening">Akşam</option>
                 <option value="pre_workout">Antrenman Öncesi</option>
@@ -529,7 +529,7 @@ export const BodyNutritionView: React.FC<BodyNutritionViewProps> = ({
           {sortedBP.length > 0 && (
             <div className="max-h-28 space-y-1 overflow-y-auto pr-1">
               {sortedBP.slice(0, 5).map((bp) => (
-                <div key={bp.id} className="flex items-center justify-between rounded-lg border border-white/[0.08] bg-[#0c0c0f] px-3 py-1.5 text-[11px] font-mono">
+                <div key={bp.id} className="flex items-center justify-between rounded-lg border border-white/[0.08] bg-[#09090b] px-3 py-1.5 text-[11px] font-mono">
                   <span>
                     <strong className="text-white">{bp.systolic}/{bp.diastolic}</strong>{' '}
                     <span className="text-zinc-400">· {bp.date} {bp.time}</span>
@@ -546,7 +546,7 @@ export const BodyNutritionView: React.FC<BodyNutritionViewProps> = ({
         </div>
 
         {/* VO2max + HRR-1min + Stress Warning + 2-min 4-4-6 Breathing */}
-        <div className="rounded-3xl border border-white/[0.08] bg-[#141418] p-5 space-y-3">
+        <div className="rounded-3xl border border-white/[0.08] bg-[#121215] p-5 space-y-3">
           <h2 className="flex items-center gap-2 text-base font-bold text-white">
             <Activity className="h-4 w-4 text-cyan-400" />
             Kardiyo Sağlık, Erken Uyarı & Soğuma Nefesi
@@ -558,7 +558,7 @@ export const BodyNutritionView: React.FC<BodyNutritionViewProps> = ({
               ? 'border-rose-500/40 bg-rose-500/10 text-rose-200'
               : stressSignal.level === 'caution'
               ? 'border-amber-500/40 bg-amber-500/10 text-amber-200'
-              : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200'
+              : 'border-[#A6FF00]/35 bg-[#A6FF00]/12 text-emerald-200'
           }`}>
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
             <div>
@@ -568,7 +568,7 @@ export const BodyNutritionView: React.FC<BodyNutritionViewProps> = ({
           </div>
 
           {/* VO2max & HRR-1min */}
-          <div className="rounded-xl border border-white/[0.08] bg-[#0c0c0f] p-3 space-y-2">
+          <div className="rounded-xl border border-white/[0.08] bg-[#09090b] p-3 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <span className="font-semibold text-white">VO₂max & 1 Dk Nabız Düşüşü (HRR)</span>
               <span className="font-mono text-[10px] text-cyan-300">
@@ -598,10 +598,10 @@ export const BodyNutritionView: React.FC<BodyNutritionViewProps> = ({
           </div>
 
           {/* 2-min 4-4-6 Cooldown Breathing */}
-          <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3 space-y-2">
+          <div className="rounded-xl border border-[#A6FF00]/35 bg-emerald-500/5 p-3 space-y-2">
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-1.5 text-xs font-bold text-white">
-                <Wind className="h-4 w-4 text-emerald-400" />
+                <Wind className="h-4 w-4 text-[#A6FF00]" />
                 2 Dk 4-4-6 Soğuma Nefesi
               </span>
               <button
@@ -616,7 +616,7 @@ export const BodyNutritionView: React.FC<BodyNutritionViewProps> = ({
                   }
                 }}
                 className={`rounded-lg px-3 py-1 text-[11px] font-bold ${
-                  breathingActive ? 'bg-rose-400 text-[#090a0f]' : 'bg-emerald-400 text-[#090a0f]'
+                  breathingActive ? 'bg-rose-400 text-[#090a0f]' : 'bg-[#A6FF00] text-[#090a0f]'
                 }`}
               >
                 {breathingActive ? 'Durdur' : 'Başlat (2 dk)'}
@@ -628,14 +628,14 @@ export const BodyNutritionView: React.FC<BodyNutritionViewProps> = ({
                   {breathingPhase.remainingInPhase}s
                 </div>
                 <div className="flex-1 space-y-1">
-                  <div className="flex items-center justify-between text-xs font-semibold text-emerald-300">
+                  <div className="flex items-center justify-between text-xs font-semibold text-[#A6FF00]">
                     <span>{breathingPhase.labelTR}</span>
                     <span className="font-mono text-[10px] text-zinc-400">
                       Döngü {breathingPhase.cycleNumber} · {120 - breathingSec}s kaldı
                     </span>
                   </div>
                   <div className="h-2 w-full rounded-full bg-[#1a2030] overflow-hidden">
-                    <div className="h-full rounded-full bg-emerald-400 transition-all duration-500" style={{ width: `${breathingPhase.progressPct}%` }} />
+                    <div className="h-full rounded-full bg-[#A6FF00] transition-all duration-500" style={{ width: `${breathingPhase.progressPct}%` }} />
                   </div>
                 </div>
               </div>
@@ -666,9 +666,9 @@ export const BodyNutritionView: React.FC<BodyNutritionViewProps> = ({
 
       <div className="grid gap-4 lg:grid-cols-2">
         {/* Nutrition Panel */}
-        <div className="rounded-3xl border border-white/[0.08] bg-[#141418] p-5 space-y-4">
+        <div className="rounded-3xl border border-white/[0.08] bg-[#121215] p-5 space-y-4">
           <h2 className="flex items-center gap-2 text-base font-bold text-white">
-            <Utensils className="h-4 w-4 text-emerald-400" />
+            <Utensils className="h-4 w-4 text-[#A6FF00]" />
             Günlük Öğün Kayıtları
           </h2>
 
@@ -685,27 +685,27 @@ export const BodyNutritionView: React.FC<BodyNutritionViewProps> = ({
                     time: new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }),
                   })
                 }
-                className="rounded-lg border border-white/[0.1] bg-[#1a1a20] px-2.5 py-1.5 text-[11px] text-zinc-200 hover:border-emerald-400/60"
+                className="rounded-lg border border-white/[0.1] bg-[#1a1a20] px-2.5 py-1.5 text-[11px] text-zinc-200 hover:border-[#A6FF00]/60"
               >
-                + {qm.name} <span className="text-emerald-400">({qm.proteinG}g P)</span>
+                + {qm.name} <span className="text-[#A6FF00]">({qm.proteinG}g P)</span>
               </button>
             ))}
           </div>
 
           <form onSubmit={handleAddCustomMeal} className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <input type="text" placeholder="Öğün adı" value={mealName} onChange={(e) => setMealName(e.target.value)} className="col-span-2 rounded-xl border border-white/[0.08] bg-[#0c0c0f] px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none sm:col-span-4" />
-            <input type="number" placeholder="kcal" value={mealCal} onChange={(e) => setMealCal(e.target.value)} className="rounded-xl border border-white/[0.08] bg-[#0c0c0f] px-2.5 py-2 text-xs text-white" />
-            <input type="number" placeholder="Protein g" value={mealPro} onChange={(e) => setMealPro(e.target.value)} className="rounded-xl border border-white/[0.08] bg-[#0c0c0f] px-2.5 py-2 text-xs text-white" />
-            <input type="number" placeholder="Karb g" value={mealCarb} onChange={(e) => setMealCarb(e.target.value)} className="rounded-xl border border-white/[0.08] bg-[#0c0c0f] px-2.5 py-2 text-xs text-white" />
-            <input type="number" placeholder="Yağ g" value={mealFat} onChange={(e) => setMealFat(e.target.value)} className="rounded-xl border border-white/[0.08] bg-[#0c0c0f] px-2.5 py-2 text-xs text-white" />
-            <button type="submit" className="col-span-2 flex items-center justify-center gap-1 rounded-xl bg-emerald-400 py-2 text-xs font-bold text-[#090a0f] sm:col-span-4">
+            <input type="text" placeholder="Öğün adı" value={mealName} onChange={(e) => setMealName(e.target.value)} className="col-span-2 rounded-xl border border-white/[0.08] bg-[#09090b] px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none sm:col-span-4" />
+            <input type="number" placeholder="kcal" value={mealCal} onChange={(e) => setMealCal(e.target.value)} className="rounded-xl border border-white/[0.08] bg-[#09090b] px-2.5 py-2 text-xs text-white" />
+            <input type="number" placeholder="Protein g" value={mealPro} onChange={(e) => setMealPro(e.target.value)} className="rounded-xl border border-white/[0.08] bg-[#09090b] px-2.5 py-2 text-xs text-white" />
+            <input type="number" placeholder="Karb g" value={mealCarb} onChange={(e) => setMealCarb(e.target.value)} className="rounded-xl border border-white/[0.08] bg-[#09090b] px-2.5 py-2 text-xs text-white" />
+            <input type="number" placeholder="Yağ g" value={mealFat} onChange={(e) => setMealFat(e.target.value)} className="rounded-xl border border-white/[0.08] bg-[#09090b] px-2.5 py-2 text-xs text-white" />
+            <button type="submit" className="col-span-2 flex items-center justify-center gap-1 rounded-xl bg-[#A6FF00] py-2 text-xs font-bold text-[#090a0f] sm:col-span-4">
               <Plus className="h-3.5 w-3.5" /> Öğün Ekle
             </button>
           </form>
 
           <div className="space-y-1.5">
             {todayMeals.map((m) => (
-              <div key={m.id} className="flex items-center justify-between rounded-xl border border-white/[0.08] bg-[#0c0c0f] px-3 py-2 text-xs">
+              <div key={m.id} className="flex items-center justify-between rounded-xl border border-white/[0.08] bg-[#09090b] px-3 py-2 text-xs">
                 <div>
                   <div className="font-semibold text-white">{m.name}</div>
                   <div className="text-[10px] text-zinc-400">
@@ -721,7 +721,7 @@ export const BodyNutritionView: React.FC<BodyNutritionViewProps> = ({
         </div>
 
         {/* Body Measurements */}
-        <div className="rounded-3xl border border-white/[0.08] bg-[#141418] p-5 space-y-4">
+        <div className="rounded-3xl border border-white/[0.08] bg-[#121215] p-5 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-base font-bold text-white">
               <Scale className="h-4 w-4 text-orange-400" />
@@ -729,7 +729,7 @@ export const BodyNutritionView: React.FC<BodyNutritionViewProps> = ({
             </h2>
             {latest && (
               <span className={`rounded-full px-2.5 py-0.5 font-mono text-[11px] font-bold ${
-                weightDelta <= 0 ? 'bg-emerald-500/15 text-emerald-300' : 'bg-orange-500/15 text-orange-300'
+                weightDelta <= 0 ? 'bg-[#A6FF00]/15 text-[#A6FF00]' : 'bg-orange-500/15 text-orange-300'
               }`}>
                 {weightDelta > 0 ? `+${weightDelta}` : weightDelta} kg
               </span>
@@ -746,7 +746,7 @@ export const BodyNutritionView: React.FC<BodyNutritionViewProps> = ({
                 { label: 'Bel', val: latest.waistCm ? `${latest.waistCm} cm` : '—' },
                 { label: 'Kol', val: latest.armCm ? `${latest.armCm} cm` : '—' },
               ].map((st) => (
-                <div key={st.label} className="rounded-xl border border-white/[0.08] bg-[#0c0c0f] p-2">
+                <div key={st.label} className="rounded-xl border border-white/[0.08] bg-[#09090b] p-2">
                   <div className="text-[10px] text-zinc-500">{st.label}</div>
                   <div className="font-mono text-xs font-bold text-white">{st.val}</div>
                 </div>
@@ -755,11 +755,11 @@ export const BodyNutritionView: React.FC<BodyNutritionViewProps> = ({
           )}
 
           <form onSubmit={handleSaveMeasurement} className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            <input type="number" step="0.1" placeholder="Kilo (kg) *" value={weightInput} onChange={(e) => setWeightInput(e.target.value)} className="rounded-xl border border-white/[0.08] bg-[#0c0c0f] px-3 py-2 text-xs text-white" />
-            <input type="number" step="0.1" placeholder="Yağ oranı (%)" value={fatInput} onChange={(e) => setFatInput(e.target.value)} className="rounded-xl border border-white/[0.08] bg-[#0c0c0f] px-3 py-2 text-xs text-white" />
-            <input type="number" step="0.5" placeholder="Bel (cm)" value={waistInput} onChange={(e) => setWaistInput(e.target.value)} className="rounded-xl border border-white/[0.08] bg-[#0c0c0f] px-3 py-2 text-xs text-white" />
-            <input type="number" step="0.5" placeholder="Göğüs (cm)" value={chestInput} onChange={(e) => setChestInput(e.target.value)} className="rounded-xl border border-white/[0.08] bg-[#0c0c0f] px-3 py-2 text-xs text-white" />
-            <input type="number" step="0.5" placeholder="Kol (cm)" value={armInput} onChange={(e) => setArmInput(e.target.value)} className="rounded-xl border border-white/[0.08] bg-[#0c0c0f] px-3 py-2 text-xs text-white" />
+            <input type="number" step="0.1" placeholder="Kilo (kg) *" value={weightInput} onChange={(e) => setWeightInput(e.target.value)} className="rounded-xl border border-white/[0.08] bg-[#09090b] px-3 py-2 text-xs text-white" />
+            <input type="number" step="0.1" placeholder="Yağ oranı (%)" value={fatInput} onChange={(e) => setFatInput(e.target.value)} className="rounded-xl border border-white/[0.08] bg-[#09090b] px-3 py-2 text-xs text-white" />
+            <input type="number" step="0.5" placeholder="Bel (cm)" value={waistInput} onChange={(e) => setWaistInput(e.target.value)} className="rounded-xl border border-white/[0.08] bg-[#09090b] px-3 py-2 text-xs text-white" />
+            <input type="number" step="0.5" placeholder="Göğüs (cm)" value={chestInput} onChange={(e) => setChestInput(e.target.value)} className="rounded-xl border border-white/[0.08] bg-[#09090b] px-3 py-2 text-xs text-white" />
+            <input type="number" step="0.5" placeholder="Kol (cm)" value={armInput} onChange={(e) => setArmInput(e.target.value)} className="rounded-xl border border-white/[0.08] bg-[#09090b] px-3 py-2 text-xs text-white" />
             <button type="submit" className="rounded-xl bg-orange-400 py-2 text-xs font-bold text-[#090a0f] hover:bg-orange-300">
               Kaydet
             </button>
@@ -768,7 +768,7 @@ export const BodyNutritionView: React.FC<BodyNutritionViewProps> = ({
           {sortedMeasurements.length > 0 && (
             <div className="max-h-36 space-y-1.5 overflow-y-auto pr-1">
               {[...sortedMeasurements].reverse().slice(0, 6).map((m) => (
-                <div key={m.id} className="flex items-center justify-between rounded-xl border border-white/[0.08] bg-[#0c0c0f] px-3 py-2 text-[11px]">
+                <div key={m.id} className="flex items-center justify-between rounded-xl border border-white/[0.08] bg-[#09090b] px-3 py-2 text-[11px]">
                   <div className="flex items-center gap-2 font-mono">
                     <span className="text-zinc-400">{m.date}</span>
                     <span className="font-bold text-white">{m.weightKg} kg</span>

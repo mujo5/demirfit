@@ -196,9 +196,9 @@ export const EquipmentLibraryView: React.FC<EquipmentLibraryViewProps> = ({
 
     return (
       <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/85 backdrop-blur-sm sm:items-center sm:p-4">
-        <div className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-t-2xl border border-white/[0.08] bg-[#141418] shadow-2xl sm:rounded-2xl">
+        <div className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-t-2xl border border-white/[0.08] bg-[#121215] shadow-2xl sm:rounded-2xl">
           {/* Sticky Header */}
-          <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-white/[0.08] bg-[#141418]/95 px-5 py-4 backdrop-blur">
+          <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-white/[0.08] bg-[#121215]/95 px-5 py-4 backdrop-blur">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <span
@@ -222,7 +222,7 @@ export const EquipmentLibraryView: React.FC<EquipmentLibraryViewProps> = ({
                   type="button"
                   onClick={() => handleOpenEditCustom(ex)}
                   title="Özel hareketi düzenle"
-                  className="rounded-lg border border-white/[0.08] bg-[#0c0c0f] p-2 text-zinc-300 hover:border-white/20 hover:text-white"
+                  className="rounded-lg border border-white/[0.08] bg-[#09090b] p-2 text-zinc-300 hover:border-white/20 hover:text-white"
                 >
                   <Pencil className="h-4 w-4" />
                 </button>
@@ -235,7 +235,7 @@ export const EquipmentLibraryView: React.FC<EquipmentLibraryViewProps> = ({
                     onSelectExercise(null);
                   }}
                   title="Özel hareketi sil"
-                  className="rounded-lg border border-rose-500/30 bg-[#0c0c0f] p-2 text-rose-400 hover:bg-rose-500/10"
+                  className="rounded-lg border border-rose-500/30 bg-[#09090b] p-2 text-rose-400 hover:bg-rose-500/10"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -243,7 +243,7 @@ export const EquipmentLibraryView: React.FC<EquipmentLibraryViewProps> = ({
               <button
                 type="button"
                 onClick={() => onSelectExercise(null)}
-                className="rounded-lg border border-white/[0.08] bg-[#0c0c0f] p-2 text-zinc-400 hover:border-white/20 hover:text-white"
+                className="rounded-lg border border-white/[0.08] bg-[#09090b] p-2 text-zinc-400 hover:border-white/20 hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -252,7 +252,7 @@ export const EquipmentLibraryView: React.FC<EquipmentLibraryViewProps> = ({
 
           <div className="space-y-4 p-5">
             {savedPersonalNote && (
-              <div className="rounded-xl border border-white/[0.08] bg-[#0c0c0f] px-4 py-2.5 text-xs text-zinc-300">
+              <div className="rounded-xl border border-white/[0.08] bg-[#09090b] px-4 py-2.5 text-xs text-zinc-300">
                 <strong className="font-medium text-white">Kayıtlı Ayarın:</strong> {savedPersonalNote}
               </div>
             )}
@@ -261,7 +261,7 @@ export const EquipmentLibraryView: React.FC<EquipmentLibraryViewProps> = ({
             <Exercise3DViewer exercise={ex} />
 
             {/* 3-Tab Segmented Switcher */}
-            <div className="grid grid-cols-3 rounded-xl border border-white/[0.08] bg-[#0c0c0f] p-1">
+            <div className="grid grid-cols-3 rounded-xl border border-white/[0.08] bg-[#09090b] p-1">
               {[
                 { id: 'setup' as const, label: 'Kurulum' },
                 { id: 'technique' as const, label: 'Teknik' },
@@ -273,7 +273,7 @@ export const EquipmentLibraryView: React.FC<EquipmentLibraryViewProps> = ({
                   onClick={() => setDetailTab(t.id)}
                   className={`rounded-lg py-1.5 text-xs font-medium transition ${
                     detailTab === t.id
-                      ? 'bg-[#1f1f26] text-white'
+                      ? 'bg-[#1e1e22] text-white'
                       : 'text-zinc-500 hover:text-zinc-300'
                   }`}
                 >
@@ -285,7 +285,7 @@ export const EquipmentLibraryView: React.FC<EquipmentLibraryViewProps> = ({
             {detailTab === 'setup' && (
               <div className="space-y-4">
                 <div className="grid gap-3 md:grid-cols-[200px_1fr]">
-                  <div className="flex flex-col justify-center rounded-xl border border-white/[0.08] bg-[#0c0c0f] p-3">
+                  <div className="flex flex-col justify-center rounded-xl border border-white/[0.08] bg-[#09090b] p-3">
                     <MuscleMapSVG
                       mode="highlight"
                       primaryMuscles={ex.primaryMuscles}
@@ -294,7 +294,7 @@ export const EquipmentLibraryView: React.FC<EquipmentLibraryViewProps> = ({
                     />
                     <div className="mt-2 flex flex-wrap justify-center gap-1">
                       {ex.primaryMuscles.map((m) => (
-                        <span key={m} className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-300">
+                        <span key={m} className="rounded bg-[#A6FF00]/15 px-1.5 py-0.5 text-[10px] font-medium text-[#A6FF00]">
                           {MUSCLE_LABELS[m]}
                         </span>
                       ))}
@@ -313,7 +313,7 @@ export const EquipmentLibraryView: React.FC<EquipmentLibraryViewProps> = ({
                       { label: 'Tutuş / Duruş', val: ex.machineSetup.gripAndStance },
                       { label: 'Vücut Pozisyonu', val: ex.machineSetup.bodyPosition },
                     ].map((item) => (
-                      <div key={item.label} className="rounded-xl border border-white/[0.08] bg-[#0c0c0f] p-3">
+                      <div key={item.label} className="rounded-xl border border-white/[0.08] bg-[#09090b] p-3">
                         <div className="text-[10px] font-medium uppercase tracking-wider text-zinc-500">
                           {item.label}
                         </div>
@@ -323,13 +323,13 @@ export const EquipmentLibraryView: React.FC<EquipmentLibraryViewProps> = ({
                   </div>
                 </div>
 
-                <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/25 bg-[#0c0c0f] p-3 text-xs text-zinc-300">
+                <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/25 bg-[#09090b] p-3 text-xs text-zinc-300">
                   <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
                   <span><strong className="font-medium text-amber-300">Güvenlik:</strong> {ex.machineSetup.safetyCheck}</span>
                 </div>
 
                 {alternatives.length > 0 && (
-                  <div className="rounded-xl border border-white/[0.08] bg-[#0c0c0f] p-4">
+                  <div className="rounded-xl border border-white/[0.08] bg-[#09090b] p-4">
                     <h3 className="mb-3 flex items-center gap-2 text-xs font-semibold text-white">
                       <ArrowLeftRight className="h-3.5 w-3.5 text-zinc-400" />
                       Alternatifler
@@ -340,7 +340,7 @@ export const EquipmentLibraryView: React.FC<EquipmentLibraryViewProps> = ({
                           key={alt.exercise.id}
                           type="button"
                           onClick={() => onSelectExercise(alt.exercise.id)}
-                          className="flex flex-col items-start rounded-lg border border-white/[0.08] bg-[#141418] p-3 text-left hover:border-white/20 transition"
+                          className="flex flex-col items-start rounded-lg border border-white/[0.08] bg-[#121215] p-3 text-left hover:border-white/20 transition"
                         >
                           <div className="flex w-full items-center justify-between gap-2">
                             <span className="text-xs font-medium text-white">
@@ -362,9 +362,9 @@ export const EquipmentLibraryView: React.FC<EquipmentLibraryViewProps> = ({
 
             {detailTab === 'technique' && (
               <div className="space-y-3">
-                <div className="rounded-xl border border-white/[0.08] bg-[#0c0c0f] p-4">
+                <div className="rounded-xl border border-white/[0.08] bg-[#09090b] p-4">
                   <h3 className="mb-3 flex items-center gap-2 text-xs font-semibold text-white">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+                    <CheckCircle2 className="h-3.5 w-3.5 text-[#A6FF00]" />
                     Adım Adım Yapılış
                   </h3>
                   <ol className="space-y-2.5">
@@ -379,7 +379,7 @@ export const EquipmentLibraryView: React.FC<EquipmentLibraryViewProps> = ({
                   </ol>
                 </div>
 
-                <div className="flex items-start gap-2.5 rounded-xl border border-white/[0.08] bg-[#0c0c0f] p-3.5 text-xs text-zinc-300">
+                <div className="flex items-start gap-2.5 rounded-xl border border-white/[0.08] bg-[#09090b] p-3.5 text-xs text-zinc-300">
                   <Wind className="mt-0.5 h-4 w-4 shrink-0 text-zinc-400" />
                   <div>
                     <strong className="font-medium text-white">Nefes & Tempo ({ex.tempo}):</strong> {ex.breathing}{' '}
@@ -388,7 +388,7 @@ export const EquipmentLibraryView: React.FC<EquipmentLibraryViewProps> = ({
                 </div>
 
                 {ex.proTips.length > 0 && (
-                  <div className="rounded-xl border border-white/[0.08] bg-[#0c0c0f] p-4">
+                  <div className="rounded-xl border border-white/[0.08] bg-[#09090b] p-4">
                     <h3 className="mb-2.5 flex items-center gap-2 text-xs font-semibold text-white">
                       <Lightbulb className="h-3.5 w-3.5 text-zinc-400" />
                       İpuçları
@@ -407,16 +407,16 @@ export const EquipmentLibraryView: React.FC<EquipmentLibraryViewProps> = ({
             )}
 
             {detailTab === 'mistakes' && (
-              <div className="rounded-xl border border-white/[0.08] bg-[#0c0c0f] p-4">
+              <div className="rounded-xl border border-white/[0.08] bg-[#09090b] p-4">
                 <h3 className="mb-3 flex items-center gap-2 text-xs font-semibold text-white">
                   <AlertTriangle className="h-3.5 w-3.5 text-amber-400" />
                   Sık Yapılan Hatalar ve Çözümleri
                 </h3>
                 <div className="space-y-2">
                   {ex.commonMistakes.map((m, i) => (
-                    <div key={i} className="rounded-lg border border-white/[0.06] bg-[#141418] p-3 text-xs">
+                    <div key={i} className="rounded-lg border border-white/[0.06] bg-[#121215] p-3 text-xs">
                       <p className="font-medium text-rose-300">✕ {m.mistake}</p>
-                      <p className="mt-1 text-emerald-400">✓ {m.fix}</p>
+                      <p className="mt-1 text-[#A6FF00]">✓ {m.fix}</p>
                     </div>
                   ))}
                 </div>
@@ -440,7 +440,7 @@ export const EquipmentLibraryView: React.FC<EquipmentLibraryViewProps> = ({
           <button
             type="button"
             onClick={() => setGalleryOpen(true)}
-            className="flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#141418] px-3 py-1.5 text-xs font-medium text-zinc-200 hover:border-white/20 transition"
+            className="flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#121215] px-3 py-1.5 text-xs font-medium text-zinc-200 hover:border-white/20 transition"
           >
             <LayoutGrid className="h-3.5 w-3.5 text-zinc-400" /> 3D Galeri
           </button>
@@ -448,17 +448,17 @@ export const EquipmentLibraryView: React.FC<EquipmentLibraryViewProps> = ({
             <button
               type="button"
               onClick={() => setAddModalOpen(true)}
-              className="flex items-center gap-1 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-black hover:bg-emerald-400 transition"
+              className="flex items-center gap-1 rounded-lg bg-[#A6FF00] px-3 py-1.5 text-xs font-semibold text-black hover:bg-[#A6FF00] transition"
             >
               <Plus className="h-3.5 w-3.5" /> Özel Hareket
             </button>
           )}
-          <div className="flex rounded-lg border border-white/[0.08] bg-[#141418] p-0.5">
+          <div className="flex rounded-lg border border-white/[0.08] bg-[#121215] p-0.5">
             <button
               type="button"
               onClick={() => setSubTab('exercises')}
               className={`rounded-md px-3 py-1 text-xs font-medium transition ${
-                subTab === 'exercises' ? 'bg-[#22222a] text-white' : 'text-zinc-500 hover:text-zinc-300'
+                subTab === 'exercises' ? 'bg-[#1e1e22] text-white' : 'text-zinc-500 hover:text-zinc-300'
               }`}
             >
               Hareketler ({allExercises.length})
@@ -467,7 +467,7 @@ export const EquipmentLibraryView: React.FC<EquipmentLibraryViewProps> = ({
               type="button"
               onClick={() => setSubTab('equipment')}
               className={`rounded-md px-3 py-1 text-xs font-medium transition ${
-                subTab === 'equipment' ? 'bg-[#22222a] text-white' : 'text-zinc-500 hover:text-zinc-300'
+                subTab === 'equipment' ? 'bg-[#1e1e22] text-white' : 'text-zinc-500 hover:text-zinc-300'
               }`}
             >
               Ekipmanlar ({EQUIPMENT.length})
@@ -485,7 +485,7 @@ export const EquipmentLibraryView: React.FC<EquipmentLibraryViewProps> = ({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={subTab === 'exercises' ? 'Hareket veya alet ara...' : 'Makine veya ekipman ara...'}
-            className="w-full rounded-xl border border-white/[0.08] bg-[#141418] py-2 pl-9 pr-3 text-sm text-white placeholder:text-zinc-500 focus:border-emerald-500/60 focus:outline-none"
+            className="w-full rounded-xl border border-white/[0.08] bg-[#121215] py-2 pl-9 pr-3 text-sm text-white placeholder:text-zinc-500 focus:border-emerald-500/60 focus:outline-none"
           />
         </div>
 
@@ -493,7 +493,7 @@ export const EquipmentLibraryView: React.FC<EquipmentLibraryViewProps> = ({
           <select
             value={muscleFilter}
             onChange={(e) => setMuscleFilter(e.target.value as MuscleId | 'all')}
-            className="rounded-xl border border-white/[0.08] bg-[#141418] px-3 py-2 text-xs text-zinc-200 focus:border-emerald-500/60 focus:outline-none"
+            className="rounded-xl border border-white/[0.08] bg-[#121215] px-3 py-2 text-xs text-zinc-200 focus:border-emerald-500/60 focus:outline-none"
           >
             <option value="all">Tüm Kas Grupları</option>
             {ALL_MUSCLES.map((m) => (
@@ -502,12 +502,12 @@ export const EquipmentLibraryView: React.FC<EquipmentLibraryViewProps> = ({
           </select>
         )}
 
-        <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-white/[0.08] bg-[#141418] px-3 py-2 text-xs text-zinc-300 select-none">
+        <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-white/[0.08] bg-[#121215] px-3 py-2 text-xs text-zinc-300 select-none">
           <input
             type="checkbox"
             checked={onlyAvailable}
             onChange={(e) => setOnlyAvailable(e.target.checked)}
-            className="accent-emerald-500"
+            className="accent-[#A6FF00]"
           />
           Salonumda Var
         </label>
@@ -533,7 +533,7 @@ export const EquipmentLibraryView: React.FC<EquipmentLibraryViewProps> = ({
                 key={ex.id}
                 type="button"
                 onClick={() => onSelectExercise(ex.id)}
-                className="group flex flex-col justify-between rounded-xl border border-white/[0.08] bg-[#141418] p-4 text-left hover:border-white/20 transition"
+                className="group flex flex-col justify-between rounded-xl border border-white/[0.08] bg-[#121215] p-4 text-left hover:border-white/20 transition"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
@@ -549,7 +549,7 @@ export const EquipmentLibraryView: React.FC<EquipmentLibraryViewProps> = ({
                     </div>
                     <span className={`h-1.5 w-1.5 rounded-full ${avail ? 'bg-emerald-400' : 'bg-amber-400'}`} title={avail ? 'Salonunda mevcut' : 'Profilde eksik'} />
                   </div>
-                  <h3 className="mt-2 text-sm font-medium text-white group-hover:text-emerald-400 transition">
+                  <h3 className="mt-2 text-sm font-medium text-white group-hover:text-[#A6FF00] transition">
                     {ex.name}
                   </h3>
                   <p className="mt-1 line-clamp-2 text-[11px] text-zinc-500">
@@ -579,14 +579,14 @@ export const EquipmentLibraryView: React.FC<EquipmentLibraryViewProps> = ({
             return (
               <div
                 key={eq.id}
-                className="flex flex-col justify-between rounded-xl border border-white/[0.08] bg-[#141418] p-4"
+                className="flex flex-col justify-between rounded-xl border border-white/[0.08] bg-[#121215] p-4"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[11px] text-zinc-500">
                       {EQUIPMENT_CATEGORY_LABELS[eq.category]}
                     </span>
-                    <span className={`text-[10px] font-medium ${avail ? 'text-emerald-400' : 'text-zinc-500'}`}>
+                    <span className={`text-[10px] font-medium ${avail ? 'text-[#A6FF00]' : 'text-zinc-500'}`}>
                       {avail ? 'Var' : 'Yok'}
                     </span>
                   </div>
@@ -595,7 +595,7 @@ export const EquipmentLibraryView: React.FC<EquipmentLibraryViewProps> = ({
                     {eq.name}
                   </h3>
                   <p className="mt-1.5 text-xs leading-relaxed text-zinc-400">{eq.description}</p>
-                  <div className="mt-2.5 rounded-lg border border-white/[0.06] bg-[#0c0c0f] p-2.5 text-[11px] text-zinc-300">
+                  <div className="mt-2.5 rounded-lg border border-white/[0.06] bg-[#09090b] p-2.5 text-[11px] text-zinc-300">
                     <strong className="font-medium text-zinc-200">Kurulum:</strong> {eq.setupSummary}
                   </div>
                 </div>
@@ -605,7 +605,7 @@ export const EquipmentLibraryView: React.FC<EquipmentLibraryViewProps> = ({
                     setEqFilter(eq.id);
                     setSubTab('exercises');
                   }}
-                  className="mt-3 w-full rounded-lg border border-white/[0.08] bg-[#0c0c0f] py-2 text-xs font-medium text-zinc-200 hover:border-white/20 transition"
+                  className="mt-3 w-full rounded-lg border border-white/[0.08] bg-[#09090b] py-2 text-xs font-medium text-zinc-200 hover:border-white/20 transition"
                 >
                   Hareketleri Gör ({exCount})
                 </button>
@@ -629,7 +629,7 @@ export const EquipmentLibraryView: React.FC<EquipmentLibraryViewProps> = ({
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
           <form
             onSubmit={handleSaveCustomExercise}
-            className="w-full max-w-md space-y-3 rounded-2xl border border-white/[0.08] bg-[#141418] p-5"
+            className="w-full max-w-md space-y-3 rounded-2xl border border-white/[0.08] bg-[#121215] p-5"
           >
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-semibold text-white">
@@ -652,15 +652,15 @@ export const EquipmentLibraryView: React.FC<EquipmentLibraryViewProps> = ({
               placeholder="Hareket adı (örn. Berlika Abductor Makinesi)"
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
-              className="w-full rounded-xl border border-white/[0.08] bg-[#0c0c0f] px-3 py-2.5 text-xs text-white focus:border-emerald-500/60 focus:outline-none"
+              className="w-full rounded-xl border border-white/[0.08] bg-[#09090b] px-3 py-2.5 text-xs text-white focus:border-emerald-500/60 focus:outline-none"
             />
             <div className="grid grid-cols-2 gap-2">
-              <select value={newEqId} onChange={(e) => setNewEqId(e.target.value)} className="rounded-xl border border-white/[0.08] bg-[#0c0c0f] px-2.5 py-2 text-xs text-white">
+              <select value={newEqId} onChange={(e) => setNewEqId(e.target.value)} className="rounded-xl border border-white/[0.08] bg-[#09090b] px-2.5 py-2 text-xs text-white">
                 {EQUIPMENT.map((eq) => (
                   <option key={eq.id} value={eq.id}>{eq.name.split('(')[0].trim()}</option>
                 ))}
               </select>
-              <select value={newMuscle} onChange={(e) => setNewMuscle(e.target.value as MuscleId)} className="rounded-xl border border-white/[0.08] bg-[#0c0c0f] px-2.5 py-2 text-xs text-white">
+              <select value={newMuscle} onChange={(e) => setNewMuscle(e.target.value as MuscleId)} className="rounded-xl border border-white/[0.08] bg-[#09090b] px-2.5 py-2 text-xs text-white">
                 {ALL_MUSCLES.map((m) => (
                   <option key={m} value={m}>{MUSCLE_LABELS[m]}</option>
                 ))}
@@ -671,9 +671,9 @@ export const EquipmentLibraryView: React.FC<EquipmentLibraryViewProps> = ({
               placeholder="Koltuk/pim ayarı veya kişisel kurulum notu..."
               value={newSetup}
               onChange={(e) => setNewSetup(e.target.value)}
-              className="w-full rounded-xl border border-white/[0.08] bg-[#0c0c0f] px-3 py-2 text-xs text-white focus:border-emerald-500/60 focus:outline-none"
+              className="w-full rounded-xl border border-white/[0.08] bg-[#09090b] px-3 py-2 text-xs text-white focus:border-emerald-500/60 focus:outline-none"
             />
-            <button type="submit" className="w-full rounded-xl bg-emerald-500 py-2.5 text-xs font-semibold text-black hover:bg-emerald-400">
+            <button type="submit" className="w-full rounded-xl bg-[#A6FF00] py-2.5 text-xs font-semibold text-black hover:bg-[#A6FF00]">
               Kaydet ve Aç
             </button>
           </form>

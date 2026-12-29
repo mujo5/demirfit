@@ -49,6 +49,7 @@ const ProgressView = lazy(() =>
 export function App() {
   const [state, setState] = useState<AppState>(() => loadState());
   const [tab, setTab] = useState<NavTab>('dashboard');
+  const [analysisSubTab, setAnalysisSubTab] = useState<'progress' | 'body'>('progress');
   const [gymSubTab, setGymSubTab] = useState<'gym' | 'analyze' | 'generator'>('gym');
   const [selectedExerciseId, setSelectedExerciseId] = useState<string | null>(null);
   const [watchOpen, setWatchOpen] = useState(false);
@@ -335,26 +336,26 @@ export function App() {
 
   const navItems: Array<{ id: NavTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
     { id: 'dashboard', label: 'Bugün', icon: Home },
-    { id: 'library', label: 'Aletler', icon: BookOpen },
     { id: 'workout', label: 'Antrenman', icon: Dumbbell },
-    { id: 'progress', label: 'İlerleme', icon: TrendingUp },
-    { id: 'body', label: 'Vücut', icon: Activity },
-    { id: 'profile', label: 'Salon & Plan', icon: Sliders },
+    { id: 'library', label: 'Hareketler', icon: BookOpen },
+    { id: 'progress', label: 'Analiz', icon: TrendingUp },
   ];
 
+  const isAnalysisTab = tab === 'progress' || tab === 'body';
+
   return (
-    <div className="min-h-screen bg-[#090a0f] text-slate-100">
+    <div className="min-h-screen bg-black text-[#f5f5f7]">
       <div className="mx-auto flex min-h-screen max-w-[1440px]">
         {/* Desktop Sidebar */}
-        <aside className="hidden w-60 shrink-0 flex-col justify-between border-r border-[#1b1f2d] bg-[#0c0e15] p-4 lg:flex sticky top-0 h-screen">
+        <aside className="hidden w-60 shrink-0 flex-col justify-between border-r border-white/[0.08] bg-[#060608] p-4 lg:flex sticky top-0 h-screen">
           <div>
             <div className="flex items-center gap-2.5 px-2 py-2">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-400 text-[#090a0f]">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#A6FF00] text-black">
                 <Dumbbell className="h-5 w-5" />
               </div>
               <div>
                 <div className="text-base font-bold tracking-tight text-white">DemirFit</div>
-                <div className="text-[10px] font-medium text-emerald-400 truncate max-w-[140px]">
+                <div className="text-[10px] font-medium text-[#A6FF00] truncate max-w-[140px]">
                   {activeGym.name.split('(')[0].trim()}
                 </div>
               </div>
@@ -363,59 +364,71 @@ export function App() {
             <nav className="mt-6 space-y-1">
               {navItems.map((item) => {
                 const Icon = item.icon;
-                const active = tab === item.id;
+                const active = item.id === 'progress' ? isAnalysisTab : tab === item.id;
                 return (
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => {
-                      if (item.id === 'profile') setGymSubTab('gym');
-                      setTab(item.id);
-                    }}
-                    className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
+                    onClick={() => setTab(item.id)}
+                    className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${
                       active
-                        ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
-                        : 'text-slate-400 hover:bg-[#151822] hover:text-white border border-transparent'
+                        ? 'bg-[#A6FF00]/15 text-[#A6FF00] border border-[#A6FF00]/30'
+                        : 'text-zinc-400 hover:bg-[#121215] hover:text-white border border-transparent'
                     }`}
                   >
                     <Icon className="h-4 w-4" />
                     <span>{item.label}</span>
                     {item.id === 'workout' && state.activeWorkout && (
-                      <span className="ml-auto h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+                      <span className="ml-auto h-2 w-2 rounded-full bg-[#A6FF00] animate-pulse" />
                     )}
                   </button>
                 );
               })}
+              <button
+                type="button"
+                onClick={() => {
+                  setGymSubTab('gym');
+                  setTab('profile');
+                }}
+                className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
+                  tab === 'profile'
+                    ? 'bg-[#121215] text-white border border-white/[0.12]'
+                    : 'text-zinc-500 hover:bg-[#121215] hover:text-zinc-200 border border-transparent'
+                }`}
+              >
+                <Sliders className="h-4 w-4" />
+                <span>Salon & Plan</span>
+              </button>
             </nav>
           </div>
 
           <button
             type="button"
             onClick={() => setWatchOpen((v) => !v)}
-            className="flex items-center justify-between rounded-2xl border border-[#232736] bg-[#12141c] p-3 text-left hover:border-emerald-400/50 transition"
+            className="flex items-center justify-between rounded-2xl border border-white/[0.08] bg-[#121215] p-3 text-left hover:border-[#A6FF00]/50 transition"
           >
             <div className="flex items-center gap-2.5">
-              <Watch className="h-5 w-5 text-emerald-400" />
+              <Watch className="h-5 w-5 text-[#A6FF00]" />
               <div>
                 <div className="text-xs font-bold text-white">Apple Watch</div>
-                <div className="text-[10px] text-slate-400">{state.activeWorkout ? 'Canlı Senkron' : 'Simülatörü Aç'}</div>
+                <div className="text-[10px] text-zinc-400">{state.activeWorkout ? 'Canlı Senkron' : 'Simülatörü Aç'}</div>
               </div>
             </div>
-            <span className="h-2 w-2 rounded-full bg-emerald-400" />
+            <span className="h-2 w-2 rounded-full bg-[#A6FF00]" />
           </button>
         </aside>
 
         {/* Main Content */}
-        <main className="flex-1 min-w-0 px-4 pt-safe pb-24 lg:px-8 lg:py-6 lg:pb-10">
+        <main className="flex-1 min-w-0 px-4 pt-safe pb-28 lg:px-8 lg:py-6 lg:pb-16">
           {/* Mobile top brand bar */}
           <div className="mb-4 flex items-center justify-between lg:hidden">
             <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-400 text-[#090a0f]">
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#A6FF00] text-black">
                 <Dumbbell className="h-4 w-4" />
               </div>
               <div>
                 <div className="text-sm font-bold text-white leading-none">DemirFit</div>
-                <div className="text-[10px] text-emerald-400">{activeGym.name.split('(')[0].trim()}</div>
+                <div className="text-[10px] text-[#A6FF00]">{activeGym.name.split('(')[0].trim()}</div>
               </div>
             </div>
             <div className="flex items-center gap-1.5">
@@ -425,15 +438,15 @@ export function App() {
                   setGymSubTab('gym');
                   setTab('profile');
                 }}
-                className="rounded-xl border border-[#232736] bg-[#12141c] px-2.5 py-2 text-[11px] font-semibold text-slate-200 flex items-center gap-1"
+                className="rounded-xl border border-white/[0.08] bg-[#121215] px-2.5 py-2 text-[11px] font-semibold text-zinc-200 flex items-center gap-1"
               >
-                <Sliders className="h-3.5 w-3.5 text-emerald-400" />
+                <Sliders className="h-3.5 w-3.5 text-[#A6FF00]" />
                 Salon
               </button>
               <button
                 type="button"
                 onClick={() => setWatchOpen(true)}
-                className="flex items-center gap-1 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-2 text-xs font-semibold text-emerald-300"
+                className="flex items-center gap-1 rounded-xl border border-white/[0.08] bg-[#121215] px-2.5 py-2 text-xs font-semibold text-[#A6FF00]"
               >
                 <Watch className="h-4 w-4" />
               </button>
@@ -467,22 +480,37 @@ export function App() {
             </div>
           )}
 
-          {state.activeWorkout && tab !== 'workout' && (
-            <button
-              type="button"
-              onClick={() => setTab('workout')}
-              className="mb-4 flex w-full items-center justify-between rounded-2xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-2.5 text-left text-xs transition hover:bg-emerald-500/20"
-            >
-              <span className="flex items-center gap-2 font-semibold text-emerald-200 truncate">
-                <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-400 animate-pulse" />
-                <span className="truncate">Aktif Antrenman: {state.activeWorkout.name}</span>
-                <span className="font-mono text-emerald-300 shrink-0">
-                  {String(Math.floor(state.activeWorkout.durationSeconds / 60)).padStart(2, '0')}:
-                  {String(state.activeWorkout.durationSeconds % 60).padStart(2, '0')}
-                </span>
-              </span>
-              <span className="ml-2 shrink-0 font-bold text-emerald-300">Antrenmana Dön →</span>
-            </button>
+          {isAnalysisTab && (
+            <div className="mb-4 flex gap-1.5 rounded-xl border border-white/[0.08] bg-[#121215] p-1 w-fit">
+              <button
+                type="button"
+                onClick={() => {
+                  setAnalysisSubTab('progress');
+                  setTab('progress');
+                }}
+                className={`rounded-lg px-4 py-1.5 text-xs font-semibold transition ${
+                  tab === 'progress'
+                    ? 'bg-[#A6FF00] text-black'
+                    : 'text-zinc-400 hover:text-white'
+                }`}
+              >
+                Toparlanma & Performans
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAnalysisSubTab('body');
+                  setTab('body');
+                }}
+                className={`rounded-lg px-4 py-1.5 text-xs font-semibold transition ${
+                  tab === 'body'
+                    ? 'bg-[#A6FF00] text-black'
+                    : 'text-zinc-400 hover:text-white'
+                }`}
+              >
+                Beslenme & Sağlık
+              </button>
+            </div>
           )}
 
           {tab === 'dashboard' && (
@@ -671,24 +699,48 @@ export function App() {
         </main>
       </div>
 
-      {/* Mobile Bottom Nav (5 tabs) */}
-      <nav className="fixed bottom-0 left-0 right-0 z-30 flex items-center justify-around border-t border-[#1e2230] bg-[#0c0e15]/95 px-2 pt-2 pb-safe backdrop-blur lg:hidden">
-        {navItems.slice(0, 5).map((item) => {
+      {/* Floating Glass Active Workout Mini-Bar */}
+      {state.activeWorkout && tab !== 'workout' && (
+        <button
+          type="button"
+          onClick={() => setTab('workout')}
+          className="fixed bottom-[72px] left-3 right-3 z-40 mx-auto flex max-w-md items-center justify-between rounded-2xl border border-[#A6FF00]/45 bg-[#121215]/85 px-4 py-2.5 text-left backdrop-blur-md shadow-2xl transition hover:border-[#A6FF00] lg:bottom-5 lg:left-auto lg:right-6 lg:w-96"
+        >
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="h-2 w-2 shrink-0 rounded-full bg-[#A6FF00] animate-pulse" />
+            <div className="min-w-0">
+              <div className="truncate text-xs font-bold text-white">{state.activeWorkout.name}</div>
+              <div className="font-mono text-[10px] text-zinc-400 tabular-nums">
+                {restRemaining > 0
+                  ? `Dinlenme ${String(Math.floor(restRemaining / 60)).padStart(2, '0')}:${String(restRemaining % 60).padStart(2, '0')}`
+                  : `${String(Math.floor(state.activeWorkout.durationSeconds / 60)).padStart(2, '0')}:${String(state.activeWorkout.durationSeconds % 60).padStart(2, '0')}`}
+              </div>
+            </div>
+          </div>
+          <span className="ml-3 shrink-0 rounded-full bg-[#A6FF00] px-3 py-1 text-[11px] font-bold text-black">
+            Dön
+          </span>
+        </button>
+      )}
+
+      {/* Mobile Bottom Nav (4 tabs) */}
+      <nav className="fixed bottom-0 left-0 right-0 z-30 flex items-center justify-around border-t border-white/[0.08] bg-black/95 px-2 pt-2 pb-safe backdrop-blur lg:hidden">
+        {navItems.map((item) => {
           const Icon = item.icon;
-          const active = tab === item.id;
+          const active = item.id === 'progress' ? isAnalysisTab : tab === item.id;
           return (
             <button
               key={item.id}
               type="button"
               onClick={() => setTab(item.id)}
-              className={`flex flex-col items-center gap-0.5 rounded-xl px-3 py-1 text-[10px] font-medium transition ${
-                active ? 'text-emerald-400' : 'text-slate-500'
+              className={`flex flex-col items-center gap-0.5 rounded-xl px-4 py-1 text-[10px] font-semibold transition ${
+                active ? 'text-[#A6FF00]' : 'text-zinc-500'
               }`}
             >
               <div className="relative">
                 <Icon className="h-5 w-5" />
                 {item.id === 'workout' && state.activeWorkout && (
-                  <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+                  <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-[#A6FF00] animate-pulse" />
                 )}
               </div>
               <span>{item.label}</span>

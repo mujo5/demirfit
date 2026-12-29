@@ -106,6 +106,8 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
   const [warmupOpen, setWarmupOpen] = useState(false);
   const [checkedWarmups, setCheckedWarmups] = useState<Record<string, boolean>>({});
   const [wakeLockActive, setWakeLockActive] = useState(false);
+  const [focusMode, setFocusMode] = useState(false);
+  const [focusIdx, setFocusIdx] = useState(0);
   const [openSetupIds, setOpenSetupIds] = useState<Record<string, boolean>>({});
   const [swapTargetLogId, setSwapTargetLogId] = useState<string | null>(null);
   const [plateWeight, setPlateWeight] = useState<number | null>(null);
@@ -179,8 +181,8 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
 
     return (
       <div className="space-y-5">
-        <div className="rounded-3xl border border-emerald-500/40 bg-gradient-to-br from-emerald-500/15 via-[#12141c] to-[#12141c] p-6 text-center">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-400 text-[#090a0f]">
+        <div className="rounded-3xl border border-[#A6FF00]/45 bg-gradient-to-br from-emerald-500/15 via-[#12141c] to-[#12141c] p-6 text-center">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#A6FF00] text-[#090a0f]">
             <Trophy className="h-7 w-7" />
           </div>
           <h1 className="mt-3 text-2xl font-bold text-white">Antrenman Tamamlandı!</h1>
@@ -195,7 +197,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
             </div>
             <div className="rounded-2xl border border-[#232736] bg-[#0e1017] p-3">
               <div className="text-[11px] text-slate-400">Tonaj</div>
-              <div className="mt-1 font-mono text-lg font-bold text-emerald-400">
+              <div className="mt-1 font-mono text-lg font-bold text-[#A6FF00]">
                 {finishedSummary.tonnage.toLocaleString('tr-TR')} kg
               </div>
             </div>
@@ -246,7 +248,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                   state.customExercises,
                 )
               }
-              className="flex items-center gap-1.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 px-4 py-2.5 text-xs font-bold text-emerald-200 hover:bg-emerald-500/30"
+              className="flex items-center gap-1.5 rounded-xl bg-emerald-500/20 border border-[#A6FF00]/45 px-4 py-2.5 text-xs font-bold text-emerald-200 hover:bg-emerald-500/30"
             >
               <ImageIcon className="h-3.5 w-3.5" />
               Paylaşım Kartı (PNG)
@@ -261,9 +263,9 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
             <button
               type="button"
               onClick={handleCopyHealthPayload}
-              className="flex items-center gap-1.5 rounded-xl border border-[#2a3042] bg-[#181b26] px-4 py-2.5 text-xs font-semibold text-slate-200 hover:border-emerald-400/60"
+              className="flex items-center gap-1.5 rounded-xl border border-[#2a3042] bg-[#181b26] px-4 py-2.5 text-xs font-semibold text-slate-200 hover:border-[#A6FF00]/60"
             >
-              <Copy className="h-3.5 w-3.5 text-emerald-400" />
+              <Copy className="h-3.5 w-3.5 text-[#A6FF00]" />
               {copiedShortcut ? 'Kopyalandı!' : 'JSON Kopyala'}
             </button>
             <button
@@ -275,7 +277,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                   'text/csv;charset=utf-8',
                 )
               }
-              className="flex items-center gap-1.5 rounded-xl border border-[#2a3042] bg-[#181b26] px-4 py-2.5 text-xs font-semibold text-slate-200 hover:border-emerald-400/60"
+              className="flex items-center gap-1.5 rounded-xl border border-[#2a3042] bg-[#181b26] px-4 py-2.5 text-xs font-semibold text-slate-200 hover:border-[#A6FF00]/60"
             >
               <Download className="h-3.5 w-3.5 text-orange-400" />
               CSV İndir
@@ -283,7 +285,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
             <button
               type="button"
               onClick={() => setFinishedSummary(null)}
-              className="rounded-xl bg-emerald-400 px-5 py-2.5 text-xs font-bold text-[#090a0f]"
+              className="rounded-xl bg-[#A6FF00] px-5 py-2.5 text-xs font-bold text-[#090a0f]"
             >
               Tamam
             </button>
@@ -319,7 +321,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                     key={st.name}
                     className={`rounded-2xl border p-3 transition ${
                       isDone
-                        ? 'border-emerald-500/40 bg-emerald-500/10'
+                        ? 'border-[#A6FF00]/45 bg-[#A6FF00]/12'
                         : isActive
                         ? 'border-orange-400 bg-orange-500/10'
                         : 'border-[#232736] bg-[#0e1017]'
@@ -341,10 +343,10 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                         }}
                         className={`rounded-lg px-2.5 py-1 font-mono text-[10px] font-bold ${
                           isDone
-                            ? 'bg-emerald-400 text-[#090a0f]'
+                            ? 'bg-[#A6FF00] text-[#090a0f]'
                             : isActive
                             ? 'bg-orange-400 text-[#090a0f]'
-                            : 'bg-[#1a1f2e] text-emerald-300'
+                            : 'bg-[#1a1f2e] text-[#A6FF00]'
                         }`}
                       >
                         {isDone ? 'Bitti ✓' : isActive ? `${stretchRemaining} sn` : `Başlat (${st.durationSeconds}s)`}
@@ -378,9 +380,9 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
           <button
             type="button"
             onClick={onStartEmpty}
-            className="flex items-center gap-1.5 rounded-xl border border-[#2a3042] bg-[#181b26] px-4 py-2.5 text-xs font-semibold text-slate-200 hover:border-emerald-400/60"
+            className="flex items-center gap-1.5 rounded-xl border border-[#2a3042] bg-[#181b26] px-4 py-2.5 text-xs font-semibold text-slate-200 hover:border-[#A6FF00]/60"
           >
-            <Plus className="h-4 w-4 text-emerald-400" />
+            <Plus className="h-4 w-4 text-[#A6FF00]" />
             Boş Serbest Antrenman
           </button>
         </div>
@@ -396,11 +398,11 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                 onClick={() => onSetProgram(prog.id)}
                 className={`rounded-2xl border p-4 text-left transition ${
                   selected
-                    ? 'border-emerald-400 bg-emerald-500/10'
+                    ? 'border-emerald-400 bg-[#A6FF00]/12'
                     : 'border-[#232736] bg-[#12141c] hover:border-[#343b52]'
                 }`}
               >
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-emerald-400">
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-[#A6FF00]">
                   {prog.isCustom ? '★ Özel · ' : ''}{prog.daysPerWeek} Gün · {prog.level}
                 </div>
                 <div className="mt-1 text-sm font-bold text-white">{prog.name}</div>
@@ -447,7 +449,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
               <button
                 type="button"
                 onClick={() => onStartDay(activeProgram.id, day)}
-                className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-400 py-2.5 text-sm font-bold text-[#090a0f] hover:bg-emerald-300 transition"
+                className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#A6FF00] py-2.5 text-sm font-bold text-[#090a0f] hover:bg-[#b8ff33] transition"
               >
                 <Play className="h-4 w-4 fill-current" />
                 Başlat
@@ -619,7 +621,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <div className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span className="h-2 w-2 rounded-full bg-[#A6FF00] animate-pulse" />
               <span className="font-mono text-sm font-bold text-white">{fmtSec(workout.durationSeconds)}</span>
               <span className="text-xs text-slate-400 truncate max-w-[160px] sm:max-w-none">{workout.name}</span>
             </div>
@@ -657,8 +659,20 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
             </button>
             <button
               type="button"
+              onClick={() => setFocusMode((v) => !v)}
+              title={focusMode ? 'Liste görünümü' : 'Odak Modu'}
+              className={`flex items-center gap-1 rounded-xl border px-2.5 py-2 text-xs font-semibold transition ${
+                focusMode
+                  ? 'border-[#A6FF00]/60 bg-[#A6FF00]/15 text-[#A6FF00]'
+                  : 'border-white/[0.1] bg-[#1e1e22] text-zinc-300 hover:text-white'
+              }`}
+            >
+              <span>{focusMode ? 'Liste' : 'Odak'}</span>
+            </button>
+            <button
+              type="button"
               onClick={onOpenWatch}
-              className="flex items-center gap-1 rounded-xl border border-[#2b3145] bg-[#181b26] px-2.5 py-2 text-xs font-semibold text-emerald-300 hover:border-emerald-400/50"
+              className="flex items-center gap-1 rounded-xl border border-white/[0.1] bg-[#1e1e22] px-2.5 py-2 text-xs font-semibold text-[#A6FF00] hover:border-[#A6FF00]/50"
             >
               <Watch className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Watch</span>
@@ -666,7 +680,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
             <button
               type="button"
               onClick={handleFinish}
-              className="rounded-xl bg-emerald-400 px-3.5 py-2 text-xs font-bold text-[#090a0f] hover:bg-emerald-300"
+              className="rounded-xl bg-[#A6FF00] px-3.5 py-2 text-xs font-bold text-black hover:bg-[#b8ff33]"
             >
               Bitir ✓
             </button>
@@ -701,26 +715,145 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
 
         {/* Rest Timer Strip */}
         {(restRemaining > 0 || restFinishedPulse) && (
-          <div className={`mt-2.5 flex items-center justify-between rounded-xl px-3 py-2 text-xs ${
+          <div className={`mt-2.5 flex items-center justify-between rounded-xl border px-3 py-2 text-xs backdrop-blur-md ${
             restFinishedPulse
-              ? 'border border-orange-400 bg-orange-500/20 text-orange-200 animate-pulse'
-              : 'border border-orange-500/30 bg-orange-500/10 text-orange-200'
+              ? 'border-[#A6FF00] bg-[#A6FF00]/20 text-[#A6FF00] animate-pulse'
+              : 'border-[#A6FF00]/40 bg-[#121215]/85 text-white'
           }`}>
             <div className="flex items-center gap-2 font-semibold">
-              <Timer className="h-4 w-4 text-orange-400" />
-              <span>{restFinishedPulse ? 'Dinlenme Bitti — Yeni Sete Geç!' : 'Dinlenme Sayacı'}</span>
-              {!restFinishedPulse && <span className="font-mono text-base font-bold text-white">{fmtSec(restRemaining)}</span>}
+              <Timer className="h-4 w-4 text-[#A6FF00]" />
+              <span>{restFinishedPulse ? 'Dinlenme Bitti — Yeni Sete Geç!' : 'Dinlenme'}</span>
+              {!restFinishedPulse && <span className="font-mono text-base font-bold text-[#A6FF00] tabular-nums">{fmtSec(restRemaining)}</span>}
             </div>
             <div className="flex items-center gap-1">
-              <button type="button" onClick={() => onAdjustRest(-15)} className="rounded-lg bg-black/30 px-2 py-1 text-[11px] font-semibold hover:bg-black/50">-15s</button>
-              <button type="button" onClick={() => onAdjustRest(15)} className="rounded-lg bg-black/30 px-2 py-1 text-[11px] font-semibold hover:bg-black/50">+15s</button>
-              <button type="button" onClick={onSkipRest} className="flex items-center gap-0.5 rounded-lg bg-orange-500/30 px-2 py-1 text-[11px] font-semibold hover:bg-orange-500/40">
+              <button type="button" onClick={() => onAdjustRest(-15)} className="rounded-lg bg-white/10 px-2 py-1 text-[11px] font-semibold hover:bg-white/20">-15s</button>
+              <button type="button" onClick={() => onAdjustRest(15)} className="rounded-lg bg-white/10 px-2 py-1 text-[11px] font-semibold hover:bg-white/20">+15s</button>
+              <button type="button" onClick={onSkipRest} className="flex items-center gap-0.5 rounded-lg bg-[#A6FF00] px-2.5 py-1 text-[11px] font-bold text-black">
                 <SkipForward className="h-3 w-3" /> Atla
               </button>
             </div>
           </div>
         )}
       </div>
+
+      {/* Focus Mode: 1 Exercise at a Time */}
+      {focusMode && workout.exercises.length > 0 && (() => {
+        const safeIdx = Math.min(focusIdx, workout.exercises.length - 1);
+        const exLog = workout.exercises[safeIdx];
+        const ex = exerciseMap[exLog.exerciseId];
+        if (!ex) return null;
+        const activeSetIdx = exLog.sets.findIndex((s) => !s.completed);
+        const setIndex = activeSetIdx === -1 ? exLog.sets.length - 1 : activeSetIdx;
+        const activeSet = exLog.sets[setIndex];
+        return (
+          <div className="space-y-4 rounded-2xl border border-white/[0.08] bg-[#121215] p-4">
+            <div className="flex items-center justify-between text-xs font-semibold">
+              <button
+                type="button"
+                disabled={safeIdx === 0}
+                onClick={() => setFocusIdx((i) => Math.max(0, i - 1))}
+                className="rounded-lg border border-white/[0.08] bg-[#1e1e22] px-3 py-1.5 text-zinc-200 disabled:opacity-35"
+              >
+                ← Önceki
+              </button>
+              <span className="font-mono text-[#A6FF00] tabular-nums">
+                {safeIdx + 1} / {workout.exercises.length}
+              </span>
+              <button
+                type="button"
+                disabled={safeIdx >= workout.exercises.length - 1}
+                onClick={() => setFocusIdx((i) => Math.min(workout.exercises.length - 1, i + 1))}
+                className="rounded-lg border border-white/[0.08] bg-[#1e1e22] px-3 py-1.5 text-zinc-200 disabled:opacity-35"
+              >
+                Sonraki →
+              </button>
+            </div>
+
+            <div>
+              <h2 className="text-lg font-bold text-white">{ex.name}</h2>
+              <p className="text-xs text-zinc-400">
+                Hedef {exLog.targetReps} tekrar · Dinlenme {exLog.restSeconds} sn
+              </p>
+            </div>
+
+            <Exercise3DViewer exercise={ex} compact />
+
+            <div className="space-y-3 rounded-2xl border border-white/[0.08] bg-black/50 p-4">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-[#A6FF00]">
+                  SET {setIndex + 1} / {exLog.sets.length}
+                </span>
+                <div className="flex items-center gap-1.5">
+                  {exLog.sets.map((st, idx) => (
+                    <span
+                      key={st.id}
+                      className={`rounded-full ${
+                        st.completed
+                          ? 'h-2 w-2 bg-[#A6FF00]'
+                          : idx === setIndex
+                          ? 'h-2.5 w-2.5 bg-white'
+                          : 'h-2 w-2 bg-white/20'
+                      }`}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="rounded-xl bg-[#121215] p-3 text-center">
+                  <div className="text-[10px] font-bold text-zinc-500">AĞIRLIK (KG)</div>
+                  <div className="mt-1 font-mono text-2xl font-bold text-white tabular-nums">{activeSet.weight}</div>
+                  <div className="mt-2 grid grid-cols-2 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => updateSet(exLog.id, activeSet.id, { weight: Math.max(0, activeSet.weight - 2.5) })}
+                      className="rounded-lg bg-[#1e1e22] py-1.5 text-sm font-bold text-white hover:bg-[#2a2a31]"
+                    >
+                      −
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => updateSet(exLog.id, activeSet.id, { weight: activeSet.weight + 2.5 })}
+                      className="rounded-lg bg-[#1e1e22] py-1.5 text-sm font-bold text-white hover:bg-[#2a2a31]"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+
+                <div className="rounded-xl bg-[#121215] p-3 text-center">
+                  <div className="text-[10px] font-bold text-zinc-500">TEKRAR</div>
+                  <div className="mt-1 font-mono text-2xl font-bold text-white tabular-nums">{activeSet.reps}</div>
+                  <div className="mt-2 grid grid-cols-2 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => updateSet(exLog.id, activeSet.id, { reps: Math.max(0, activeSet.reps - 1) })}
+                      className="rounded-lg bg-[#1e1e22] py-1.5 text-sm font-bold text-white hover:bg-[#2a2a31]"
+                    >
+                      −
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => updateSet(exLog.id, activeSet.id, { reps: activeSet.reps + 1 })}
+                      className="rounded-lg bg-[#1e1e22] py-1.5 text-sm font-bold text-white hover:bg-[#2a2a31]"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => toggleSetCompleted(exLog, activeSet)}
+                className="w-full rounded-xl bg-[#A6FF00] py-3.5 text-sm font-bold text-black transition hover:bg-[#b8ff33] active:scale-[0.98]"
+              >
+                {activeSet.completed ? 'Set Tamamlandı ✓' : 'Seti Tamamla'}
+              </button>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Collapsible Warmup & Ramp Guide */}
       {warmup && (
@@ -750,10 +883,10 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                         type="button"
                         onClick={() => setCheckedWarmups((p) => ({ ...p, [d.name]: !p[d.name] }))}
                         className={`flex items-start gap-2 rounded-xl border p-2.5 text-left text-xs transition ${
-                          checked ? 'border-emerald-500/40 bg-emerald-500/10' : 'border-[#232736] bg-[#0e1017]'
+                          checked ? 'border-[#A6FF00]/45 bg-[#A6FF00]/12' : 'border-[#232736] bg-[#0e1017]'
                         }`}
                       >
-                        <span className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border ${checked ? 'border-emerald-400 bg-emerald-400 text-[#090a0f]' : 'border-slate-600'}`}>
+                        <span className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border ${checked ? 'border-emerald-400 bg-[#A6FF00] text-[#090a0f]' : 'border-slate-600'}`}>
                           {checked && <Check className="h-3 w-3 stroke-[3]" />}
                         </span>
                         <div className="flex-1">
@@ -768,7 +901,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                   })}
                 </div>
                 <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-3">
-                  <div className="text-[10px] font-semibold uppercase tracking-wider text-emerald-400 mb-1.5">
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-[#A6FF00] mb-1.5">
                     Otomatik Ağırlık Rampa Protokolü (İlk hareket: {firstCompWeight} kg baz alındı)
                   </div>
                   <div className="grid gap-2 sm:grid-cols-3">
@@ -776,7 +909,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                       const calcKg = Math.round(((firstCompWeight * r.percent) / 100) / 2.5) * 2.5;
                       return (
                         <div key={r.percent} className="rounded-lg bg-black/25 p-2 text-[11px]">
-                          <span className="font-mono font-bold text-emerald-300">{calcKg} kg</span>{' '}
+                          <span className="font-mono font-bold text-[#A6FF00]">{calcKg} kg</span>{' '}
                           <span className="font-mono text-white">(%{r.percent} × {r.reps})</span>
                           <p className="mt-0.5 text-slate-400">{r.note}</p>
                         </div>
@@ -833,8 +966,8 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                     onClick={() => setOpenSetupIds((p) => ({ ...p, [exLog.id]: !p[exLog.id] }))}
                     className={`flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-[11px] font-semibold transition ${
                       setupOpen
-                        ? 'border-emerald-400 bg-emerald-500/15 text-emerald-300'
-                        : 'border-[#2a3042] bg-[#181b26] text-slate-200 hover:border-emerald-400/50'
+                        ? 'border-emerald-400 bg-[#A6FF00]/15 text-[#A6FF00]'
+                        : 'border-[#2a3042] bg-[#181b26] text-slate-200 hover:border-[#A6FF00]/50'
                     }`}
                   >
                     <Settings2 className="h-3.5 w-3.5" />
@@ -853,7 +986,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                     disabled={exIdx === 0}
                     onClick={() => moveExercise(exLog.id, -1)}
                     title="Yukarı taşı"
-                    className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#2a3042] bg-[#181b26] text-slate-300 disabled:opacity-30 hover:border-emerald-400/50"
+                    className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#2a3042] bg-[#181b26] text-slate-300 disabled:opacity-30 hover:border-[#A6FF00]/50"
                   >
                     <ArrowUp className="h-3.5 w-3.5" />
                   </button>
@@ -862,7 +995,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                     disabled={exIdx === workout.exercises.length - 1}
                     onClick={() => moveExercise(exLog.id, 1)}
                     title="Aşağı taşı"
-                    className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#2a3042] bg-[#181b26] text-slate-300 disabled:opacity-30 hover:border-emerald-400/50"
+                    className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#2a3042] bg-[#181b26] text-slate-300 disabled:opacity-30 hover:border-[#A6FF00]/50"
                   >
                     <ArrowDown className="h-3.5 w-3.5" />
                   </button>
@@ -881,7 +1014,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
               {suggestion && (
                 <div className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2 text-[11px] ${
                   suggestion.type === 'weight_up'
-                    ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200'
+                    ? 'border-[#A6FF00]/35 bg-[#A6FF00]/12 text-emerald-200'
                     : suggestion.type === 'deload'
                     ? 'border-rose-500/30 bg-rose-500/10 text-rose-200'
                     : 'border-sky-500/30 bg-sky-500/10 text-sky-200'
@@ -901,15 +1034,15 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                   <Exercise3DViewer exercise={ex} compact />
                   <div className="space-y-2 text-[11px]">
                     <div className="rounded-lg bg-[#12141c] p-2">
-                      <span className="font-semibold text-emerald-400">Koltuk/Yükseklik: </span>
+                      <span className="font-semibold text-[#A6FF00]">Koltuk/Yükseklik: </span>
                       <span className="text-slate-200">{ex.machineSetup.seatHeight}</span>
                     </div>
                     <div className="rounded-lg bg-[#12141c] p-2">
-                      <span className="font-semibold text-emerald-400">Pim/Ağırlık: </span>
+                      <span className="font-semibold text-[#A6FF00]">Pim/Ağırlık: </span>
                       <span className="text-slate-200">{ex.machineSetup.pinAndWeight}</span>
                     </div>
                     <div className="rounded-lg bg-[#12141c] p-2">
-                      <span className="font-semibold text-emerald-400">Tutuş & Duruş: </span>
+                      <span className="font-semibold text-[#A6FF00]">Tutuş & Duruş: </span>
                       <span className="text-slate-200">{ex.machineSetup.gripAndStance}</span>
                     </div>
                     <div className="rounded-lg bg-orange-500/10 p-2 text-orange-200">
@@ -951,7 +1084,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                             );
                             onUpdateWorkout({ ...workout, exercises: nextExercises });
                           }}
-                          className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[10px] font-semibold text-emerald-300 hover:bg-emerald-500/20"
+                          className="rounded-lg border border-[#A6FF00]/35 bg-[#A6FF00]/12 px-2.5 py-1 text-[10px] font-semibold text-[#A6FF00] hover:bg-emerald-500/20"
                         >
                           Öncekileri Doldur
                         </button>
@@ -974,7 +1107,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                           key={st.id}
                           className={`grid grid-cols-[40px_60px_1fr_1fr_54px_38px_24px] items-center gap-1 rounded-xl border p-1.5 transition ${
                             st.completed
-                              ? 'border-emerald-500/30 bg-emerald-500/10'
+                              ? 'border-[#A6FF00]/35 bg-[#A6FF00]/12'
                               : 'border-[#232736] bg-[#0e1017]'
                           }`}
                         >
@@ -996,7 +1129,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                             title={prevSet ? 'Tıkla ve bu sete uygula' : 'Önceki kayıt yok'}
                             className={`h-8 rounded-lg border font-mono text-[9px] ${
                               prevSet
-                                ? 'border-[#262b3d] bg-[#141722] text-slate-300 hover:border-emerald-400/60 hover:text-emerald-300'
+                                ? 'border-[#262b3d] bg-[#141722] text-slate-300 hover:border-[#A6FF00]/60 hover:text-[#A6FF00]'
                                 : 'border-transparent text-slate-600'
                             }`}
                           >
@@ -1017,7 +1150,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                                 type="button"
                                 onClick={() => setPlateWeight(st.weight)}
                                 title="Plaka Hesaplayıcı"
-                                className="flex h-8 w-6 shrink-0 items-center justify-center rounded-lg border border-[#252a3b] bg-[#181b26] text-slate-400 hover:text-emerald-400"
+                                className="flex h-8 w-6 shrink-0 items-center justify-center rounded-lg border border-[#252a3b] bg-[#181b26] text-slate-400 hover:text-[#A6FF00]"
                               >
                                 <Calculator className="h-3 w-3" />
                               </button>
@@ -1052,7 +1185,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                             onClick={() => toggleSetCompleted(exLog, st)}
                             className={`flex h-8 w-9 items-center justify-center rounded-lg transition active:scale-90 ${
                               st.completed
-                                ? 'bg-emerald-400 text-[#090a0f]'
+                                ? 'bg-[#A6FF00] text-[#090a0f]'
                                 : 'bg-[#1c2030] text-slate-400 hover:bg-[#272c40] hover:text-white'
                             }`}
                           >
@@ -1101,7 +1234,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                         className="flex-1 min-w-[200px] rounded-xl border border-[#232736] bg-[#0e1017] px-3 py-1.5 text-[11px] text-slate-200 placeholder:text-slate-600 focus:border-emerald-400 focus:outline-none"
                       />
                       {bestSet && bestSet.e1rm > 0 && (
-                        <span className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 font-mono text-[10px] font-bold text-emerald-300">
+                        <span className="rounded-lg border border-[#A6FF00]/35 bg-[#A6FF00]/12 px-2.5 py-1 font-mono text-[10px] font-bold text-[#A6FF00]">
                           Tahmini 1RM: {bestSet.e1rm} kg
                         </span>
                       )}
@@ -1116,7 +1249,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
               <button
                 type="button"
                 onClick={() => addSet(exLog.id)}
-                className="flex w-full items-center justify-center gap-1 rounded-xl border border-dashed border-[#2b3145] py-2 text-xs font-semibold text-slate-400 hover:border-emerald-400/50 hover:text-emerald-300 transition"
+                className="flex w-full items-center justify-center gap-1 rounded-xl border border-dashed border-[#2b3145] py-2 text-xs font-semibold text-slate-400 hover:border-[#A6FF00]/50 hover:text-[#A6FF00] transition"
               >
                 <Plus className="h-3.5 w-3.5" /> Set Ekle
               </button>
@@ -1130,7 +1263,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
         <button
           type="button"
           onClick={() => setAddExerciseOpen(true)}
-          className="flex items-center gap-1.5 rounded-xl border border-[#2a3042] bg-[#181b26] px-4 py-2.5 text-xs font-semibold text-emerald-300 hover:border-emerald-400/60"
+          className="flex items-center gap-1.5 rounded-xl border border-[#2a3042] bg-[#181b26] px-4 py-2.5 text-xs font-semibold text-[#A6FF00] hover:border-[#A6FF00]/60"
         >
           <Plus className="h-4 w-4" /> Hareket Ekle
         </button>
@@ -1172,12 +1305,12 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                     key={a.exercise.id}
                     type="button"
                     onClick={() => swapExercise(swapTargetLogId, a.exercise.id)}
-                    className="flex w-full flex-col items-start rounded-xl border border-[#232736] bg-[#0e1017] p-3 text-left hover:border-emerald-400/60 transition"
+                    className="flex w-full flex-col items-start rounded-xl border border-[#232736] bg-[#0e1017] p-3 text-left hover:border-[#A6FF00]/60 transition"
                   >
                     <div className="flex w-full items-center justify-between gap-2">
                       <span className="text-xs font-bold text-white">{a.exercise.name.split('(')[0].trim()}</span>
                       <span className={`rounded px-1.5 py-0.5 text-[9px] font-semibold ${
-                        a.available ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'
+                        a.available ? 'bg-emerald-500/20 text-[#A6FF00]' : 'bg-amber-500/20 text-amber-300'
                       }`}>
                         {a.available ? 'Mevcut' : 'Eksik'}
                       </span>
@@ -1205,7 +1338,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
               </div>
               <div className="rounded-xl border border-[#232736] bg-[#0e1017] p-3 text-center">
                 <div className="text-xs text-slate-400">Hedef Toplam</div>
-                <div className="font-mono text-2xl font-bold text-emerald-400">{res.targetKg} kg</div>
+                <div className="font-mono text-2xl font-bold text-[#A6FF00]">{res.targetKg} kg</div>
                 <div className="mt-1 text-[11px] text-slate-400">Bar: {res.barKg} kg · Her tarafa: <strong className="text-white">{res.perSideKg} kg</strong></div>
               </div>
               {res.plates.length === 0 ? (
@@ -1213,9 +1346,9 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
               ) : (
                 <div className="flex flex-wrap justify-center gap-2">
                   {res.plates.map((pl) => (
-                    <div key={pl.weight} className="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 text-center">
+                    <div key={pl.weight} className="rounded-xl border border-[#A6FF00]/45 bg-[#A6FF00]/15 px-3 py-2 text-center">
                       <div className="font-mono text-sm font-bold text-white">{pl.weight} kg</div>
-                      <div className="text-[10px] text-emerald-300">× {pl.count} (her taraf)</div>
+                      <div className="text-[10px] text-[#A6FF00]">× {pl.count} (her taraf)</div>
                     </div>
                   ))}
                 </div>
@@ -1276,7 +1409,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                   type="checkbox"
                   checked={addExOnlyAvailable}
                   onChange={(e) => setAddExOnlyAvailable(e.target.checked)}
-                  className="accent-emerald-400"
+                  className="accent-[#A6FF00]"
                 />
                 Sadece salonumdaki aletleri göster
               </label>
@@ -1289,7 +1422,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                       key={ex.id}
                       type="button"
                       onClick={() => addExerciseToWorkout(ex.id)}
-                      className="flex w-full items-center justify-between gap-2 rounded-xl border border-[#232736] bg-[#0e1017] px-3 py-2.5 text-left text-xs hover:border-emerald-400/60"
+                      className="flex w-full items-center justify-between gap-2 rounded-xl border border-[#232736] bg-[#0e1017] px-3 py-2.5 text-left text-xs hover:border-[#A6FF00]/60"
                     >
                       <span className="truncate font-semibold text-white">
                         {isCustom ? '★ ' : ''}{ex.name}

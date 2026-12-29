@@ -103,7 +103,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
   const renderLineChart = () => {
     if (history.length === 0) {
       return (
-        <div className="flex h-44 items-center justify-center rounded-2xl border border-white/[0.08] bg-[#0c0c0f] text-xs text-zinc-500">
+        <div className="flex h-44 items-center justify-center rounded-2xl border border-white/[0.08] bg-[#09090b] text-xs text-zinc-500">
           Bu hareket için henüz tamamlanmış çalışma seti yok.
         </div>
       );
@@ -127,7 +127,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
     const areaPath = `M ${pts[0].x},${height - padY} L ${pts.map((p) => `${p.x},${p.y}`).join(' L ')} L ${pts[pts.length - 1].x},${height - padY} Z`;
 
     return (
-      <div className="rounded-2xl border border-white/[0.08] bg-[#0c0c0f] p-3">
+      <div className="rounded-2xl border border-white/[0.08] bg-[#09090b] p-3">
         <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto">
           <defs>
             <linearGradient id="e1rmArea" x1="0" y1="0" x2="0" y2="1">
@@ -178,7 +178,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
 
       <div className="grid gap-4 lg:grid-cols-2">
         {/* Muscle Volume Heatmap / Recovery Map */}
-        <div className="rounded-3xl border border-white/[0.08] bg-[#141418] p-5 space-y-4">
+        <div className="rounded-3xl border border-white/[0.08] bg-[#121215] p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-base font-bold text-white">
@@ -190,18 +190,18 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                   : 'Ana kas +1.0 set · Yardımcı kas +0.5 set (tıkla ve incele)'}
               </p>
             </div>
-            <div className="flex rounded-xl border border-white/[0.08] bg-[#0c0c0f] p-0.5 text-[10px] font-semibold">
+            <div className="flex rounded-xl border border-white/[0.08] bg-[#09090b] p-0.5 text-[10px] font-semibold">
               <button
                 type="button"
                 onClick={() => setMapMode('recovery')}
-                className={`rounded-lg px-2.5 py-1 transition ${mapMode === 'recovery' ? 'bg-emerald-400 text-[#090a0f]' : 'text-zinc-400'}`}
+                className={`rounded-lg px-2.5 py-1 transition ${mapMode === 'recovery' ? 'bg-[#A6FF00] text-[#090a0f]' : 'text-zinc-400'}`}
               >
                 Toparlanma
               </button>
               <button
                 type="button"
                 onClick={() => setMapMode('heatmap')}
-                className={`rounded-lg px-2.5 py-1 transition ${mapMode === 'heatmap' ? 'bg-emerald-400 text-[#090a0f]' : 'text-zinc-400'}`}
+                className={`rounded-lg px-2.5 py-1 transition ${mapMode === 'heatmap' ? 'bg-[#A6FF00] text-[#090a0f]' : 'text-zinc-400'}`}
               >
                 Hacim
               </button>
@@ -217,18 +217,18 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
           />
 
           {selectedMuscle && (
-            <div className="rounded-2xl border border-emerald-500/30 bg-[#0c0c0f] p-3 space-y-2">
+            <div className="rounded-2xl border border-[#A6FF00]/35 bg-[#09090b] p-3 space-y-2">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-bold text-white">{MUSCLE_LABELS[selectedMuscle]}</span>
                 {mapMode === 'recovery' ? (
-                  <span className="font-mono text-emerald-400">
+                  <span className="font-mono text-[#A6FF00]">
                     %{recoveryMap[selectedMuscle].readinessPercent} · {recoveryMap[selectedMuscle].status}
                     {recoveryMap[selectedMuscle].hoursSinceTrained !== null
                       ? ` (${recoveryMap[selectedMuscle].hoursSinceTrained} sa önce)`
                       : ''}
                   </span>
                 ) : (
-                  <span className="font-mono text-emerald-400">
+                  <span className="font-mono text-[#A6FF00]">
                     {volumeMap[selectedMuscle].sets} set · {volumeMap[selectedMuscle].status}
                   </span>
                 )}
@@ -239,7 +239,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                     key={ex.id}
                     type="button"
                     onClick={() => onOpenExerciseDetail(ex.id)}
-                    className="rounded-lg border border-white/[0.1] bg-[#151822] px-2.5 py-1 text-[11px] text-zinc-200 hover:border-emerald-400/50"
+                    className="rounded-lg border border-white/[0.1] bg-[#151822] px-2.5 py-1 text-[11px] text-zinc-200 hover:border-[#A6FF00]/50"
                   >
                     {ex.name.split('(')[0].trim()}
                   </button>
@@ -251,13 +251,13 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
 
         {/* 1RM Chart + PR Wall */}
         <div className="space-y-4">
-          <div className="rounded-3xl border border-white/[0.08] bg-[#141418] p-5 space-y-3">
+          <div className="rounded-3xl border border-white/[0.08] bg-[#121215] p-5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-base font-bold text-white">Tahmini 1RM Gelişimi</h2>
               <select
                 value={effectiveChartExerciseId}
                 onChange={(e) => setChartExerciseId(e.target.value)}
-                className="rounded-xl border border-white/[0.08] bg-[#0c0c0f] px-2.5 py-1.5 text-xs text-zinc-200 focus:border-emerald-400 focus:outline-none"
+                className="rounded-xl border border-white/[0.08] bg-[#09090b] px-2.5 py-1.5 text-xs text-zinc-200 focus:border-emerald-400 focus:outline-none"
               >
                 {allExercises.filter((e) => prList.some((p) => p.exerciseId === e.id)).map((ex) => (
                   <option key={ex.id} value={ex.id}>
@@ -270,7 +270,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
           </div>
 
           {/* PR Wall */}
-          <div className="rounded-3xl border border-white/[0.08] bg-[#141418] p-5">
+          <div className="rounded-3xl border border-white/[0.08] bg-[#121215] p-5">
             <h2 className="mb-3 flex items-center gap-2 text-base font-bold text-white">
               <Trophy className="h-4 w-4 text-amber-400" />
               Kişisel Rekorlar (PR)
@@ -284,13 +284,13 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                     key={pr.exerciseId}
                     type="button"
                     onClick={() => setChartExerciseId(pr.exerciseId)}
-                    className="rounded-xl border border-white/[0.08] bg-[#0c0c0f] p-3 text-left hover:border-amber-400/50 transition"
+                    className="rounded-xl border border-white/[0.08] bg-[#09090b] p-3 text-left hover:border-amber-400/50 transition"
                   >
                     <div className="truncate text-xs font-semibold text-white">
                       {ex.name.split('(')[0].trim()}
                     </div>
                     <div className="mt-1 flex items-baseline justify-between font-mono text-xs">
-                      <span className="font-bold text-emerald-400">{pr.max1RM} kg 1RM</span>
+                      <span className="font-bold text-[#A6FF00]">{pr.max1RM} kg 1RM</span>
                       <span className="text-[10px] text-zinc-400">
                         {pr.maxWeight}×{pr.maxWeightReps}
                       </span>
@@ -306,13 +306,13 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
       {/* Deep Analytics Row: 28-Day Activity, Tonnage Trend, Muscle Balance */}
       <div className="grid gap-4 lg:grid-cols-3">
         {/* 28-Day Activity Heatmap */}
-        <div className="rounded-3xl border border-white/[0.08] bg-[#141418] p-5 space-y-3">
+        <div className="rounded-3xl border border-white/[0.08] bg-[#121215] p-5 space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-sm font-bold text-white">
-              <Calendar className="h-4 w-4 text-emerald-400" />
+              <Calendar className="h-4 w-4 text-[#A6FF00]" />
               28 Günlük Aktivite Takvimi
             </h2>
-            <span className="rounded-lg bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-300">
+            <span className="rounded-lg bg-[#A6FF00]/15 px-2 py-0.5 font-mono text-[10px] font-bold text-[#A6FF00]">
               {activeDays28}/28 aktif
             </span>
           </div>
@@ -325,7 +325,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                   ? 'bg-emerald-500/80 text-[#090a0f]'
                   : cell.kind === 'recovery'
                   ? 'bg-sky-500/70 text-[#090a0f]'
-                  : 'bg-[#0c0c0f] text-slate-600 border border-[#1d2130]';
+                  : 'bg-[#09090b] text-slate-600 border border-[#1d2130]';
               return (
                 <div
                   key={cell.date}
@@ -339,26 +339,26 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
             })}
           </div>
           <div className="flex flex-wrap gap-2 text-[10px] text-zinc-400">
-            <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-emerald-400" /> Kuvvet</span>
+            <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-[#A6FF00]" /> Kuvvet</span>
             <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-sky-400" /> Havuz/Sauna</span>
             <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-gradient-to-r from-emerald-400 to-sky-400" /> İkisi Birden</span>
           </div>
         </div>
 
         {/* Tonnage Trend Bar Chart */}
-        <div className="rounded-3xl border border-white/[0.08] bg-[#141418] p-5 space-y-3">
+        <div className="rounded-3xl border border-white/[0.08] bg-[#121215] p-5 space-y-3">
           <h2 className="flex items-center gap-2 text-sm font-bold text-white">
             <BarChart3 className="h-4 w-4 text-sky-400" />
             Seans Tonaj Trendi (kg)
           </h2>
           {tonnageSeries.length === 0 ? (
-            <div className="flex h-40 items-center justify-center rounded-2xl border border-white/[0.08] bg-[#0c0c0f] text-xs text-zinc-500">
+            <div className="flex h-40 items-center justify-center rounded-2xl border border-white/[0.08] bg-[#09090b] text-xs text-zinc-500">
               Henüz tamamlanmış seans yok.
             </div>
           ) : (() => {
             const maxT = Math.max(...tonnageSeries.map((p) => p.tonnage), 1);
             return (
-              <div className="flex h-44 items-end gap-1.5 rounded-2xl border border-white/[0.08] bg-[#0c0c0f] p-3">
+              <div className="flex h-44 items-end gap-1.5 rounded-2xl border border-white/[0.08] bg-[#09090b] p-3">
                 {tonnageSeries.map((pt) => {
                   const pct = Math.max(8, Math.round((pt.tonnage / maxT) * 100));
                   return (
@@ -381,16 +381,16 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
         </div>
 
         {/* Muscle Balance Card */}
-        <div className="rounded-3xl border border-white/[0.08] bg-[#141418] p-5 space-y-3">
+        <div className="rounded-3xl border border-white/[0.08] bg-[#121215] p-5 space-y-3">
           <h2 className="flex items-center gap-2 text-sm font-bold text-white">
             <Scale className="h-4 w-4 text-amber-400" />
             Kas Dengesi (İtiş / Çekiş)
           </h2>
           <div className="space-y-2.5 text-xs">
-            <div className="rounded-xl border border-white/[0.08] bg-[#0c0c0f] p-3 space-y-1">
+            <div className="rounded-xl border border-white/[0.08] bg-[#09090b] p-3 space-y-1">
               <div className="flex items-center justify-between">
                 <span className="font-semibold text-white">İtiş / Çekiş Oranı</span>
-                <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                <span className="rounded-full bg-[#A6FF00]/15 px-2 py-0.5 text-[10px] font-bold text-[#A6FF00]">
                   {muscleBalance.pushPullStatus}
                 </span>
               </div>
@@ -400,7 +400,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                 <span>Çekiş: {muscleBalance.pullSets} set</span>
               </div>
             </div>
-            <div className="rounded-xl border border-white/[0.08] bg-[#0c0c0f] p-3 space-y-1">
+            <div className="rounded-xl border border-white/[0.08] bg-[#09090b] p-3 space-y-1">
               <div className="flex items-center justify-between">
                 <span className="font-semibold text-white">Ön / Arka Bacak</span>
                 <span className="rounded-full bg-sky-500/15 px-2 py-0.5 text-[10px] font-bold text-sky-300">
@@ -443,7 +443,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
           .reduce((s, l) => s + (l.meters ?? 0), 0);
         const saunaCount = state.cardioRecoveryLogs.filter((l) => l.type === 'sauna_hamam').length;
         return (
-          <div className="rounded-3xl border border-white/[0.08] bg-[#141418] p-5 space-y-3">
+          <div className="rounded-3xl border border-white/[0.08] bg-[#121215] p-5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="flex items-center gap-2 text-base font-bold text-white">
                 <Waves className="h-4 w-4 text-sky-400" />
@@ -456,7 +456,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
             </div>
             <div className="grid gap-2 sm:grid-cols-2">
               {state.cardioRecoveryLogs.slice(0, 8).map((log) => (
-                <div key={log.id} className="flex items-center justify-between rounded-xl border border-white/[0.08] bg-[#0c0c0f] px-3 py-2.5 text-xs">
+                <div key={log.id} className="flex items-center justify-between rounded-xl border border-white/[0.08] bg-[#09090b] px-3 py-2.5 text-xs">
                   <div>
                     <div className="font-semibold text-white">{log.title}</div>
                     <div className="text-[10px] text-zinc-400">{log.date} · {log.durationMinutes} dk</div>
@@ -484,10 +484,10 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
       })()}
 
       {/* Workout History */}
-      <div className="rounded-3xl border border-white/[0.08] bg-[#141418] p-5 space-y-3">
+      <div className="rounded-3xl border border-white/[0.08] bg-[#121215] p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-base font-bold text-white">
-            <Calendar className="h-4 w-4 text-emerald-400" />
+            <Calendar className="h-4 w-4 text-[#A6FF00]" />
             Antrenman Geçmişi ({sortedSessions.length})
           </h2>
           {sortedSessions.length > 0 && (
@@ -500,9 +500,9 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                   'text/csv;charset=utf-8',
                 )
               }
-              className="flex items-center gap-1.5 rounded-xl border border-white/[0.1] bg-[#1a1a20] px-3 py-1.5 text-[11px] font-semibold text-zinc-200 hover:border-emerald-400/50"
+              className="flex items-center gap-1.5 rounded-xl border border-white/[0.1] bg-[#1a1a20] px-3 py-1.5 text-[11px] font-semibold text-zinc-200 hover:border-[#A6FF00]/50"
             >
-              <Download className="h-3.5 w-3.5 text-emerald-400" /> CSV İndir
+              <Download className="h-3.5 w-3.5 text-[#A6FF00]" /> CSV İndir
             </button>
           )}
         </div>
@@ -515,7 +515,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
               const expanded = expandedSessionId === s.id;
               const tonnage = calculateSessionTonnage(s);
               return (
-                <div key={s.id} className="rounded-2xl border border-white/[0.08] bg-[#0c0c0f] overflow-hidden">
+                <div key={s.id} className="rounded-2xl border border-white/[0.08] bg-[#09090b] overflow-hidden">
                   <button
                     type="button"
                     onClick={() => setExpandedSessionId(expanded ? null : s.id)}

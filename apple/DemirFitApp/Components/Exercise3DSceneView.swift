@@ -200,7 +200,7 @@ struct Exercise3DSceneKitView: UIViewRepresentable {
 
         func makeUIView(context: Context) -> SCNView {
             let view = SCNView(frame: .zero)
-            view.backgroundColor = UIColor(red: 0.067, green: 0.071, blue: 0.086, alpha: 1.0)
+            view.backgroundColor = UIColor(red: 0.039, green: 0.039, blue: 0.051, alpha: 1.0)
             view.antialiasingMode = .multisampling4X
             view.preferredFramesPerSecond = 60
             view.isPlaying = true
@@ -208,7 +208,7 @@ struct Exercise3DSceneKitView: UIViewRepresentable {
             view.autoenablesDefaultLighting = false
 
             let scene = SCNScene()
-            scene.background.contents = UIColor(red: 0.067, green: 0.071, blue: 0.086, alpha: 1.0)
+            scene.background.contents = UIColor(red: 0.039, green: 0.039, blue: 0.051, alpha: 1.0)
             view.scene = scene
             view.delegate = context.coordinator
 
@@ -295,14 +295,14 @@ struct Exercise3DSceneKitView: UIViewRepresentable {
         private let skinMat = makeMaterial(UIColor(red: 0.60, green: 0.66, blue: 0.74, alpha: 1), metalness: 0.22, roughness: 0.38)
         private let shortsMat = makeMaterial(UIColor(red: 0.08, green: 0.11, blue: 0.16, alpha: 1), metalness: 0.08, roughness: 0.72)
         private let shoeMat = makeMaterial(UIColor(red: 0.12, green: 0.16, blue: 0.23, alpha: 1), metalness: 0.15, roughness: 0.62)
-        private let visorMat = makeMaterial(UIColor(red: 0.06, green: 0.09, blue: 0.16, alpha: 1), metalness: 0.90, roughness: 0.15, emission: UIColor(red: 0.08, green: 0.58, blue: 0.40, alpha: 1))
+        private let visorMat = makeMaterial(UIColor(red: 0.06, green: 0.07, blue: 0.09, alpha: 1), metalness: 0.90, roughness: 0.15, emission: UIColor(red: 0.35, green: 0.56, blue: 0.0, alpha: 1))
         private let jointMat = makeMaterial(UIColor(red: 0.80, green: 0.84, blue: 0.90, alpha: 1), metalness: 0.35, roughness: 0.34)
         private let frameMat = makeMaterial(UIColor(red: 0.18, green: 0.22, blue: 0.30, alpha: 1), metalness: 0.72, roughness: 0.40)
         private let padMat = makeMaterial(UIColor(red: 0.08, green: 0.10, blue: 0.16, alpha: 1), metalness: 0.08, roughness: 0.78)
         private let chromeMat = makeMaterial(UIColor(red: 0.86, green: 0.90, blue: 0.94, alpha: 1), metalness: 0.94, roughness: 0.16)
-        private let cableMat = makeMaterial(UIColor(red: 0.20, green: 0.83, blue: 0.60, alpha: 1), metalness: 0.4, roughness: 0.3, emission: UIColor(red: 0.10, green: 0.55, blue: 0.36, alpha: 1))
+        private let cableMat = makeMaterial(UIColor(red: 0.651, green: 1.0, blue: 0.0, alpha: 1), metalness: 0.35, roughness: 0.3, emission: UIColor(red: 0.36, green: 0.58, blue: 0.0, alpha: 1))
         private let plateMat = makeMaterial(UIColor(red: 0.12, green: 0.15, blue: 0.22, alpha: 1), metalness: 0.58, roughness: 0.44)
-        private let accentMat = makeMaterial(UIColor(red: 0.18, green: 0.85, blue: 0.59, alpha: 1), metalness: 0.28, roughness: 0.32, emission: UIColor(red: 0.08, green: 0.50, blue: 0.34, alpha: 1))
+        private let accentMat = makeMaterial(UIColor(red: 0.651, green: 1.0, blue: 0.0, alpha: 1), metalness: 0.25, roughness: 0.32, emission: UIColor(red: 0.30, green: 0.50, blue: 0.0, alpha: 1))
         private let primaryMuscleMat = makeMaterial(UIColor(red: 0.08, green: 0.73, blue: 0.51, alpha: 1), metalness: 0.08, roughness: 0.35, emission: UIColor(red: 0.08, green: 0.55, blue: 0.38, alpha: 1))
         private let secondaryMuscleMat = makeMaterial(UIColor(red: 0.96, green: 0.62, blue: 0.04, alpha: 1), metalness: 0.08, roughness: 0.42, emission: UIColor(red: 0.52, green: 0.26, blue: 0.03, alpha: 1))
         private let bioRingMat = makeMaterial(UIColor(red: 0.22, green: 0.74, blue: 0.97, alpha: 0.85), metalness: 0.2, roughness: 0.25, emission: UIColor(red: 0.14, green: 0.55, blue: 0.85, alpha: 1))
@@ -580,7 +580,7 @@ struct Exercise3DSceneKitView: UIViewRepresentable {
             // Trajectory beads
             trajectoryRoot.childNodes.forEach { $0.removeFromParentNode() }
             let pts = Exercise3DKinematics.sampleTrajectory(pattern: cfg.pattern, steps: 28)
-            let dotMat = makeMaterial(UIColor(red: 0.18, green: 0.85, blue: 0.59, alpha: 0.85), emission: UIColor(red: 0.12, green: 0.60, blue: 0.40, alpha: 1))
+            let dotMat = makeMaterial(UIColor(red: 0.651, green: 1.0, blue: 0.0, alpha: 0.9), emission: UIColor(red: 0.42, green: 0.66, blue: 0.0, alpha: 1))
             let startMat = makeMaterial(UIColor(red: 0.22, green: 0.74, blue: 0.97, alpha: 1), emission: UIColor(red: 0.10, green: 0.48, blue: 0.78, alpha: 1))
             let endMat = makeMaterial(UIColor(red: 1.0, green: 0.23, blue: 0.36, alpha: 1), emission: UIColor(red: 0.75, green: 0.12, blue: 0.22, alpha: 1))
             for (idx, p) in pts.enumerated() {

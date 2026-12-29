@@ -24,7 +24,7 @@ export const Exercise3DGalleryModal: React.FC<Exercise3DGalleryModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/85 backdrop-blur-sm sm:items-center sm:p-4">
-      <div className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-t-2xl border border-white/[0.08] bg-[#141418] sm:rounded-2xl">
+      <div className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-t-2xl border border-white/[0.08] bg-[#121215] sm:rounded-2xl">
         <div className="flex items-center justify-between gap-3 border-b border-white/[0.08] px-5 py-4">
           <div>
             <h2 className="text-base font-semibold text-white">3D Denetim Galerisi</h2>
@@ -36,7 +36,7 @@ export const Exercise3DGalleryModal: React.FC<Exercise3DGalleryModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Kapat"
-            className="rounded-lg border border-white/[0.08] bg-[#0c0c0f] p-2 text-zinc-400 hover:border-white/20 hover:text-white"
+            className="rounded-lg border border-white/[0.08] bg-[#09090b] p-2 text-zinc-400 hover:border-white/20 hover:text-white"
           >
             <X className="h-4 w-4" />
           </button>
@@ -48,8 +48,8 @@ export const Exercise3DGalleryModal: React.FC<Exercise3DGalleryModalProps> = ({
             onClick={() => setMuscleFilter('all')}
             className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium transition ${
               muscleFilter === 'all'
-                ? 'bg-emerald-500 text-black'
-                : 'bg-[#0c0c0f] text-zinc-400 hover:text-white'
+                ? 'bg-[#A6FF00] text-black'
+                : 'bg-[#09090b] text-zinc-400 hover:text-white'
             }`}
           >
             Tümü ({exercises.length})
@@ -61,8 +61,8 @@ export const Exercise3DGalleryModal: React.FC<Exercise3DGalleryModalProps> = ({
               onClick={() => setMuscleFilter(m)}
               className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium transition ${
                 muscleFilter === m
-                  ? 'bg-emerald-500 text-black'
-                  : 'bg-[#0c0c0f] text-zinc-400 hover:text-white'
+                  ? 'bg-[#A6FF00] text-black'
+                  : 'bg-[#09090b] text-zinc-400 hover:text-white'
               }`}
             >
               {MUSCLE_LABELS[m]}
@@ -81,7 +81,7 @@ export const Exercise3DGalleryModal: React.FC<Exercise3DGalleryModalProps> = ({
                   onClose();
                   onSelectExercise(ex.id);
                 }}
-                className="group flex flex-col overflow-hidden rounded-xl border border-white/[0.08] bg-[#0c0c0f] text-left transition hover:border-emerald-500/50"
+                className="group flex flex-col overflow-hidden rounded-xl border border-white/[0.08] bg-[#09090b] text-left transition hover:border-[#A6FF00]/50"
               >
                 <div className="pointer-events-none bg-[#09090b] p-2">
                   <ExerciseAnimationSVG animationType={ex.animationType} compact />
@@ -91,7 +91,7 @@ export const Exercise3DGalleryModal: React.FC<Exercise3DGalleryModalProps> = ({
                     <p className="text-[11px] text-zinc-500">
                       {eq?.name.split('(')[0].trim() ?? ex.equipmentId}
                     </p>
-                    <h3 className="mt-0.5 text-sm font-medium text-white group-hover:text-emerald-400 transition">
+                    <h3 className="mt-0.5 text-sm font-medium text-white group-hover:text-[#A6FF00] transition">
                       {ex.name}
                     </h3>
                   </div>

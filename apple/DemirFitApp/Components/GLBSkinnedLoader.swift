@@ -453,10 +453,10 @@ enum GLBSkinnedLoader {
         // Materials: Metal .surface Shader Modifier drives real-time muscle heat-map at zero CPU cost!
         let jointsMat = SCNMaterial()
         jointsMat.lightingModel = .physicallyBased
-        jointsMat.diffuse.contents = UIColor(red: 0.12, green: 0.16, blue: 0.23, alpha: 1)
-        jointsMat.metalness.contents = 0.72
+        jointsMat.diffuse.contents = UIColor(red: 0.09, green: 0.10, blue: 0.12, alpha: 1)
+        jointsMat.metalness.contents = 0.74
         jointsMat.roughness.contents = 0.28
-        jointsMat.emission.contents = UIColor(red: 0.02, green: 0.25, blue: 0.18, alpha: 1)
+        jointsMat.emission.contents = UIColor(red: 0.13, green: 0.20, blue: 0.00, alpha: 1)
         jointsData.0.materials = [jointsMat]
         jointsNode.geometry = jointsData.0
         jointsNode.castsShadow = true
@@ -481,15 +481,15 @@ enum GLBSkinnedLoader {
             #pragma body
             float pMask = _surface.diffuse.r * uShowMuscles;
             float sMask = _surface.diffuse.g * uShowMuscles;
-            float3 baseCol = mix(float3(0.56, 0.62, 0.72), float3(0.11, 0.14, 0.20), uAnatomyMode);
-            float3 primCol = mix(float3(0.06, 0.78, 0.52), float3(1.00, 0.18, 0.34), clamp(uContraction, 0.0, 1.0));
-            float3 secCol = float3(0.96, 0.62, 0.04);
-            float sBlend = sMask * mix(0.70, 0.94, uAnatomyMode);
-            float pBlend = pMask * mix(0.88, 0.98, uAnatomyMode);
+            float3 baseCol = mix(float3(0.42, 0.46, 0.52), float3(0.08, 0.09, 0.11), uAnatomyMode);
+            float3 primCol = mix(float3(0.65, 1.00, 0.00), float3(0.86, 1.00, 0.25), clamp(uContraction, 0.0, 1.0));
+            float3 secCol = float3(1.00, 0.62, 0.04);
+            float sBlend = sMask * mix(0.62, 0.88, uAnatomyMode);
+            float pBlend = pMask * mix(0.90, 0.98, uAnatomyMode);
             float3 col = mix(baseCol, secCol, sBlend);
             col = mix(col, primCol, pBlend);
             _surface.diffuse.rgb = col;
-            _surface.emission.rgb = primCol * pMask * (0.28 + 0.58 * uContraction) + secCol * sMask * 0.22;
+            _surface.emission.rgb = primCol * pMask * (0.28 + 0.55 * uContraction) + secCol * sMask * 0.16;
             """
         ]
 

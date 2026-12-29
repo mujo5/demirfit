@@ -540,8 +540,8 @@ export const Exercise3DThreeCanvas: React.FC<Exercise3DThreeCanvasProps> = ({
     container.appendChild(renderer.domElement);
 
     const scene = new Scene();
-    scene.background = new Color('#111216');
-    scene.fog = new FogExp2('#111216', 0.08);
+    scene.background = new Color('#0A0A0D');
+    scene.fog = new FogExp2('#0A0A0D', 0.08);
 
     // Photorealistic Studio IBL Environment
     const pmrem = new PMREMGenerator(renderer);
@@ -615,8 +615,8 @@ export const Exercise3DThreeCanvas: React.FC<Exercise3DThreeCanvasProps> = ({
     const padMat = new MeshStandardMaterial({ color: '#111827', roughness: 0.76, metalness: 0.08 });
     const chromeMat = new MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.14, metalness: 0.96 });
     const plateMat = new MeshStandardMaterial({ color: '#1b2230', roughness: 0.44, metalness: 0.6 });
-    const accentMat = new MeshStandardMaterial({ color: '#2ed996', roughness: 0.3, metalness: 0.32, emissive: '#10b981', emissiveIntensity: 0.42 });
-    const cableMat = new MeshStandardMaterial({ color: '#34d399', roughness: 0.28, metalness: 0.55, emissive: '#10b981', emissiveIntensity: 0.55 });
+    const accentMat = new MeshStandardMaterial({ color: '#a6ff00', roughness: 0.3, metalness: 0.28, emissive: '#6ca600', emissiveIntensity: 0.42 });
+    const cableMat = new MeshStandardMaterial({ color: '#a6ff00', roughness: 0.28, metalness: 0.45, emissive: '#6ca600', emissiveIntensity: 0.52 });
     const bioRingMat = new MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.85 });
     const bioBoneMat = new MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.9 });
     disposables.m.push(frameMat, padMat, chromeMat, plateMat, accentMat, cableMat, bioRingMat, bioBoneMat);
@@ -626,7 +626,7 @@ export const Exercise3DThreeCanvas: React.FC<Exercise3DThreeCanvasProps> = ({
     if (curvePts.length >= 2) {
       const curve = new CatmullRomCurve3(curvePts);
       const tubeGeo = new TubeGeometry(curve, 36, 0.0085, 8, false);
-      const tubeMat = new MeshBasicMaterial({ color: '#2ed996', transparent: true, opacity: 0.68 });
+      const tubeMat = new MeshBasicMaterial({ color: '#a6ff00', transparent: true, opacity: 0.72 });
       disposables.g.push(tubeGeo);
       disposables.m.push(tubeMat);
       scene.add(new Mesh(tubeGeo, tubeMat));
@@ -753,10 +753,10 @@ export const Exercise3DThreeCanvas: React.FC<Exercise3DThreeCanvasProps> = ({
               envMapIntensity: 1.18,
             });
             jointsMat = new MeshStandardMaterial({
-              color: '#1e293b',
-              metalness: 0.72,
+              color: '#17191f',
+              metalness: 0.74,
               roughness: 0.28,
-              emissive: '#064e3b',
+              emissive: '#263b00',
               emissiveIntensity: 0.38,
             });
             disposables.m.push(surfaceMat, jointsMat);
@@ -961,12 +961,12 @@ export const Exercise3DThreeCanvas: React.FC<Exercise3DThreeCanvasProps> = ({
         const keyStr = `${pr.layerMode}-${pr.showMuscles ? 1 : 0}-${cQuant}`;
         if (keyStr !== lastColorKey && pMaskArr && sMaskArr && colorAttr) {
           lastColorKey = keyStr;
-          const baseR = isAnatomy ? 0.12 : 0.56;
-          const baseG = isAnatomy ? 0.15 : 0.62;
-          const baseB = isAnatomy ? 0.21 : 0.72;
-          const pR = 0.06 + contraction * 0.94;
-          const pG = 0.76 - contraction * 0.56;
-          const pB = 0.52 - contraction * 0.19;
+          const baseR = isAnatomy ? 0.08 : 0.42;
+          const baseG = isAnatomy ? 0.09 : 0.46;
+          const baseB = isAnatomy ? 0.11 : 0.52;
+          const pR = 0.65 + contraction * 0.21;
+          const pG = 1.0;
+          const pB = contraction * 0.25;
           const showM = pr.showMuscles || isAnatomy;
           const arr = colorAttr.array as Float32Array;
           for (let i = 0; i < pMaskArr.length; i++) {

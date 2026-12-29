@@ -178,7 +178,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <button
             type="button"
             onClick={() => onNavigate('profile')}
-            className="flex items-center gap-2 rounded-lg border border-white/[0.08] bg-[#141418] px-3 py-1.5 text-xs font-medium text-zinc-200 hover:border-white/[0.16] transition"
+            className="flex items-center gap-2 rounded-lg border border-white/[0.08] bg-[#121215] px-3 py-1.5 text-xs font-medium text-zinc-200 hover:border-white/[0.16] transition"
           >
             <Sliders className="h-3.5 w-3.5 text-zinc-400" />
             <span>{activeGym.name}</span>
@@ -189,7 +189,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <button
             type="button"
             onClick={onOpenGenerator}
-            className="flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#141418] px-3 py-1.5 text-xs font-medium text-zinc-200 hover:border-white/[0.16] transition"
+            className="flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#121215] px-3 py-1.5 text-xs font-medium text-zinc-200 hover:border-white/[0.16] transition"
           >
             <Wand2 className="h-3.5 w-3.5 text-zinc-400" />
             Program Üret
@@ -198,7 +198,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       </div>
 
       {isClosedToday && (
-        <div className="flex items-center gap-2.5 rounded-xl border border-amber-500/25 bg-[#141418] px-4 py-2.5 text-xs text-amber-200/90">
+        <div className="flex items-center gap-2.5 rounded-xl border border-amber-500/25 bg-[#121215] px-4 py-2.5 text-xs text-amber-200/90">
           <CalendarOff className="h-4 w-4 shrink-0 text-amber-400" />
           <span>
             Bugün {todayWeekday}: {activeGym.name} kapalı görünüyor ({activeGym.hours}). Ev profiline geçebilir veya dinlenme günü yapabilirsin.
@@ -207,7 +207,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       )}
 
       {showPwaHint && (
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#141418] px-4 py-2.5 text-xs text-zinc-300">
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#121215] px-4 py-2.5 text-xs text-zinc-300">
           <div className="flex items-center gap-2">
             <Smartphone className="h-4 w-4 shrink-0 text-zinc-400" />
             <span>
@@ -232,12 +232,79 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       )}
 
+      {/* Whoop Readiness Ring Hero Card */}
+      <div className="rounded-2xl border border-white/[0.08] bg-[#121215] p-5">
+        <div className="flex items-center gap-5">
+          {(() => {
+            const pct = Math.max(0, Math.min(100, seReadiness.score));
+            const r = 40;
+            const c = 2 * Math.PI * r;
+            const strokeColor =
+              seReadiness.tier === 'Tam Yük'
+                ? '#A6FF00'
+                : seReadiness.tier === 'Kontrollü'
+                ? '#FF9F0A'
+                : '#FF453A';
+            return (
+              <div className="relative flex h-24 w-24 shrink-0 items-center justify-center">
+                <svg className="h-24 w-24 -rotate-90" viewBox="0 0 96 96">
+                  <circle cx="48" cy="48" r={r} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="8" />
+                  <circle
+                    cx="48"
+                    cy="48"
+                    r={r}
+                    fill="none"
+                    stroke={strokeColor}
+                    strokeWidth="8"
+                    strokeLinecap="round"
+                    strokeDasharray={c}
+                    strokeDashoffset={c * (1 - pct / 100)}
+                  />
+                </svg>
+                <div className="absolute inset-0 flex flex-col items-center justify-center">
+                  <span className="font-mono text-2xl font-bold leading-none text-white tabular-nums">{seReadiness.score}</span>
+                  <span className="mt-0.5 text-[9px] font-semibold uppercase tracking-wider text-zinc-500">hazırlık</span>
+                </div>
+              </div>
+            );
+          })()}
+
+          <div className="min-w-0 flex-1 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-lg font-bold text-white">{seReadiness.tier}</span>
+              <div className="flex items-center gap-1.5">
+                {onUpdateWatchReadiness && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setHrvInput(readinessData.hrvMs);
+                      setRhrInput(readinessData.restingHrBpm);
+                      setSleepInput(readinessData.sleepHours);
+                      setEditingReadiness((v) => !v);
+                    }}
+                    className="rounded-full border border-white/[0.08] bg-[#1e1e22] px-3 py-1 text-[11px] font-semibold text-zinc-200 hover:border-white/20"
+                  >
+                    {editingReadiness ? 'Kapat' : 'Düzenle'}
+                  </button>
+                )}
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-1.5 font-mono text-[11px] tabular-nums">
+              <span className="rounded-full bg-[#1e1e22] px-2.5 py-0.5 text-zinc-200">HRV {readinessData.hrvMs}</span>
+              <span className="rounded-full bg-[#1e1e22] px-2.5 py-0.5 text-zinc-200">Nabız {readinessData.restingHrBpm}</span>
+              <span className="rounded-full bg-[#1e1e22] px-2.5 py-0.5 text-zinc-200">{readinessData.sleepHours} sa</span>
+            </div>
+            <p className="text-xs text-zinc-400">{seReadiness.coachNoteTR}</p>
+          </div>
+        </div>
+      </div>
+
       {/* Next Workout Card */}
-      <div className="rounded-2xl border border-white/[0.08] bg-[#141418] p-5 sm:p-6">
+      <div className="rounded-2xl border border-white/[0.08] bg-[#121215] p-5 sm:p-6">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-400">
-              <span className="font-medium text-emerald-400">{activeProgram.name}</span>
+              <span className="font-medium text-[#A6FF00]">{activeProgram.name}</span>
               <span className="text-zinc-600">·</span>
               <span className="flex items-center gap-1 font-mono tabular-nums">
                 <Clock className="h-3.5 w-3.5" />~{nextDay.estimatedMinutes} dk
@@ -277,8 +344,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     onClick={() => onOpenExerciseDetail(ex.id)}
                     className={`rounded-md border px-2.5 py-1 text-[11px] transition hover:border-white/25 ${
                       avail
-                        ? 'border-white/[0.08] bg-[#0c0c0f] text-zinc-200'
-                        : 'border-amber-500/30 bg-[#0c0c0f] text-amber-200/90'
+                        ? 'border-white/[0.08] bg-[#09090b] text-zinc-200'
+                        : 'border-amber-500/30 bg-[#09090b] text-amber-200/90'
                     }`}
                   >
                     {ex.name.split('(')[0].trim()} · {pe.targetSets}×{pe.targetReps}
@@ -293,7 +360,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate('workout')}
-                className="flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-5 py-3 text-sm font-semibold text-black hover:bg-emerald-400 transition active:scale-[0.98]"
+                className="flex items-center justify-center gap-2 rounded-xl bg-[#A6FF00] px-5 py-3 text-sm font-semibold text-black hover:bg-[#A6FF00] transition active:scale-[0.98]"
               >
                 <Zap className="h-4 w-4 fill-current" />
                 Antrenmana Dön
@@ -302,7 +369,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <button
                 type="button"
                 onClick={() => onStartDay(activeProgram.id, nextDay)}
-                className="flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-5 py-3 text-sm font-semibold text-black hover:bg-emerald-400 transition active:scale-[0.98]"
+                className="flex items-center justify-center gap-2 rounded-xl bg-[#A6FF00] px-5 py-3 text-sm font-semibold text-black hover:bg-[#A6FF00] transition active:scale-[0.98]"
               >
                 <Play className="h-4 w-4 fill-current" />
                 Antrenmanı Başlat
@@ -311,7 +378,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <button
               type="button"
               onClick={onOpenWatch}
-              className="flex items-center justify-center gap-2 rounded-xl border border-white/[0.08] bg-[#0c0c0f] px-5 py-2.5 text-sm font-medium text-zinc-200 hover:border-white/20 transition"
+              className="flex items-center justify-center gap-2 rounded-xl border border-white/[0.08] bg-[#09090b] px-5 py-2.5 text-sm font-medium text-zinc-200 hover:border-white/20 transition"
             >
               <Watch className="h-4 w-4 text-zinc-400" />
               Watch SE
@@ -322,7 +389,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
       {/* KPI Strip */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="rounded-xl border border-white/[0.08] bg-[#141418] p-4">
+        <div className="rounded-xl border border-white/[0.08] bg-[#121215] p-4">
           <div className="flex items-center justify-between text-xs text-zinc-400">
             <span>Bu Hafta</span>
             <Flame className="h-3.5 w-3.5 text-zinc-500" />
@@ -336,7 +403,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <button
           type="button"
           onClick={() => onNavigate('progress')}
-          className="rounded-xl border border-white/[0.08] bg-[#141418] p-4 text-left hover:border-white/[0.16] transition"
+          className="rounded-xl border border-white/[0.08] bg-[#121215] p-4 text-left hover:border-white/[0.16] transition"
         >
           <div className="flex items-center justify-between text-xs text-zinc-400">
             <span>Optimal Kas</span>
@@ -345,10 +412,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div className="mt-2 font-mono text-2xl font-semibold tabular-nums text-white">
             {optimalMuscles} <span className="text-xs font-normal text-zinc-500">/ 17</span>
           </div>
-          <p className="mt-1 text-[11px] text-emerald-400/90">Hacim haritası →</p>
+          <p className="mt-1 text-[11px] text-[#A6FF00]/90">Hacim haritası →</p>
         </button>
 
-        <div className="rounded-xl border border-white/[0.08] bg-[#141418] p-4">
+        <div className="rounded-xl border border-white/[0.08] bg-[#121215] p-4">
           <div className="flex items-center justify-between text-xs text-zinc-400">
             <span>Protein</span>
             <span className="font-mono text-[11px] tabular-nums text-zinc-500">{proPct}%</span>
@@ -358,11 +425,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <span className="text-xs font-normal text-zinc-500"> / {state.nutritionTargets.proteinG}g</span>
           </div>
           <div className="mt-2.5 h-1 w-full rounded-full bg-white/[0.06] overflow-hidden">
-            <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${proPct}%` }} />
+            <div className="h-full rounded-full bg-[#A6FF00] transition-all" style={{ width: `${proPct}%` }} />
           </div>
         </div>
 
-        <div className="rounded-xl border border-white/[0.08] bg-[#141418] p-4">
+        <div className="rounded-xl border border-white/[0.08] bg-[#121215] p-4">
           <div className="flex items-center justify-between text-xs text-zinc-400">
             <span>Su</span>
             <Droplets className="h-3.5 w-3.5 text-zinc-500" />
@@ -380,7 +447,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       {/* Readiness, Mesocycle & Recovery Row */}
       <div className="grid gap-3 lg:grid-cols-3">
         {/* Watch SE Readiness */}
-        <div className="rounded-xl border border-white/[0.08] bg-[#141418] p-4 flex flex-col justify-between space-y-3">
+        <div className="rounded-xl border border-white/[0.08] bg-[#121215] p-4 flex flex-col justify-between space-y-3">
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -391,7 +458,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <span className="text-lg font-semibold text-white">{seReadiness.score}</span>
                 <span className={`text-[11px] font-medium ${
                   seReadiness.tier === 'Tam Yük'
-                    ? 'text-emerald-400'
+                    ? 'text-[#A6FF00]'
                     : seReadiness.tier === 'Kontrollü'
                     ? 'text-amber-400'
                     : 'text-rose-400'
@@ -408,8 +475,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             {stressWarning.level !== 'normal' && (
               <div className={`rounded-lg border px-2.5 py-1.5 text-[11px] ${
                 stressWarning.level === 'alert'
-                  ? 'border-rose-500/30 bg-[#0c0c0f] text-rose-300'
-                  : 'border-amber-500/30 bg-[#0c0c0f] text-amber-300'
+                  ? 'border-rose-500/30 bg-[#09090b] text-rose-300'
+                  : 'border-amber-500/30 bg-[#09090b] text-amber-300'
               }`}>
                 <strong className="font-semibold">{stressWarning.titleTR}:</strong> {stressWarning.adviceTR}
               </div>
@@ -426,7 +493,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   setSleepInput(readinessData.sleepHours);
                   setEditingReadiness((v) => !v);
                 }}
-                className="flex-1 rounded-lg border border-white/[0.08] bg-[#0c0c0f] py-1.5 text-[11px] font-medium text-zinc-200 hover:border-white/20 transition"
+                className="flex-1 rounded-lg border border-white/[0.08] bg-[#09090b] py-1.5 text-[11px] font-medium text-zinc-200 hover:border-white/20 transition"
               >
                 {editingReadiness ? 'Kapat' : 'Veri Gir'}
               </button>
@@ -434,7 +501,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <button
               type="button"
               onClick={onOpenWatch}
-              className="rounded-lg border border-white/[0.08] bg-[#0c0c0f] px-3 py-1.5 text-[11px] font-medium text-zinc-300 hover:border-white/20 transition"
+              className="rounded-lg border border-white/[0.08] bg-[#09090b] px-3 py-1.5 text-[11px] font-medium text-zinc-300 hover:border-white/20 transition"
             >
               SE Pro
             </button>
@@ -463,7 +530,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   max="180"
                   value={hrvInput}
                   onChange={(e) => setHrvInput(Number(e.target.value))}
-                  className="w-full rounded-lg border border-white/[0.08] bg-[#0c0c0f] px-2 py-1.5 text-xs text-white focus:border-emerald-500/60 focus:outline-none"
+                  className="w-full rounded-lg border border-white/[0.08] bg-[#09090b] px-2 py-1.5 text-xs text-white focus:border-emerald-500/60 focus:outline-none"
                 />
               </label>
               <label className="space-y-1 text-[10px] text-zinc-500">
@@ -474,7 +541,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   max="120"
                   value={rhrInput}
                   onChange={(e) => setRhrInput(Number(e.target.value))}
-                  className="w-full rounded-lg border border-white/[0.08] bg-[#0c0c0f] px-2 py-1.5 text-xs text-white focus:border-emerald-500/60 focus:outline-none"
+                  className="w-full rounded-lg border border-white/[0.08] bg-[#09090b] px-2 py-1.5 text-xs text-white focus:border-emerald-500/60 focus:outline-none"
                 />
               </label>
               <label className="space-y-1 text-[10px] text-zinc-500">
@@ -486,13 +553,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   max="14"
                   value={sleepInput}
                   onChange={(e) => setSleepInput(Number(e.target.value))}
-                  className="w-full rounded-lg border border-white/[0.08] bg-[#0c0c0f] px-2 py-1.5 text-xs text-white focus:border-emerald-500/60 focus:outline-none"
+                  className="w-full rounded-lg border border-white/[0.08] bg-[#09090b] px-2 py-1.5 text-xs text-white focus:border-emerald-500/60 focus:outline-none"
                 />
               </label>
               <div className="flex items-end">
                 <button
                   type="submit"
-                  className="w-full rounded-lg bg-emerald-500 py-1.5 text-xs font-semibold text-black hover:bg-emerald-400"
+                  className="w-full rounded-lg bg-[#A6FF00] py-1.5 text-xs font-semibold text-black hover:bg-[#A6FF00]"
                 >
                   Kaydet
                 </button>
@@ -502,21 +569,21 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
 
         {/* Mesocycle & Deload */}
-        <div className="rounded-xl border border-white/[0.08] bg-[#141418] p-4 flex flex-col justify-between space-y-3">
+        <div className="rounded-xl border border-white/[0.08] bg-[#121215] p-4 flex flex-col justify-between space-y-3">
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-xs">
               <span className="font-semibold text-white">
                 Mezösiklus · H{state.mesocycle.currentWeek}/{state.mesocycle.totalWeeks}
               </span>
               <span className={`text-[11px] font-medium ${
-                state.mesocycle.isDeloadActive ? 'text-amber-400' : 'text-emerald-400'
+                state.mesocycle.isDeloadActive ? 'text-amber-400' : 'text-[#A6FF00]'
               }`}>
                 {mesoPrescription.phaseLabel}
               </span>
             </div>
             <p className="text-[11px] leading-relaxed text-zinc-400">{mesoPrescription.coachNoteTR}</p>
             {deloadSignal.recommended && !state.mesocycle.isDeloadActive && (
-              <p className="rounded-lg border border-amber-500/25 bg-[#0c0c0f] px-2.5 py-1.5 text-[11px] text-amber-300/90">
+              <p className="rounded-lg border border-amber-500/25 bg-[#09090b] px-2.5 py-1.5 text-[11px] text-amber-300/90">
                 {deloadSignal.reasonTR}
               </p>
             )}
@@ -530,7 +597,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   currentWeek: (state.mesocycle.currentWeek % state.mesocycle.totalWeeks) + 1,
                 })
               }
-              className="flex-1 rounded-lg border border-white/[0.08] bg-[#0c0c0f] py-1.5 text-[11px] font-medium text-zinc-200 hover:border-white/20 transition"
+              className="flex-1 rounded-lg border border-white/[0.08] bg-[#09090b] py-1.5 text-[11px] font-medium text-zinc-200 hover:border-white/20 transition"
             >
               Sonraki Hafta →
             </button>
@@ -545,7 +612,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               className={`rounded-lg border px-3 py-1.5 text-[11px] font-medium transition ${
                 state.mesocycle.isDeloadActive
                   ? 'border-amber-500/40 bg-amber-500/10 text-amber-300'
-                  : 'border-white/[0.08] bg-[#0c0c0f] text-zinc-400 hover:text-zinc-200'
+                  : 'border-white/[0.08] bg-[#09090b] text-zinc-400 hover:text-zinc-200'
               }`}
             >
               {state.mesocycle.isDeloadActive ? 'Deload Açık' : 'Deload'}
@@ -554,12 +621,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
 
         {/* Recovery Recommendation */}
-        <div className="rounded-xl border border-white/[0.08] bg-[#141418] p-4 flex flex-col justify-between space-y-3">
+        <div className="rounded-xl border border-white/[0.08] bg-[#121215] p-4 flex flex-col justify-between space-y-3">
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-xs">
               <span className="font-semibold text-white">Önerilen Gün</span>
               {bestDay && (
-                <span className="font-mono text-[11px] font-medium tabular-nums text-emerald-400">
+                <span className="font-mono text-[11px] font-medium tabular-nums text-[#A6FF00]">
                   %{bestDay.avgReadiness} hazır
                 </span>
               )}
@@ -575,7 +642,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <button
               type="button"
               onClick={() => onStartDay(activeProgram.id, bestDay.day)}
-              className="w-full rounded-lg border border-white/[0.08] bg-[#0c0c0f] py-1.5 text-[11px] font-medium text-emerald-400 hover:border-emerald-500/40 transition"
+              className="w-full rounded-lg border border-white/[0.08] bg-[#09090b] py-1.5 text-[11px] font-medium text-[#A6FF00] hover:border-[#A6FF00]/40 transition"
             >
               Önerilen Günü Başlat
             </button>
@@ -584,7 +651,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       </div>
 
       {/* Collapsible Quick Log Strip */}
-      <div className="rounded-xl border border-white/[0.08] bg-[#141418]">
+      <div className="rounded-xl border border-white/[0.08] bg-[#121215]">
         <button
           type="button"
           onClick={() => setQuickLogOpen((v) => !v)}
@@ -597,7 +664,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
           <div className="flex items-center gap-2">
             {recoveryNotice && (
-              <span className="text-[11px] font-medium text-emerald-400">{recoveryNotice}</span>
+              <span className="text-[11px] font-medium text-[#A6FF00]">{recoveryNotice}</span>
             )}
             {quickLogOpen ? (
               <ChevronUp className="h-4 w-4 text-zinc-500" />
@@ -621,7 +688,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   step={2}
                   value={swimLapsInput}
                   onChange={(e) => setSwimLapsInput(Number(e.target.value))}
-                  className="flex-1 accent-emerald-500"
+                  className="flex-1 accent-[#A6FF00]"
                 />
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -642,7 +709,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     setRecoveryNotice(`+${meters}m havuz kaydedildi`);
                     setTimeout(() => setRecoveryNotice(null), 2500);
                   }}
-                  className="rounded-lg bg-emerald-500 px-3 py-1.5 text-[11px] font-semibold text-black hover:bg-emerald-400"
+                  className="rounded-lg bg-[#A6FF00] px-3 py-1.5 text-[11px] font-semibold text-black hover:bg-[#A6FF00]"
                 >
                   + Havuz
                 </button>
@@ -660,7 +727,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     setRecoveryNotice('+12 dk sauna kaydedildi');
                     setTimeout(() => setRecoveryNotice(null), 2500);
                   }}
-                  className="rounded-lg border border-white/[0.08] bg-[#0c0c0f] px-3 py-1.5 text-[11px] font-medium text-zinc-200 hover:border-white/20"
+                  className="rounded-lg border border-white/[0.08] bg-[#09090b] px-3 py-1.5 text-[11px] font-medium text-zinc-200 hover:border-white/20"
                 >
                   +12d Sauna
                 </button>
@@ -678,7 +745,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     setRecoveryNotice('+45 dk Reformer kaydedildi');
                     setTimeout(() => setRecoveryNotice(null), 2500);
                   }}
-                  className="rounded-lg border border-white/[0.08] bg-[#0c0c0f] px-3 py-1.5 text-[11px] font-medium text-zinc-200 hover:border-white/20"
+                  className="rounded-lg border border-white/[0.08] bg-[#09090b] px-3 py-1.5 text-[11px] font-medium text-zinc-200 hover:border-white/20"
                 >
                   +45d Reformer
                 </button>
@@ -687,8 +754,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   onClick={() => setTabataOpen((v) => !v)}
                   className={`rounded-lg border px-3 py-1.5 text-[11px] font-medium transition ${
                     tabataOpen
-                      ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-                      : 'border-white/[0.08] bg-[#0c0c0f] text-zinc-200 hover:border-white/20'
+                      ? 'border-[#A6FF00]/45 bg-[#A6FF00]/12 text-[#A6FF00]'
+                      : 'border-white/[0.08] bg-[#09090b] text-zinc-200 hover:border-white/20'
                   }`}
                 >
                   Tabata 4d
@@ -697,12 +764,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </div>
 
             {tabataOpen && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/[0.08] bg-[#0c0c0f] px-3 py-2.5 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/[0.08] bg-[#09090b] px-3 py-2.5 text-xs">
                 <div className="flex items-center gap-3">
                   <span className="font-medium text-white">Tur {tabataState.round}/8</span>
                   <span className={`font-medium ${
                     tabataState.phase === 'work'
-                      ? 'text-emerald-400'
+                      ? 'text-[#A6FF00]'
                       : tabataState.phase === 'rest'
                       ? 'text-amber-400'
                       : 'text-zinc-400'
@@ -719,7 +786,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       if (tabataState.phase === 'done') setTabataSec(0);
                       setTabataRunning((r) => !r);
                     }}
-                    className="rounded-md bg-emerald-500 px-2.5 py-1 text-[11px] font-semibold text-black hover:bg-emerald-400"
+                    className="rounded-md bg-[#A6FF00] px-2.5 py-1 text-[11px] font-semibold text-black hover:bg-[#A6FF00]"
                   >
                     {tabataRunning ? 'Duraklat' : 'Başlat'}
                   </button>
@@ -741,7 +808,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       </div>
 
       {/* Program Days */}
-      <div className="rounded-2xl border border-white/[0.08] bg-[#141418] p-5">
+      <div className="rounded-2xl border border-white/[0.08] bg-[#121215] p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-sm font-semibold text-white">Program Günleri</h3>
@@ -758,13 +825,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               key={day.id}
               className={`flex flex-col justify-between rounded-xl border p-3.5 transition ${
                 idx === dayIdx
-                  ? 'border-emerald-500/40 bg-[#0c0c0f]'
-                  : 'border-white/[0.06] bg-[#0c0c0f] hover:border-white/[0.16]'
+                  ? 'border-[#A6FF00]/45 bg-[#09090b]'
+                  : 'border-white/[0.06] bg-[#09090b] hover:border-white/[0.16]'
               }`}
             >
               <div>
                 <div className="flex items-center justify-between text-[11px]">
-                  <span className={idx === dayIdx ? 'font-medium text-emerald-400' : 'text-zinc-500'}>
+                  <span className={idx === dayIdx ? 'font-medium text-[#A6FF00]' : 'text-zinc-500'}>
                     {idx === dayIdx ? 'Sıradaki' : day.weekdayLabel || `Gün ${idx + 1}`}
                   </span>
                   <span className="font-mono tabular-nums text-zinc-500">~{day.estimatedMinutes} dk</span>
@@ -775,7 +842,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <button
                 type="button"
                 onClick={() => onStartDay(activeProgram.id, day)}
-                className="mt-3.5 flex w-full items-center justify-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#141418] py-1.5 text-xs font-medium text-zinc-200 hover:bg-emerald-500 hover:text-black hover:border-emerald-500 transition"
+                className="mt-3.5 flex w-full items-center justify-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#121215] py-1.5 text-xs font-medium text-zinc-200 hover:bg-[#A6FF00] hover:text-black hover:border-[#A6FF00] transition"
               >
                 <Play className="h-3 w-3" />
                 Başlat

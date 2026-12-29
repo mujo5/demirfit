@@ -12,7 +12,7 @@ struct ExerciseDetailView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Exercise3DModelCard(exercise: exercise, height: 340)
+                ExerciseStageView(exercise: exercise, height: 340)
 
                 // Clean single metadata line
                 VStack(alignment: .leading, spacing: 4) {

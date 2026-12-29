@@ -16,7 +16,7 @@ struct DemirFitLiveActivityWidget: Widget {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(context.attributes.workoutName)
                         .font(.caption2.weight(.semibold))
-                        .foregroundStyle(Color(red: 0.063, green: 0.725, blue: 0.506))
+                        .foregroundStyle(Color(red: 0.651, green: 1.0, blue: 0.0))
                     Text(context.state.exerciseName)
                         .font(.subheadline.bold())
                         .foregroundStyle(.white)
@@ -82,7 +82,7 @@ struct DemirFitLiveActivityWidget: Widget {
                 }
             } compactLeading: {
                 Image(systemName: "dumbbell.fill")
-                    .foregroundStyle(Color(red: 0.063, green: 0.725, blue: 0.506))
+                    .foregroundStyle(Color(red: 0.651, green: 1.0, blue: 0.0))
             } compactTrailing: {
                 if let restEnd = context.state.restEndDate, restEnd > Date() {
                     Text(timerInterval: Date()...restEnd, countsDown: true)
@@ -95,7 +95,7 @@ struct DemirFitLiveActivityWidget: Widget {
                 }
             } minimal: {
                 Image(systemName: "dumbbell.fill")
-                    .foregroundStyle(Color(red: 0.063, green: 0.725, blue: 0.506))
+                    .foregroundStyle(Color(red: 0.651, green: 1.0, blue: 0.0))
             }
         }
     }

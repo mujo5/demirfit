@@ -28,6 +28,8 @@ struct ActiveWorkoutView: View {
     @State private var addOnlyAvailable = true
     @State private var showSummary = false
     @State private var addedHydration = false
+    @State private var focusMode = false
+    @State private var focusExerciseIndex = 0
     @State private var nowDate = Date()
 
     private let elapsedTimer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
@@ -47,23 +49,28 @@ struct ActiveWorkoutView: View {
                             inlineAlert("Tansiyon \(bp.systolic)/\(bp.diastolic): Nefesi kilitleme, RPE ≤ 8.", color: DemirTheme.danger)
                         }
 
-                        ForEach(Array(workout.exercises.enumerated()), id: \.element.id) { exIdx, exLog in
-                            if let ex = store.catalog.exerciseById[exLog.exerciseId] {
-                                exerciseCard(exLog: exLog, exercise: ex, index: exIdx, total: workout.exercises.count)
+                        if focusMode, !workout.exercises.isEmpty {
+                            let safeIdx = min(focusExerciseIndex, workout.exercises.count - 1)
+                            focusModeView(workout: workout, index: safeIdx)
+                        } else {
+                            ForEach(Array(workout.exercises.enumerated()), id: \.element.id) { exIdx, exLog in
+                                if let ex = store.catalog.exerciseById[exLog.exerciseId] {
+                                    exerciseCard(exLog: exLog, exercise: ex, index: exIdx, total: workout.exercises.count)
+                                }
                             }
-                        }
 
-                        Button {
-                            showAddExercise = true
-                        } label: {
-                            Label("Hareket Ekle", systemImage: "plus")
-                                .font(.subheadline.weight(.semibold))
-                                .frame(maxWidth: .infinity)
-                                .frame(minHeight: 48)
-                                .background(DemirTheme.surface)
-                                .foregroundStyle(DemirTheme.accent)
-                                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(DemirTheme.hairline, lineWidth: 1))
+                            Button {
+                                showAddExercise = true
+                            } label: {
+                                Label("Hareket Ekle", systemImage: "plus")
+                                    .font(.subheadline.weight(.semibold))
+                                    .frame(maxWidth: .infinity)
+                                    .frame(minHeight: 48)
+                                    .background(DemirTheme.surface)
+                                    .foregroundStyle(DemirTheme.accent)
+                                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(DemirTheme.hairline, lineWidth: 1))
+                            }
                         }
                     }
                     .padding(16)
@@ -79,7 +86,16 @@ struct ActiveWorkoutView: View {
                 .navigationTitle(workout.name)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    ToolbarItem(placement: .topBarTrailing) {
+                    ToolbarItemGroup(placement: .topBarTrailing) {
+                        Button {
+                            DemirTheme.hapticLight()
+                            withAnimation(DemirTheme.crispSpring) {
+                                focusMode.toggle()
+                            }
+                        } label: {
+                            Image(systemName: focusMode ? "list.bullet" : "viewfinder")
+                                .foregroundStyle(focusMode ? DemirTheme.accent : DemirTheme.neutralText)
+                        }
                         Menu {
                             Button {
                                 store.voiceCoachEnabled.toggle()
@@ -242,12 +258,175 @@ struct ActiveWorkoutView: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
-        .background(DemirTheme.surfaceElevated)
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(DemirTheme.accent.opacity(0.4), lineWidth: 1)
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .stroke(DemirTheme.accent.opacity(0.45), lineWidth: 1)
         )
+    }
+
+    @ViewBuilder
+    private func focusModeView(workout: WorkoutSession, index: Int) -> some View {
+        let exLog = workout.exercises[index]
+        if let exercise = store.catalog.exerciseById[exLog.exerciseId] {
+            let activeSetIdx = exLog.sets.firstIndex(where: { !$0.completed }) ?? max(0, exLog.sets.count - 1)
+            let activeSet = exLog.sets[activeSetIdx]
+            let prevSets = store.previousWorkingSets(for: exercise.id)
+            let prevSet = prevSets.indices.contains(activeSetIdx) ? prevSets[activeSetIdx] : nil
+
+            VStack(spacing: 14) {
+                HStack {
+                    Button {
+                        DemirTheme.hapticLight()
+                        withAnimation(DemirTheme.crispSpring) {
+                            focusExerciseIndex = max(0, index - 1)
+                        }
+                    } label: {
+                        Label("Önceki", systemImage: "chevron.left")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(index == 0 ? DemirTheme.secondaryText.opacity(0.4) : DemirTheme.neutralText)
+                    }
+                    .disabled(index == 0)
+
+                    Spacer()
+
+                    Text("\(index + 1) / \(workout.exercises.count)")
+                        .font(DemirTheme.metricFont(13, weight: .bold))
+                        .foregroundStyle(DemirTheme.accent)
+
+                    Spacer()
+
+                    Button {
+                        DemirTheme.hapticLight()
+                        withAnimation(DemirTheme.crispSpring) {
+                            focusExerciseIndex = min(workout.exercises.count - 1, index + 1)
+                        }
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text("Sonraki")
+                            Image(systemName: "chevron.right")
+                        }
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(index >= workout.exercises.count - 1 ? DemirTheme.secondaryText.opacity(0.4) : DemirTheme.neutralText)
+                    }
+                    .disabled(index >= workout.exercises.count - 1)
+                }
+                .padding(.horizontal, 4)
+
+                Text(exercise.name)
+                    .font(.title3.weight(.bold))
+                    .foregroundStyle(DemirTheme.neutralText)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                ExerciseStageView(exercise: exercise, height: 240)
+
+                DemirCard(padding: 18, cornerRadius: 20) {
+                    HStack {
+                        Text("SET \(activeSetIdx + 1) / \(exLog.sets.count)")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(DemirTheme.accent)
+                        Spacer()
+                        HStack(spacing: 6) {
+                            ForEach(Array(exLog.sets.enumerated()), id: \.element.id) { sIdx, st in
+                                Circle()
+                                    .fill(st.completed ? DemirTheme.accent : (sIdx == activeSetIdx ? Color.white : Color.white.opacity(0.18)))
+                                    .frame(width: sIdx == activeSetIdx ? 10 : 7, height: sIdx == activeSetIdx ? 10 : 7)
+                            }
+                        }
+                    }
+
+                    if let prev = prevSet, !activeSet.completed {
+                        Button {
+                            store.copyPreviousSet(exerciseLogId: exLog.id, setIndex: activeSetIdx)
+                        } label: {
+                            Text("Önceki: \(formatKg(prev.weight)) kg × \(prev.reps)  (Uygula)")
+                                .font(.caption.weight(.semibold).monospacedDigit())
+                                .foregroundStyle(DemirTheme.secondaryText)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 5)
+                                .background(DemirTheme.surfaceElevated)
+                                .clipShape(Capsule())
+                        }
+                    }
+
+                    HStack(spacing: 12) {
+                        focusStepperBox(
+                            title: "AĞIRLIK (KG)",
+                            value: formatKg(activeSet.weight),
+                            onMinus: { store.updateSet(exerciseLogId: exLog.id, setId: activeSet.id, weight: activeSet.weight - 2.5) },
+                            onPlus: { store.updateSet(exerciseLogId: exLog.id, setId: activeSet.id, weight: activeSet.weight + 2.5) },
+                            onTapValue: {
+                                editInputText = formatKg(activeSet.weight)
+                                editTarget = SetValueEditTarget(exerciseLogId: exLog.id, setId: activeSet.id, isWeight: true, initialValue: activeSet.weight, title: "Ağırlık (kg)")
+                            }
+                        )
+                        focusStepperBox(
+                            title: "TEKRAR",
+                            value: "\(activeSet.reps)",
+                            onMinus: { store.updateSet(exerciseLogId: exLog.id, setId: activeSet.id, reps: activeSet.reps - 1) },
+                            onPlus: { store.updateSet(exerciseLogId: exLog.id, setId: activeSet.id, reps: activeSet.reps + 1) },
+                            onTapValue: {
+                                editInputText = "\(activeSet.reps)"
+                                editTarget = SetValueEditTarget(exerciseLogId: exLog.id, setId: activeSet.id, isWeight: false, initialValue: Double(activeSet.reps), title: "Tekrar")
+                            }
+                        )
+                    }
+
+                    DemirPrimaryButton(
+                        title: activeSet.completed ? "Set Tamamlandı ✓" : "Seti Tamamla",
+                        systemImage: activeSet.completed ? "checkmark.circle.fill" : "checkmark",
+                        minHeight: 56
+                    ) {
+                        store.toggleSetCompleted(exerciseLogId: exLog.id, setId: activeSet.id)
+                    }
+                }
+            }
+        }
+    }
+
+    private func focusStepperBox(
+        title: String,
+        value: String,
+        onMinus: @escaping () -> Void,
+        onPlus: @escaping () -> Void,
+        onTapValue: @escaping () -> Void
+    ) -> some View {
+        VStack(spacing: 8) {
+            Text(title)
+                .font(.system(size: 10, weight: .bold))
+                .foregroundStyle(DemirTheme.secondaryText)
+            Button(action: onTapValue) {
+                Text(value)
+                    .font(DemirTheme.metricFont(32, weight: .bold))
+                    .foregroundStyle(DemirTheme.neutralText)
+            }
+            HStack(spacing: 8) {
+                Button {
+                    DemirTheme.hapticLight(); onMinus()
+                } label: {
+                    Image(systemName: "minus")
+                        .font(.body.weight(.bold))
+                        .frame(maxWidth: .infinity, minHeight: 40)
+                        .background(DemirTheme.surfaceElevated)
+                        .foregroundStyle(DemirTheme.neutralText)
+                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                }
+                Button {
+                    DemirTheme.hapticLight(); onPlus()
+                } label: {
+                    Image(systemName: "plus")
+                        .font(.body.weight(.bold))
+                        .frame(maxWidth: .infinity, minHeight: 40)
+                        .background(DemirTheme.surfaceElevated)
+                        .foregroundStyle(DemirTheme.neutralText)
+                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                }
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity)
+        .background(Color.black.opacity(0.35))
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
     private var emptyProgramPicker: some View {

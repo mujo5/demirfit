@@ -410,11 +410,11 @@ const ViewerSurface: React.FC<{
           </div>
 
           {/* Single sleek control strip */}
-          <div className="flex items-center gap-2.5 border-t border-white/[0.06] bg-[#141418] px-3 py-2.5">
+          <div className="flex items-center gap-2.5 border-t border-white/[0.06] bg-[#121215] px-3 py-2.5">
             <button
               type="button"
               onClick={() => { setManualPhase(null); setPlaying((v) => !v); }}
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#202025] text-white hover:bg-[#2a2a31]"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#1e1e22] text-white hover:bg-[#2a2a31]"
               title={playing ? 'Duraklat' : 'Oynat'}
             >
               {playing && manualPhase === null ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
@@ -430,7 +430,7 @@ const ViewerSurface: React.FC<{
                 setManualPhase(v / 100);
                 setScrubberVal(v);
               }}
-              className="demir-slider h-1 flex-1 cursor-pointer accent-emerald-500"
+              className="demir-slider h-1 flex-1 cursor-pointer accent-[#A6FF00]"
               aria-label="Hareket fazı"
             />
             <button
