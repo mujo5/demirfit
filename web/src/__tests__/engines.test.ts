@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { ALL_MUSCLES, buildExerciseMap, EQUIPMENT, EXERCISE_MAP, EXERCISES, GYMS, PROGRAMS } from '@/data/catalog';
 import {
   GYM_TEMPLATES,
+  buildCheckInBrief,
   decodeGymFromToken,
   encodeGymToShareUrl,
+  encodeMachineShareUrl,
+  parseScannedQR,
 } from '@/engines/gymSetup';
 import {
   buildWeeklyCoachReport,
@@ -979,5 +982,126 @@ describe('DemirFit Engines', () => {
     expect(decoded!.closedDays).toEqual(['Salı']);
     expect(decoded!.availableEquipmentIds).toEqual(['dumbbell', 'flat_bench', 'barbell']);
     expect(decodeGymFromToken('bad')).toBeNull();
+  });
+
+  it('parses gym QR, machine QR and external turnstile QR fingerprints cleanly', () => {
+    const gym = {
+      id: 'berlika-meram',
+      name: 'Berlika Spor Merkezi',
+      city: 'Konya',
+      address: '',
+      phone: '',
+      sourceUrl: '',
+      hours: '08:00 – 22:00',
+      closedDays: ['Pazartesi'],
+      equipmentBrand: 'Technogym',
+      analysisSummary: 'Test',
+      recoveryAmenities: ['Havuz'],
+      verifiedEquipmentIds: ['leg_press_machine', 'dumbbell'],
+      unverifiedEquipmentIds: [],
+      availableEquipmentIds: ['leg_press_machine', 'dumbbell'],
+      isCustom: false,
+    };
+    const gymUrl = encodeGymToShareUrl(gym, 'https://mujo5.github.io/demirfit/');
+    const parsedGym = parseScannedQR(gymUrl);
+    expect(parsedGym?.kind).toBe('gymShare');
+    if (parsedGym?.kind === 'gymShare') {
+      expect(parsedGym.gym.name).toBe('Berlika Spor Merkezi');
+    }
+
+    const machineUrl = encodeMachineShareUrl('leg_press_machine', 'berlika-meram', 'https://mujo5.github.io/demirfit/');
+    const parsedMachine = parseScannedQR(machineUrl);
+    expect(parsedMachine).toEqual({
+      kind: 'machine',
+      equipmentId: 'leg_press_machine',
+      gymId: 'berlika-meram',
+    });
+
+    const t1 = parseScannedQR('https://gate.example.com/turnstile?card=9981');
+    const t2 = parseScannedQR('https://gate.example.com/turnstile?card=9981');
+    expect(t1?.kind).toBe('externalTurnstile');
+    expect(t1).toEqual(t2);
+    expect(parseScannedQR('   ')).toBeNull();
+  });
+
+  it('builds check-in brief with visit counts, weekly streak and last tonnage', () => {
+    const now = new Date('2026-12-29T10:00:00Z');
+    const lastWeek = new Date(now.getTime() - 7 * 86_400_000);
+    const gym = {
+      id: 'g-brief',
+      name: 'Atletik Kulüp',
+      city: 'Ankara',
+      address: '',
+      phone: '',
+      sourceUrl: '',
+      hours: '07:00 – 23:00',
+      closedDays: [],
+      equipmentBrand: 'Karma',
+      analysisSummary: '',
+      recoveryAmenities: [],
+      verifiedEquipmentIds: ['barbell', 'flat_bench'],
+      unverifiedEquipmentIds: [],
+      availableEquipmentIds: ['barbell', 'flat_bench'],
+      isCustom: true,
+    };
+    const brief = buildCheckInBrief({
+      gym,
+      isNewlyImported: false,
+      checkIns: [
+        {
+          id: 'c1',
+          gymId: gym.id,
+          gymName: gym.name,
+          checkedInAt: lastWeek.toISOString(),
+          dateKey: lastWeek.toISOString().slice(0, 10),
+          source: 'turnstile_qr',
+        },
+        {
+          id: 'c2',
+          gymId: gym.id,
+          gymName: gym.name,
+          checkedInAt: now.toISOString(),
+          dateKey: now.toISOString().slice(0, 10),
+          source: 'qr',
+        },
+      ],
+      sessions: [
+        {
+          id: 's-last',
+          name: 'İtiş A',
+          startedAt: lastWeek.toISOString(),
+          endedAt: lastWeek.toISOString(),
+          durationSeconds: 3000,
+          estimatedCalories: 350,
+          exercises: [
+            {
+              id: 'el1',
+              exerciseId: 'barbell-bench-press',
+              targetReps: '8-10',
+              restSeconds: 120,
+              sets: [
+                { id: 'st1', type: 'N', weight: 80, reps: 8, completed: true },
+                { id: 'st2', type: 'N', weight: 80, reps: 8, completed: true },
+              ],
+            },
+          ],
+        },
+      ],
+      readinessInput: {
+        date: '2026-12-29',
+        hrvMs: 56,
+        restingHrBpm: 58,
+        sleepHours: 7.5,
+      },
+      recommendedDayName: 'Çekiş A',
+      recommendedDayId: 'pull-a',
+      now,
+    });
+    expect(brief.totalVisitsAtGym).toBe(2);
+    expect(brief.monthlyVisits).toBe(2);
+    expect(brief.weeklyStreak).toBeGreaterThanOrEqual(2);
+    expect(brief.lastSessionTonnageKg).toBe(1280);
+    expect(brief.lastSessionName).toBe('İtiş A');
+    expect(brief.recommendedDayName).toBe('Çekiş A');
   });
 });

@@ -15,6 +15,7 @@ import {
   Link2,
   MapPin,
   Phone,
+  QrCode,
   RotateCcw,
   Search,
   ShieldCheck,
@@ -58,6 +59,8 @@ interface GymAnalyzerViewProps {
   onLoadDemoData: () => void;
   onClearData: () => void;
   onImportState: (next: AppState) => void;
+  onOpenQrPoster?: () => void;
+  onOpenQrScanner?: () => void;
 }
 
 export const GymAnalyzerView: React.FC<GymAnalyzerViewProps> = ({
@@ -71,6 +74,8 @@ export const GymAnalyzerView: React.FC<GymAnalyzerViewProps> = ({
   onLoadDemoData,
   onClearData,
   onImportState,
+  onOpenQrPoster,
+  onOpenQrScanner,
 }) => {
   const [subTab, setSubTab] = useState<'gym' | 'analyze' | 'generator'>(initialSubTab);
   const [notice, setNotice] = useState<string | null>(null);
@@ -286,17 +291,37 @@ export const GymAnalyzerView: React.FC<GymAnalyzerViewProps> = ({
             Aktif salon: <strong className="text-[#A6FF00]">{activeGym.name}</strong> ·{' '}
             {activeGym.availableEquipmentIds.length} aktif alet
           </p>
-          <button
-            type="button"
-            onClick={() => {
-              const link = encodeGymToShareUrl(activeGym);
-              navigator.clipboard?.writeText(link).catch(() => {});
-              flash('Paylaşılabilir salon linki panoya kopyalandı!');
-            }}
-            className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-[#A6FF00]/40 bg-[#A6FF00]/10 px-3 py-1.5 text-[11px] font-bold text-[#A6FF00] hover:bg-[#A6FF00]/20"
-          >
-            <Link2 className="h-3.5 w-3.5" /> Salonu Link Olarak Paylaş
-          </button>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                const link = encodeGymToShareUrl(activeGym);
+                navigator.clipboard?.writeText(link).catch(() => {});
+                flash('Paylaşılabilir salon linki panoya kopyalandı!');
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#A6FF00]/40 bg-[#A6FF00]/10 px-3 py-1.5 text-[11px] font-bold text-[#A6FF00] hover:bg-[#A6FF00]/20"
+            >
+              <Link2 className="h-3.5 w-3.5" /> Salonu Link Olarak Paylaş
+            </button>
+            {onOpenQrPoster && (
+              <button
+                type="button"
+                onClick={onOpenQrPoster}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#A6FF00] px-3 py-1.5 text-[11px] font-bold text-black hover:bg-[#b8ff33]"
+              >
+                <QrCode className="h-3.5 w-3.5" /> Salon & Makine QR Kartı
+              </button>
+            )}
+            {onOpenQrScanner && (
+              <button
+                type="button"
+                onClick={onOpenQrScanner}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-[11px] font-semibold text-zinc-200 hover:bg-white/10"
+              >
+                <Camera className="h-3.5 w-3.5" /> QR Okut & Gir
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Sub-tabs */}

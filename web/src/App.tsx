@@ -14,7 +14,8 @@ import { getMesocyclePrescription } from '@/engines/mesocycle';
 import { calculateSEReadiness } from '@/engines/seReadiness';
 import { getAdjustedOverloadSuggestion } from '@/engines/smartCoach';
 import { createEmptyState, createSeedState } from '@/engines/seedData';
-import { decodeGymFromToken } from '@/engines/gymSetup';
+import { buildCheckInBrief, decodeGymFromToken, type GymCheckInBrief } from '@/engines/gymSetup';
+import { recommendAdaptiveNextDay } from '@/engines/smartCoach';
 import { decodeProgramFromToken } from '@/engines/shareProgram';
 import { GymSetupWizardModal } from '@/components/GymSetupWizardModal';
 import { playRestFinishedAlert, playSetCompleteClick } from '@/engines/sound';
@@ -25,6 +26,7 @@ import type {
   AppState,
   CardioRecoveryLog,
   Exercise,
+  GymCheckIn,
   GymFacility,
   MesocycleState,
   NavTab,
@@ -32,6 +34,10 @@ import type {
   ProgramDay,
   WorkoutSession,
 } from '@/types/models';
+
+const GymQRModal = lazy(() =>
+  import('@/components/GymQRModal').then((m) => ({ default: m.GymQRModal })),
+);
 
 const WatchCompanionModal = lazy(() =>
   import('@/components/WatchCompanionModal').then((m) => ({ default: m.WatchCompanionModal })),
@@ -57,6 +63,8 @@ export function App() {
   const [selectedExerciseId, setSelectedExerciseId] = useState<string | null>(null);
   const [watchOpen, setWatchOpen] = useState(false);
   const [wizardOpen, setWizardOpen] = useState(false);
+  const [qrModalOpen, setQrModalOpen] = useState(false);
+  const [qrModalMode, setQrModalMode] = useState<'scan' | 'poster'>('scan');
   const [restRemaining, setRestRemaining] = useState(0);
   const [restFinishedPulse, setRestFinishedPulse] = useState(false);
   const [pendingImportGym, setPendingImportGym] = useState<GymFacility | null>(() => {
@@ -102,6 +110,85 @@ export function App() {
   useEffect(() => {
     saveState(state);
   }, [state]);
+
+  // Support ?machine=<equipmentId> deep link on initial load
+  useEffect(() => {
+    try {
+      const machineId = new URLSearchParams(window.location.search).get('machine');
+      if (!machineId) return;
+      const match = Object.values(exerciseMap).find((e) => e.equipmentId === machineId);
+      if (match) {
+        setSelectedExerciseId(match.id);
+        setTab('library');
+      }
+      const url = new URL(window.location.href);
+      url.searchParams.delete('machine');
+      window.history.replaceState({}, '', url.toString());
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const handleGymCheckIn = (
+    gym: GymFacility,
+    isNewlyImported: boolean,
+    source: GymCheckIn['source'],
+  ): GymCheckInBrief => {
+    const normalized = gym.name.trim().toLocaleLowerCase('tr-TR');
+    const existing = state.savedGyms.find(
+      (g) => g.id === gym.id || g.name.trim().toLocaleLowerCase('tr-TR') === normalized,
+    );
+    const resolvedGym = existing ?? gym;
+    const actuallyNew = !existing && isNewlyImported;
+    const nextGyms = existing ? state.savedGyms : [gym, ...state.savedGyms];
+    const now = new Date();
+    const checkIn: GymCheckIn = {
+      id: `ci-${Date.now()}`,
+      gymId: resolvedGym.id,
+      gymName: resolvedGym.name,
+      checkedInAt: now.toISOString(),
+      dateKey: now.toISOString().slice(0, 10),
+      source,
+    };
+    const nextCheckIns = [checkIn, ...(state.checkIns ?? [])];
+
+    setState((prev) => ({
+      ...prev,
+      savedGyms: nextGyms,
+      activeGymId: resolvedGym.id,
+      gymProfile: {
+        preset: 'custom',
+        name: resolvedGym.name,
+        availableEquipmentIds: [...resolvedGym.availableEquipmentIds],
+      },
+      checkIns: nextCheckIns,
+      hasCompletedSetup: true,
+    }));
+
+    const allProgs = [...state.customPrograms, ...PROGRAMS];
+    const activeProg = allProgs.find((p) => p.id === state.activeProgramId) ?? PROGRAMS[0];
+    const adaptive = recommendAdaptiveNextDay(activeProg, state.sessions, state.watchSEReadiness);
+    return buildCheckInBrief({
+      gym: resolvedGym,
+      isNewlyImported: actuallyNew,
+      checkIns: nextCheckIns,
+      sessions: state.sessions,
+      readinessInput: state.watchSEReadiness,
+      recommendedDayName: adaptive.day.name,
+      recommendedDayId: adaptive.day.id,
+      now,
+    });
+  };
+
+  const handleBindTurnstileQr = (fingerprint: string, gymId: string): GymCheckInBrief | null => {
+    const target = state.savedGyms.find((g) => g.id === gymId);
+    if (!target) return null;
+    setState((prev) => ({
+      ...prev,
+      gymQrBindings: { ...(prev.gymQrBindings ?? {}), [fingerprint]: target.id },
+    }));
+    return handleGymCheckIn(target, false, 'turnstile_qr');
+  };
 
   const exerciseMap = buildExerciseMap(state.customExercises);
 
@@ -523,7 +610,7 @@ export function App() {
                 <button
                   type="button"
                   onClick={() => {
-                    handleSaveGym(pendingImportGym, true);
+                    handleGymCheckIn(pendingImportGym, true, 'deeplink');
                     clearImportGymQuery();
                   }}
                   className="rounded-xl bg-[#A6FF00] px-3 py-1.5 font-bold text-black"
@@ -610,6 +697,10 @@ export function App() {
               onOpenExerciseDetail={openExerciseDetail}
               onOpenGenerator={openGenerator}
               onOpenSetupWizard={() => setWizardOpen(true)}
+              onOpenQrCheckIn={() => {
+                setQrModalMode('scan');
+                setQrModalOpen(true);
+              }}
               onUpdateMesocycle={(mesocycle: MesocycleState) =>
                 setState((prev) => ({ ...prev, mesocycle }))
               }
@@ -782,6 +873,14 @@ export function App() {
                 onLoadDemoData={() => setState(createSeedState())}
                 onClearData={() => setState(createEmptyState())}
                 onImportState={(next) => setState(next)}
+                onOpenQrPoster={() => {
+                  setQrModalMode('poster');
+                  setQrModalOpen(true);
+                }}
+                onOpenQrScanner={() => {
+                  setQrModalMode('scan');
+                  setQrModalOpen(true);
+                }}
               />
             )}
           </Suspense>
@@ -863,6 +962,29 @@ export function App() {
             setTab('dashboard');
           }}
         />
+      )}
+
+      {/* Salon QR Check-In & Poster Modal */}
+      {qrModalOpen && (
+        <Suspense fallback={null}>
+          <GymQRModal
+            open={qrModalOpen}
+            initialMode={qrModalMode}
+            state={state}
+            onClose={() => setQrModalOpen(false)}
+            onGymCheckIn={handleGymCheckIn}
+            onBindTurnstileQr={handleBindTurnstileQr}
+            onOpenMachineExercise={(exId) => openExerciseDetail(exId)}
+            onStartRecommendedDay={(dayId) => {
+              const allProgs = [...state.customPrograms, ...PROGRAMS];
+              const prog = allProgs.find((p) => p.id === state.activeProgramId) ?? PROGRAMS[0];
+              const day = prog.days.find((d) => d.id === dayId) ?? prog.days[0];
+              handleStartDay(prog.id, day);
+            }}
+            onOpenAnalytics={() => setTab('progress')}
+            onOpenWizard={() => setWizardOpen(true)}
+          />
+        </Suspense>
       )}
 
       {/* Apple Watch Companion Modal */}

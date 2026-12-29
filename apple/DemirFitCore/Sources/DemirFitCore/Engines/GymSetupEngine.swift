@@ -78,6 +78,91 @@ public struct GymTextExtractionResult: Sendable, Equatable {
     public let recoveryAmenities: [String]
 }
 
+public struct GymCheckIn: Codable, Identifiable, Hashable, Sendable {
+    public var id: String
+    public var gymId: String
+    public var gymName: String
+    public var checkedInAt: Date
+    public var dateKey: String
+    public var source: String // "qr" | "turnstile_qr" | "machine_qr" | "deeplink" | "manual"
+    public var machineId: String?
+
+    public init(
+        id: String = UUID().uuidString,
+        gymId: String,
+        gymName: String,
+        checkedInAt: Date = Date(),
+        dateKey: String? = nil,
+        source: String = "qr",
+        machineId: String? = nil
+    ) {
+        self.id = id
+        self.gymId = gymId
+        self.gymName = gymName
+        self.checkedInAt = checkedInAt
+        if let dateKey {
+            self.dateKey = dateKey
+        } else {
+            let fmt = DateFormatter()
+            fmt.calendar = Calendar(identifier: .gregorian)
+            fmt.locale = Locale(identifier: "en_US_POSIX")
+            fmt.dateFormat = "yyyy-MM-dd"
+            self.dateKey = fmt.string(from: checkedInAt)
+        }
+        self.source = source
+        self.machineId = machineId
+    }
+}
+
+public struct GymCheckInBrief: Sendable {
+    public let gym: GymFacility
+    public let isNewlyImported: Bool
+    public let totalVisitsAtGym: Int
+    public let monthlyVisits: Int
+    public let weeklyStreak: Int
+    public let recentPrCount30d: Int
+    public let lastSessionName: String?
+    public let lastSessionTonnageKg: Double
+    public let lastSessionDate: Date?
+    public let readinessScore: Int
+    public let recommendedDayName: String
+    public let recommendedDayId: String
+
+    public init(
+        gym: GymFacility,
+        isNewlyImported: Bool,
+        totalVisitsAtGym: Int,
+        monthlyVisits: Int,
+        weeklyStreak: Int,
+        recentPrCount30d: Int,
+        lastSessionName: String?,
+        lastSessionTonnageKg: Double,
+        lastSessionDate: Date?,
+        readinessScore: Int,
+        recommendedDayName: String,
+        recommendedDayId: String
+    ) {
+        self.gym = gym
+        self.isNewlyImported = isNewlyImported
+        self.totalVisitsAtGym = totalVisitsAtGym
+        self.monthlyVisits = monthlyVisits
+        self.weeklyStreak = weeklyStreak
+        self.recentPrCount30d = recentPrCount30d
+        self.lastSessionName = lastSessionName
+        self.lastSessionTonnageKg = lastSessionTonnageKg
+        self.lastSessionDate = lastSessionDate
+        self.readinessScore = readinessScore
+        self.recommendedDayName = recommendedDayName
+        self.recommendedDayId = recommendedDayId
+    }
+}
+
+public enum ParsedQRPayload: Sendable {
+    case gymShare(GymFacility)
+    case machine(equipmentId: String, gymId: String?)
+    case externalTurnstile(fingerprint: String, rawLabel: String)
+}
+
 public enum GymSetupEngine {
     public static func equipmentIds(
         for template: GymTemplatePreset,
@@ -264,6 +349,151 @@ public enum GymSetupEngine {
             unverifiedEquipmentIds: [],
             availableEquipmentIds: filteredEq,
             isCustom: true
+        )
+    }
+
+    public static func encodeMachineShareURL(
+        equipmentId: String,
+        gymId: String? = nil,
+        baseURL: String = "https://mujo5.github.io/demirfit/"
+    ) -> String {
+        let sep = baseURL.contains("?") ? "&" : "?"
+        var url = "\(baseURL)\(sep)machine=\(equipmentId)"
+        if let gymId, !gymId.isEmpty {
+            let encoded = gymId.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? gymId
+            url += "&gym=\(encoded)"
+        }
+        return url
+    }
+
+    private static func stableFingerprint(_ raw: String) -> String {
+        // Deterministic 64-bit FNV-1a hex fingerprint (stable across runs/platforms)
+        var hash: UInt64 = 14695981039346656037
+        let normalized = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        for byte in normalized.utf8 {
+            hash ^= UInt64(byte)
+            hash &*= 1099511628211
+        }
+        return String(format: "qr_%016llx", hash)
+    }
+
+    public static func parseScannedQR(
+        _ raw: String,
+        catalog: CatalogRepository = .shared
+    ) -> ParsedQRPayload? {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+
+        // 1. Check URL query/scheme patterns for gym share or machine QR
+        if let comps = URLComponents(string: trimmed) {
+            let queryItems = comps.queryItems ?? []
+            if let importToken = queryItems.first(where: { $0.name == "importGym" })?.value,
+               let gym = decodeGymShareToken(importToken, catalog: catalog) {
+                return .gymShare(gym)
+            }
+            if let machineId = queryItems.first(where: { $0.name == "machine" })?.value,
+               catalog.equipmentById[machineId] != nil {
+                let gymId = queryItems.first(where: { $0.name == "gym" })?.value
+                return .machine(equipmentId: machineId, gymId: gymId)
+            }
+            if comps.scheme?.lowercased() == "demirfit",
+               comps.host?.lowercased() == "machine" {
+                let machineId = comps.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+                if catalog.equipmentById[machineId] != nil {
+                    let gymId = queryItems.first(where: { $0.name == "gym" })?.value
+                    return .machine(equipmentId: machineId, gymId: gymId)
+                }
+            }
+        }
+
+        // 2. Direct importGym token fallback
+        if trimmed.contains("importGym="),
+           let after = trimmed.components(separatedBy: "importGym=").last {
+            let token = after.components(separatedBy: "&").first ?? after
+            if let gym = decodeGymShareToken(token, catalog: catalog) {
+                return .gymShare(gym)
+            }
+        }
+
+        // 3. Direct equipment ID fallback
+        if catalog.equipmentById[trimmed] != nil {
+            return .machine(equipmentId: trimmed, gymId: nil)
+        }
+
+        // 4. Real-world gym turnstile / membership QR code
+        let label = trimmed.count > 42 ? String(trimmed.prefix(42)) + "…" : trimmed
+        return .externalTurnstile(fingerprint: stableFingerprint(trimmed), rawLabel: label)
+    }
+
+    private static func isoWeekKey(for date: Date, calendar: Calendar) -> String {
+        let year = calendar.component(.yearForWeekOfYear, from: date)
+        let week = calendar.component(.weekOfYear, from: date)
+        return String(format: "%04d-W%02d", year, week)
+    }
+
+    public static func buildCheckInBrief(
+        gym: GymFacility,
+        isNewlyImported: Bool,
+        checkIns: [GymCheckIn],
+        sessions: [WorkoutSession],
+        readinessInput: SEReadinessInput,
+        recommendedDay: AdaptiveDayRecommendation,
+        now: Date = Date()
+    ) -> GymCheckInBrief {
+        var cal = Calendar(identifier: .gregorian)
+        cal.firstWeekday = 2 // Monday start
+
+        let monthFmt = DateFormatter()
+        monthFmt.calendar = cal
+        monthFmt.locale = Locale(identifier: "en_US_POSIX")
+        monthFmt.dateFormat = "yyyy-MM"
+        let currentMonthKey = monthFmt.string(from: now)
+
+        let totalVisitsAtGym = checkIns.filter { $0.gymId == gym.id }.count
+        let monthlyVisits = checkIns.filter { monthFmt.string(from: $0.checkedInAt) == currentMonthKey }.count
+
+        var activeWeeks = Set<String>()
+        for c in checkIns {
+            activeWeeks.insert(isoWeekKey(for: c.checkedInAt, calendar: cal))
+        }
+        for s in sessions {
+            activeWeeks.insert(isoWeekKey(for: s.startedAt, calendar: cal))
+        }
+
+        var streak = 0
+        var probe = now
+        while activeWeeks.contains(isoWeekKey(for: probe, calendar: cal)) {
+            streak += 1
+            guard let prev = cal.date(byAdding: .day, value: -7, to: probe) else { break }
+            probe = prev
+        }
+
+        let cutoff30d = cal.date(byAdding: .day, value: -30, to: now) ?? now
+        let olderSessions = sessions.filter { $0.endedAt != nil && $0.startedAt < cutoff30d }
+        let recentSessions = sessions.filter { $0.endedAt != nil && $0.startedAt >= cutoff30d }
+        let olderPRs = MuscleVolumeEngine.personalRecords(sessions: olderSessions)
+        let recentPRs = MuscleVolumeEngine.personalRecords(sessions: recentSessions)
+        let recentPrCount = recentPRs.reduce(0) { count, pair in
+            let prev = olderPRs[pair.key]?.maxEstimated1RM ?? 0
+            return count + (pair.value.maxEstimated1RM > prev ? 1 : 0)
+        }
+
+        let lastSession = sessions.sorted { $0.startedAt > $1.startedAt }.first
+        let readiness = SEReadinessEngine.calculateReadiness(input: readinessInput)
+
+        return GymCheckInBrief(
+            gym: gym,
+            isNewlyImported: isNewlyImported,
+            totalVisitsAtGym: max(1, totalVisitsAtGym),
+            monthlyVisits: max(1, monthlyVisits),
+            weeklyStreak: streak,
+            recentPrCount30d: recentPrCount,
+            lastSessionName: lastSession?.name,
+            lastSessionTonnageKg: lastSession?.totalTonnageKg ?? 0,
+            lastSessionDate: lastSession?.startedAt,
+            readinessScore: readiness.score,
+            recommendedDayName: recommendedDay.day.name,
+            recommendedDayId: recommendedDay.day.id
         )
     }
 }

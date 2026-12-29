@@ -318,6 +318,16 @@ export interface CardioHealthSnapshot {
   updatedAt: string;
 }
 
+export interface GymCheckIn {
+  id: string;
+  gymId: string;
+  gymName: string;
+  checkedInAt: string; // ISO
+  dateKey: string;     // YYYY-MM-DD
+  source: 'qr' | 'turnstile_qr' | 'machine_qr' | 'deeplink' | 'manual';
+  machineId?: string;
+}
+
 export interface AppState {
   activeProgramId: string;
   nextDayIndex: number;
@@ -340,6 +350,9 @@ export interface AppState {
   watchSEReadiness?: WatchSEReadinessInput;
   bloodPressureLogs: BloodPressureLog[];
   cardioHealth?: CardioHealthSnapshot;
+  checkIns?: GymCheckIn[];
+  gymQrBindings?: Record<string, string>;
+  hasCompletedSetup?: boolean;
 }
 
 export type NavTab = 'dashboard' | 'library' | 'workout' | 'progress' | 'body' | 'profile';

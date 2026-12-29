@@ -31,6 +31,7 @@ struct ActiveWorkoutView: View {
     @State private var focusMode = false
     @State private var focusExerciseIndex = 0
     @State private var showFormCamera = false
+    @State private var swapTargetExerciseLog: ExerciseLog?
     @State private var nowDate = Date()
 
     private let elapsedTimer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
@@ -189,6 +190,9 @@ struct ActiveWorkoutView: View {
         }
         .sheet(item: $editTarget) { target in
             numericEditSheet(target: target)
+        }
+        .sheet(item: $swapTargetExerciseLog) { exLog in
+            swapExerciseSheet(exLog: exLog)
         }
     }
 
@@ -361,6 +365,17 @@ struct ActiveWorkoutView: View {
                         .font(.title3.weight(.bold))
                         .foregroundStyle(DemirTheme.neutralText)
                         .frame(maxWidth: .infinity, alignment: .leading)
+                    Button {
+                        DemirTheme.hapticLight()
+                        swapTargetExerciseLog = exLog
+                    } label: {
+                        Image(systemName: "arrow.triangle.2.circlepath")
+                            .font(.caption.weight(.bold))
+                            .padding(8)
+                            .background(DemirTheme.surfaceElevated)
+                            .foregroundStyle(DemirTheme.neutralText)
+                            .clipShape(Circle())
+                    }
                     Button {
                         DemirTheme.hapticLight()
                         store.speakCurrentExerciseCue(exerciseLogId: exLog.id)
@@ -570,6 +585,17 @@ struct ActiveWorkoutView: View {
                     }
                 }
                 Spacer()
+                Button {
+                    DemirTheme.hapticLight()
+                    swapTargetExerciseLog = exLog
+                } label: {
+                    Image(systemName: "arrow.triangle.2.circlepath")
+                        .font(.subheadline.weight(.medium))
+                        .frame(width: 34, height: 34)
+                        .background(DemirTheme.surfaceElevated)
+                        .foregroundStyle(DemirTheme.accent)
+                        .clipShape(Circle())
+                }
                 Button {
                     DemirTheme.hapticLight()
                     inspecting3DExercise = exercise
@@ -996,5 +1022,79 @@ struct ActiveWorkoutView: View {
         .padding(.vertical, 14)
         .background(DemirTheme.surface)
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+
+    private func swapExerciseSheet(exLog: ExerciseLog) -> some View {
+        let currentEx = store.catalog.exerciseById[exLog.exerciseId]
+        let existingIds = Set(store.activeWorkout?.exercises.map(\.exerciseId) ?? [])
+        let suggestions: [AlternativeSuggestion] = currentEx.map {
+            EquipmentMatcherEngine.findAlternatives(
+                for: $0,
+                profile: store.gymProfile,
+                excludeIds: existingIds,
+                catalog: store.catalog,
+                limit: 8
+            )
+        } ?? []
+
+        return NavigationStack {
+            ScrollView {
+                VStack(spacing: 10) {
+                    if let cur = currentEx {
+                        Text("\(cur.name) dolu mu? Aktif salonundaki boş bir alternatifle tek dokunuşla değiştir.")
+                            .font(.caption)
+                            .foregroundStyle(DemirTheme.secondaryText)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    ForEach(suggestions) { alt in
+                        Button {
+                            DemirTheme.hapticSuccess()
+                            store.swapExercise(exerciseLogId: exLog.id, newExerciseId: alt.exercise.id)
+                            swapTargetExerciseLog = nil
+                        } label: {
+                            DemirCard(padding: 14, cornerRadius: 16) {
+                                HStack(spacing: 10) {
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        HStack(spacing: 6) {
+                                            Text(alt.exercise.name)
+                                                .font(.subheadline.weight(.bold))
+                                                .foregroundStyle(DemirTheme.neutralText)
+                                                .multilineTextAlignment(.leading)
+                                            Text(alt.isAvailable ? "Salonda Var" : "Eksik")
+                                                .font(.caption2.weight(.bold))
+                                                .padding(.horizontal, 7)
+                                                .padding(.vertical, 2)
+                                                .background(alt.isAvailable ? DemirTheme.accent.opacity(0.18) : DemirTheme.surfaceElevated)
+                                                .foregroundStyle(alt.isAvailable ? DemirTheme.accent : DemirTheme.secondaryText)
+                                                .clipShape(Capsule())
+                                        }
+                                        Text(alt.reasonTR)
+                                            .font(.caption2)
+                                            .foregroundStyle(DemirTheme.secondaryText)
+                                            .multilineTextAlignment(.leading)
+                                    }
+                                    Spacer()
+                                    Image(systemName: "arrow.triangle.2.circlepath")
+                                        .foregroundStyle(alt.isAvailable ? DemirTheme.accent : DemirTheme.secondaryText)
+                                }
+                            }
+                        }
+                        .buttonStyle(DemirPressScaleStyle())
+                    }
+                }
+                .padding(16)
+            }
+            .background(DemirTheme.bgCanvas.ignoresSafeArea())
+            .navigationTitle("Alet Dolu · Değiştir")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Kapat") { swapTargetExerciseLog = nil }
+                        .foregroundStyle(DemirTheme.accent)
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+        .preferredColorScheme(.dark)
     }
 }

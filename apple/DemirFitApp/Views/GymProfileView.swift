@@ -6,6 +6,7 @@ struct GymProfileView: View {
     @State private var genDays = 4
     @State private var genGoal: TrainingGoal = .hypertrophy
     @State private var showWizard = false
+    @State private var posterGym: GymFacility?
 
     var body: some View {
         ScrollView {
@@ -67,6 +68,17 @@ struct GymProfileView: View {
                                         .foregroundStyle(DemirTheme.neutralText)
                                         .clipShape(Circle())
                                 }
+                            }
+                            Button {
+                                DemirTheme.hapticLight()
+                                posterGym = gym
+                            } label: {
+                                Image(systemName: "qrcode")
+                                    .font(.caption)
+                                    .padding(8)
+                                    .background(DemirTheme.surfaceElevated)
+                                    .foregroundStyle(DemirTheme.accent)
+                                    .clipShape(Circle())
                             }
                             if gym.isCustom && store.savedGyms.count > 1 {
                                 Button(role: .destructive) {
@@ -181,6 +193,10 @@ struct GymProfileView: View {
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showWizard) {
             GymSetupWizardView()
+        }
+        .sheet(item: $posterGym) { gym in
+            GymQRPosterSheet(gym: gym)
+                .environmentObject(store)
         }
     }
 }

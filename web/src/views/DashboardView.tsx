@@ -8,6 +8,7 @@ import {
   Dumbbell,
   Flame,
   Play,
+  QrCode,
   Sliders,
   Smartphone,
   TrendingUp,
@@ -44,6 +45,7 @@ interface DashboardViewProps {
   onOpenExerciseDetail: (exerciseId: string) => void;
   onOpenGenerator: () => void;
   onOpenSetupWizard?: () => void;
+  onOpenQrCheckIn?: () => void;
   onUpdateMesocycle: (next: MesocycleState) => void;
   onAddCardioRecoveryLog: (log: CardioRecoveryLog) => void;
   onUpdateWatchReadiness?: (next: WatchSEReadinessInput) => void;
@@ -59,6 +61,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onOpenExerciseDetail,
   onOpenGenerator,
   onOpenSetupWizard,
+  onOpenQrCheckIn,
   onUpdateMesocycle,
   onAddCardioRecoveryLog,
   onUpdateWatchReadiness,
@@ -219,11 +222,20 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               {activeGym.availableEquipmentIds.length}
             </span>
           </button>
+          {onOpenQrCheckIn && (
+            <button
+              type="button"
+              onClick={onOpenQrCheckIn}
+              className="flex items-center gap-1.5 rounded-lg bg-[#A6FF00] px-3 py-1.5 text-xs font-bold text-black hover:bg-[#b8ff33] transition"
+            >
+              <QrCode className="h-3.5 w-3.5" /> QR Giriş
+            </button>
+          )}
           {onOpenSetupWizard && (
             <button
               type="button"
               onClick={onOpenSetupWizard}
-              className="flex items-center gap-1.5 rounded-lg bg-[#A6FF00] px-3 py-1.5 text-xs font-bold text-black hover:bg-[#b8ff33] transition"
+              className="flex items-center gap-1.5 rounded-lg border border-[#A6FF00]/40 bg-[#A6FF00]/10 px-3 py-1.5 text-xs font-bold text-[#A6FF00] hover:bg-[#A6FF00]/20 transition"
             >
               + Salon Kur
             </button>
@@ -238,6 +250,34 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </button>
         </div>
       </div>
+
+      {onOpenQrCheckIn && (() => {
+        const monthKey = new Date().toISOString().slice(0, 7);
+        const monthlyCount = (state.checkIns ?? []).filter((c) => c.checkedInAt.slice(0, 7) === monthKey).length;
+        const lastCi = (state.checkIns ?? []).find((c) => c.gymId === activeGym.id);
+        return (
+          <button
+            type="button"
+            onClick={onOpenQrCheckIn}
+            className="flex w-full items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-[#121215] px-4 py-2.5 text-left text-xs transition hover:border-[#A6FF00]/40"
+          >
+            <div className="flex items-center gap-2 text-zinc-200">
+              <QrCode className="h-4 w-4 shrink-0 text-[#A6FF00]" />
+              {lastCi ? (
+                <span>
+                  Bu ay <strong className="font-mono text-[#A6FF00]">{monthlyCount}</strong> giriş · Son:{' '}
+                  {new Date(lastCi.checkedInAt).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' })}
+                </span>
+              ) : (
+                <span className="text-zinc-400">
+                  Salona girişte QR okut → girişini, serini ve gelişimini takip et
+                </span>
+              )}
+            </div>
+            <span className="text-[11px] font-semibold text-[#A6FF00]">Aç →</span>
+          </button>
+        );
+      })()}
 
       {isClosedToday && (
         <div className="flex items-center gap-2.5 rounded-xl border border-amber-500/25 bg-[#121215] px-4 py-2.5 text-xs text-amber-200/90">

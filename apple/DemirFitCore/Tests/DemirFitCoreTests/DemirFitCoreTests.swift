@@ -288,4 +288,91 @@ final class DemirFitCoreTests: XCTestCase {
         XCTAssertEqual(Set(decoded?.availableEquipmentIds ?? []), Set(customGym.availableEquipmentIds))
         XCTAssertNil(GymSetupEngine.decodeGymShareToken("bad-token", catalog: catalog))
     }
+
+    func testGymQRCheckInMachineAndExternalTurnstile() {
+        let catalog = CatalogRepository.shared
+        guard let berlika = catalog.gyms.first else {
+            return XCTFail("Katalogda salon bulunamadı")
+        }
+
+        // 1. Gym QR round-trip (HTTPS & custom scheme)
+        let gymURL = GymSetupEngine.encodeGymShareURL(berlika)
+        if case .gymShare(let parsedGym)? = GymSetupEngine.parseScannedQR(gymURL, catalog: catalog) {
+            XCTAssertEqual(parsedGym.name, berlika.name)
+            XCTAssertFalse(parsedGym.availableEquipmentIds.isEmpty)
+        } else {
+            XCTFail("HTTPS gym QR parse başarısız")
+        }
+
+        let deepGymURL = gymURL.replacingOccurrences(of: "https://mujo5.github.io/demirfit/", with: "demirfit://gym")
+        if case .gymShare(let deepParsed)? = GymSetupEngine.parseScannedQR(deepGymURL, catalog: catalog) {
+            XCTAssertEqual(deepParsed.name, berlika.name)
+        } else {
+            XCTFail("demirfit:// gym QR parse başarısız")
+        }
+
+        // 2. Machine QR round-trip
+        let machineURL = GymSetupEngine.encodeMachineShareURL(equipmentId: "leg_press_machine", gymId: berlika.id)
+        if case .machine(let eqId, let gymId)? = GymSetupEngine.parseScannedQR(machineURL, catalog: catalog) {
+            XCTAssertEqual(eqId, "leg_press_machine")
+            XCTAssertEqual(gymId, berlika.id)
+        } else {
+            XCTFail("Machine QR parse başarısız")
+        }
+
+        // 3. External turnstile QR deterministic fingerprint
+        let rawTurnstile = "https://panel.sporsalonu.com/gate?member=12345&door=A"
+        let p1 = GymSetupEngine.parseScannedQR(rawTurnstile, catalog: catalog)
+        let p2 = GymSetupEngine.parseScannedQR(rawTurnstile, catalog: catalog)
+        if case .externalTurnstile(let fp1, _)? = p1,
+           case .externalTurnstile(let fp2, _)? = p2 {
+            XCTAssertEqual(fp1, fp2)
+            XCTAssertFalse(fp1.isEmpty)
+        } else {
+            XCTFail("External turnstile QR parse başarısız")
+        }
+
+        // 4. Check-in brief metrics
+        let now = Date()
+        let cal = Calendar(identifier: .gregorian)
+        let lastWeek = cal.date(byAdding: .day, value: -7, to: now)!
+        let checkIns = [
+            GymCheckIn(gymId: berlika.id, gymName: berlika.name, checkedInAt: lastWeek, source: "turnstile_qr"),
+            GymCheckIn(gymId: berlika.id, gymName: berlika.name, checkedInAt: now, source: "qr"),
+        ]
+        let sampleSession = WorkoutSession(
+            name: "İtiş A",
+            startedAt: lastWeek,
+            endedAt: lastWeek,
+            durationSeconds: 3000,
+            estimatedCalories: 350,
+            exercises: [
+                ExerciseLog(
+                    exerciseId: "barbell-bench-press",
+                    targetReps: "8-10",
+                    restSeconds: 120,
+                    sets: [
+                        WorkoutSetLog(type: .normal, weight: 80, reps: 8, completed: true),
+                        WorkoutSetLog(type: .normal, weight: 80, reps: 8, completed: true),
+                    ]
+                )
+            ]
+        )
+        let readiness = SEReadinessInput(hrvMs: 55, restingHrBpm: 58, sleepHours: 7.5, baselineHrvMs: 50, baselineRhrBpm: 59)
+        let rec = SmartCoachEngine.recommendNextDay(program: catalog.programs[0], sessions: [sampleSession], readinessInput: readiness)
+        let brief = GymSetupEngine.buildCheckInBrief(
+            gym: berlika,
+            isNewlyImported: false,
+            checkIns: checkIns,
+            sessions: [sampleSession],
+            readinessInput: readiness,
+            recommendedDay: rec,
+            now: now
+        )
+        XCTAssertEqual(brief.totalVisitsAtGym, 2)
+        XCTAssertGreaterThanOrEqual(brief.monthlyVisits, 1)
+        XCTAssertGreaterThanOrEqual(brief.weeklyStreak, 2)
+        XCTAssertEqual(brief.lastSessionTonnageKg, 1280, accuracy: 0.1)
+        XCTAssertEqual(brief.lastSessionName, "İtiş A")
+    }
 }

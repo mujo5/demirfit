@@ -63,6 +63,10 @@ public final class AppStore: ObservableObject {
     @Published public var recentPrBanner: String?
     @Published public var wearableMode: WearableMode = .phoneOnly
     @Published public var hasCompletedSetup: Bool = false
+    @Published public var checkIns: [GymCheckIn] = []
+    @Published public var gymQrBindings: [String: String] = [:]
+    @Published public var pendingCheckInBrief: GymCheckInBrief?
+    @Published public var pendingScannedMachineId: String?
 
     private var restMonitorTask: Task<Void, Never>?
     private var lastTenSecSpokenFor: Date?
@@ -91,6 +95,8 @@ public final class AppStore: ObservableObject {
         var voiceCoachEnabled: Bool?
         var wearableMode: WearableMode?
         var hasCompletedSetup: Bool?
+        var checkIns: [GymCheckIn]?
+        var gymQrBindings: [String: String]?
     }
 
     public init() {
@@ -188,7 +194,9 @@ public final class AppStore: ObservableObject {
             cardioRecoveryLogs: cardioRecoveryLogs,
             voiceCoachEnabled: voiceCoachEnabled,
             wearableMode: wearableMode,
-            hasCompletedSetup: hasCompletedSetup
+            hasCompletedSetup: hasCompletedSetup,
+            checkIns: checkIns,
+            gymQrBindings: gymQrBindings
         )
     }
 
@@ -236,6 +244,90 @@ public final class AppStore: ObservableObject {
         if let vc = snap.voiceCoachEnabled { voiceCoachEnabled = vc }
         if let wm = snap.wearableMode { wearableMode = wm }
         if let done = snap.hasCompletedSetup { hasCompletedSetup = done }
+        if let ci = snap.checkIns { checkIns = ci }
+        if let bindings = snap.gymQrBindings { gymQrBindings = bindings }
+    }
+
+    public var monthlyCheckInCount: Int {
+        let fmt = DateFormatter()
+        fmt.calendar = Calendar(identifier: .gregorian)
+        fmt.locale = Locale(identifier: "en_US_POSIX")
+        fmt.dateFormat = "yyyy-MM"
+        let key = fmt.string(from: Date())
+        return checkIns.filter { fmt.string(from: $0.checkedInAt) == key }.count
+    }
+
+    public var lastCheckInForActiveGym: GymCheckIn? {
+        checkIns.filter { $0.gymId == activeGymId }.sorted { $0.checkedInAt > $1.checkedInAt }.first
+    }
+
+    @discardableResult
+    public func recordGymCheckIn(
+        gym: GymFacility,
+        isNewlyImported: Bool = false,
+        source: String = "qr",
+        machineId: String? = nil
+    ) -> GymCheckInBrief {
+        var resolvedGym = gym
+        var actuallyNew = isNewlyImported
+        let normalizedTarget = gym.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(with: Locale(identifier: "tr_TR"))
+
+        if let existing = savedGyms.first(where: {
+            $0.id == gym.id || $0.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(with: Locale(identifier: "tr_TR")) == normalizedTarget
+        }) {
+            resolvedGym = existing
+            actuallyNew = false
+        } else {
+            savedGyms.append(gym)
+            actuallyNew = true
+        }
+
+        activeGymId = resolvedGym.id
+        gymProfile = resolvedGym.toGymProfile()
+        hasCompletedSetup = true
+
+        let entry = GymCheckIn(
+            gymId: resolvedGym.id,
+            gymName: resolvedGym.name,
+            checkedInAt: Date(),
+            source: source,
+            machineId: machineId
+        )
+        checkIns.insert(entry, at: 0)
+        persist()
+
+        let rec = recommendedDayForToday
+        return GymSetupEngine.buildCheckInBrief(
+            gym: resolvedGym,
+            isNewlyImported: actuallyNew,
+            checkIns: checkIns,
+            sessions: sessions,
+            readinessInput: readinessInput,
+            recommendedDay: rec
+        )
+    }
+
+    public func bindExternalTurnstileQR(fingerprint: String, toGymId: String) -> GymCheckInBrief? {
+        guard let target = savedGyms.first(where: { $0.id == toGymId }) else { return nil }
+        gymQrBindings[fingerprint] = target.id
+        return recordGymCheckIn(gym: target, isNewlyImported: false, source: "turnstile_qr")
+    }
+
+    public func handleIncomingURL(_ url: URL) {
+        guard let parsed = GymSetupEngine.parseScannedQR(url.absoluteString, catalog: catalog) else { return }
+        switch parsed {
+        case .gymShare(let gym):
+            pendingCheckInBrief = recordGymCheckIn(gym: gym, isNewlyImported: true, source: "deeplink")
+        case .machine(let eqId, let gymId):
+            if let gymId, let g = savedGyms.first(where: { $0.id == gymId }) {
+                selectGym(g.id)
+            }
+            pendingScannedMachineId = eqId
+        case .externalTurnstile(let fp, _):
+            if let boundGymId = gymQrBindings[fp], let g = savedGyms.first(where: { $0.id == boundGymId }) {
+                pendingCheckInBrief = recordGymCheckIn(gym: g, isNewlyImported: false, source: "turnstile_qr")
+            }
+        }
     }
 
     public func syncHealthKitBiometrics() async {
@@ -599,6 +691,22 @@ public final class AppStore: ObservableObject {
         activeWorkout = workout
     }
 
+    public func startQuickWorkout(name: String, firstExerciseId: String) {
+        activeWorkout = WorkoutSession(
+            name: name,
+            startedAt: Date(),
+            warmupId: "full_body",
+            cooldownId: "full_stretch",
+            exercises: []
+        )
+        restEndDate = nil
+        restMonitorTask?.cancel()
+        RestNotificationManager.shared.cancelRestNotification()
+        recentPrBanner = nil
+        addExercise(exerciseId: firstExerciseId)
+        syncToWatchAndLiveActivity(isStart: true)
+    }
+
     public func removeExercise(exerciseLogId: String) {
         guard var workout = activeWorkout else { return }
         workout.exercises.removeAll { $0.id == exerciseLogId }
@@ -667,6 +775,9 @@ public final class AppStore: ObservableObject {
             let endDate = Date().addingTimeInterval(TimeInterval(restSec))
             restEndDate = endDate
             startRestVoiceMonitor(for: endDate)
+            let nextExPair = workout.exercises.first(where: { $0.sets.contains { !$0.completed } })
+            let nextExName = nextExPair.flatMap { catalog.exerciseById[$0.exerciseId]?.name }
+            RestNotificationManager.shared.scheduleRestFinished(in: TimeInterval(restSec), nextExerciseName: nextExName)
             VoiceCoachManager.shared.hapticSuccess()
             VoiceCoachManager.shared.announceSetCompleted(
                 restSeconds: restSec,
@@ -729,8 +840,11 @@ public final class AppStore: ObservableObject {
             if next > Date() {
                 restEndDate = next
                 startRestVoiceMonitor(for: next)
+                let nextExName = activeWorkout?.exercises.first(where: { $0.sets.contains { !$0.completed } }).flatMap { catalog.exerciseById[$0.exerciseId]?.name }
+                RestNotificationManager.shared.scheduleRestFinished(in: next.timeIntervalSinceNow, nextExerciseName: nextExName)
             } else {
                 restMonitorTask?.cancel()
+                RestNotificationManager.shared.cancelRestNotification()
                 restEndDate = nil
             }
         }
@@ -738,6 +852,7 @@ public final class AppStore: ObservableObject {
 
     public func skipRest() {
         restMonitorTask?.cancel()
+        RestNotificationManager.shared.cancelRestNotification()
         restEndDate = nil
     }
 
@@ -756,11 +871,13 @@ public final class AppStore: ObservableObject {
     public func discardWorkout() {
         activeWorkout = nil
         restEndDate = nil
+        RestNotificationManager.shared.cancelRestNotification()
         Task { await LiveActivityManager.shared.end() }
     }
 
     public func finishWorkout() async {
         guard var workout = activeWorkout else { return }
+        RestNotificationManager.shared.cancelRestNotification()
         let endDate = Date()
         workout.endedAt = endDate
         workout.durationSeconds = max(60, Int(endDate.timeIntervalSince(workout.startedAt)))

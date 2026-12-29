@@ -11,6 +11,7 @@ struct DashboardView: View {
     @State private var showWatchSheet = false
     @State private var showSettingsSheet = false
     @State private var showGymWizard = false
+    @State private var showQRScanner = false
     @State private var showReadinessEditor = false
     @State private var showPoolSheet = false
     @State private var showTabataSheet = false
@@ -88,17 +89,62 @@ struct DashboardView: View {
 
                         Button {
                             DemirTheme.hapticLight()
-                            showGymWizard = true
+                            showQRScanner = true
                         } label: {
-                            Label("Salon Kur", systemImage: "plus")
+                            Label("QR Giriş", systemImage: "qrcode.viewfinder")
                                 .font(.caption.weight(.bold))
                                 .padding(.horizontal, 11)
                                 .padding(.vertical, 7)
-                                .background(DemirTheme.surfaceElevated)
-                                .foregroundStyle(DemirTheme.accent)
+                                .background(DemirTheme.accent)
+                                .foregroundStyle(.black)
                                 .clipShape(Capsule())
                         }
+
+                        Button {
+                            DemirTheme.hapticLight()
+                            showGymWizard = true
+                        } label: {
+                            Image(systemName: "plus")
+                                .font(.caption.weight(.bold))
+                                .padding(8)
+                                .background(DemirTheme.surfaceElevated)
+                                .foregroundStyle(DemirTheme.accent)
+                                .clipShape(Circle())
+                        }
                     }
+
+                    // Compact Salon Ziyaret & Gelişim Şeridi
+                    Button {
+                        DemirTheme.hapticLight()
+                        showQRScanner = true
+                    } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: store.checkIns.isEmpty ? "qrcode" : "checkmark.seal.fill")
+                                .font(.caption)
+                                .foregroundStyle(DemirTheme.accent)
+                            if let last = store.lastCheckInForActiveGym {
+                                Text("Bu ay \(store.monthlyCheckInCount) giriş  ·  Son: \(last.checkedInAt.formatted(date: .abbreviated, time: .shortened))")
+                                    .font(.caption.weight(.medium).monospacedDigit())
+                                    .foregroundStyle(DemirTheme.neutralText)
+                                    .lineLimit(1)
+                            } else {
+                                Text("Salona girişte QR okut → girişini, serini ve gelişimini takip et")
+                                    .font(.caption.weight(.medium))
+                                    .foregroundStyle(DemirTheme.secondaryText)
+                                    .lineLimit(1)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.caption2)
+                                .foregroundStyle(DemirTheme.secondaryText)
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 9)
+                        .background(DemirTheme.surface)
+                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(DemirTheme.hairline, lineWidth: 1))
+                    }
+                    .buttonStyle(DemirPressScaleStyle())
 
                     if store.isClosedToday {
                         HStack(spacing: 8) {
@@ -343,6 +389,19 @@ struct DashboardView: View {
                 }
             }
             .onAppear { watch.refreshStatus() }
+            .sheet(isPresented: $showQRScanner) {
+                GymQRScannerSheet(onSwitchTab: onSwitchTab)
+                    .environmentObject(store)
+            }
+            .sheet(isPresented: Binding(
+                get: { store.pendingCheckInBrief != nil },
+                set: { if !$0 { store.pendingCheckInBrief = nil } }
+            )) {
+                if let brief = store.pendingCheckInBrief {
+                    GymQRScannerSheet(onSwitchTab: onSwitchTab, initialBrief: brief)
+                        .environmentObject(store)
+                }
+            }
             .onReceive(tabataTimer) { _ in
                 guard tabataRunning else { return }
                 let prev = (tabataSec % 30) < 20

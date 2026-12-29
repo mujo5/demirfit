@@ -12,6 +12,10 @@ struct DemirFitApp: App {
                 .task {
                     await HealthKitManager.shared.requestAuthorization()
                     await store.syncHealthKitBiometrics()
+                    await RestNotificationManager.shared.requestAuthorizationIfNeeded()
+                }
+                .onOpenURL { url in
+                    store.handleIncomingURL(url)
                 }
         }
     }
