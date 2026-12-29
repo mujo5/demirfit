@@ -2087,3 +2087,73 @@ export function computeJointAngles3D(pose: Pose3D): JointAngles3D {
     torsoLeanDeg: Math.round(torsoLean),
   };
 }
+
+// ---------- Bind-Pose Anatomical Vertex Muscle Classifier (17 Muscles) ----------
+
+function smoothBox(val: number, min: number, max: number, feather: number): number {
+  if (val <= min - feather || val >= max + feather) return 0;
+  let w = 1;
+  if (val < min) w = Math.min(w, (val - (min - feather)) / feather);
+  if (val > max) w = Math.min(w, (max + feather - val) / feather);
+  return w * w * (3 - 2 * w);
+}
+
+export function singleMuscleWeightAt(muscle: MuscleId, x: number, y: number, z: number): number {
+  const ax = Math.abs(x);
+  switch (muscle) {
+    case 'chest':
+      return smoothBox(y, 1.26, 1.44, 0.045) * smoothBox(ax, 0.01, 0.20, 0.04) * smoothBox(z, 0.03, 0.22, 0.035);
+    case 'upper_chest':
+      return smoothBox(y, 1.38, 1.50, 0.04) * smoothBox(ax, 0.01, 0.19, 0.04) * smoothBox(z, 0.02, 0.22, 0.035);
+    case 'abs':
+      return smoothBox(y, 1.03, 1.29, 0.045) * smoothBox(ax, 0, 0.11, 0.035) * smoothBox(z, 0.05, 0.22, 0.035);
+    case 'obliques':
+      return smoothBox(y, 1.04, 1.28, 0.045) * smoothBox(ax, 0.09, 0.20, 0.035) * smoothBox(z, -0.04, 0.14, 0.035);
+    case 'lats':
+      return smoothBox(y, 1.14, 1.40, 0.05) * smoothBox(ax, 0.09, 0.22, 0.04) * smoothBox(z, -0.18, 0.01, 0.035);
+    case 'upper_back':
+      return smoothBox(y, 1.32, 1.55, 0.045) * smoothBox(ax, 0, 0.21, 0.04) * smoothBox(z, -0.20, -0.02, 0.035);
+    case 'lower_back':
+      return smoothBox(y, 1.02, 1.22, 0.045) * smoothBox(ax, 0, 0.14, 0.035) * smoothBox(z, -0.18, -0.03, 0.035);
+    case 'front_delts':
+      return smoothBox(ax, 0.16, 0.30, 0.04) * smoothBox(y, 1.36, 1.54, 0.04) * smoothBox(z, 0.01, 0.18, 0.035);
+    case 'side_delts':
+      return smoothBox(ax, 0.18, 0.31, 0.04) * smoothBox(y, 1.38, 1.55, 0.04) * smoothBox(z, -0.06, 0.06, 0.035);
+    case 'rear_delts':
+      return smoothBox(ax, 0.16, 0.30, 0.04) * smoothBox(y, 1.36, 1.54, 0.04) * smoothBox(z, -0.16, -0.02, 0.035);
+    case 'biceps':
+      return smoothBox(ax, 0.27, 0.50, 0.045) * smoothBox(y, 1.35, 1.54, 0.04) * smoothBox(z, -0.01, 0.14, 0.035);
+    case 'triceps':
+      return smoothBox(ax, 0.27, 0.50, 0.045) * smoothBox(y, 1.34, 1.52, 0.04) * smoothBox(z, -0.16, -0.01, 0.035);
+    case 'forearms':
+      return smoothBox(ax, 0.49, 0.76, 0.045) * smoothBox(y, 1.34, 1.54, 0.045);
+    case 'glutes':
+      return smoothBox(y, 0.88, 1.06, 0.045) * smoothBox(ax, 0, 0.22, 0.04) * smoothBox(z, -0.20, -0.02, 0.035);
+    case 'quads':
+      return smoothBox(y, 0.54, 0.94, 0.05) * smoothBox(ax, 0.01, 0.22, 0.04) * smoothBox(z, -0.01, 0.20, 0.04);
+    case 'hamstrings':
+      return smoothBox(y, 0.54, 0.92, 0.05) * smoothBox(ax, 0.01, 0.22, 0.04) * smoothBox(z, -0.20, -0.01, 0.04);
+    case 'calves':
+      return smoothBox(y, 0.16, 0.49, 0.045) * smoothBox(ax, 0.01, 0.22, 0.04) * smoothBox(z, -0.18, 0.01, 0.035);
+  }
+}
+
+export function computeVertexMuscleMask(
+  x: number,
+  y: number,
+  z: number,
+  primaryMuscles: MuscleId[],
+  secondaryMuscles: MuscleId[],
+): { primary: number; secondary: number } {
+  let primary = 0;
+  for (const m of primaryMuscles) {
+    const w = singleMuscleWeightAt(m, x, y, z);
+    if (w > primary) primary = w;
+  }
+  let secondary = 0;
+  for (const m of secondaryMuscles) {
+    const w = singleMuscleWeightAt(m, x, y, z);
+    if (w > secondary) secondary = w;
+  }
+  return { primary, secondary };
+}

@@ -12,12 +12,14 @@ import {
   buildMusclePads3D,
   buildScenePrimitives3D,
   computeJointAngles3D,
+  computeVertexMuscleMask,
   len3,
   parseTempoTimeline,
   resolve3DPattern,
   sampleExercisePose3D,
   sampleTempoAtTime,
   sampleTrajectory3D,
+  singleMuscleWeightAt,
   sub3,
 } from '@/engines/exercise3DEngine';
 import { exportSessionsCSV, generateProgramICS } from '@/engines/exportIntegrations';
@@ -734,5 +736,36 @@ describe('DemirFit Engines', () => {
     const cardio = parseTempoTimeline('Sürekli Tempo', false, true);
     expect(cardio.isCardio).toBe(true);
     expect(sampleTempoAtTime(0.5, 1, cardio).phaseId).toBe('cardio');
+  });
+
+  it('classifies all 17 muscles smoothly on bind-pose human vertices', () => {
+    const samples: Record<string, [number, number, number]> = {
+      chest: [0.10, 1.35, 0.10],
+      upper_chest: [0.09, 1.44, 0.08],
+      abs: [0.04, 1.16, 0.10],
+      obliques: [0.14, 1.16, 0.04],
+      lats: [0.15, 1.27, -0.06],
+      upper_back: [0.10, 1.43, -0.09],
+      lower_back: [0.06, 1.12, -0.09],
+      front_delts: [0.22, 1.45, 0.06],
+      side_delts: [0.24, 1.47, 0.0],
+      rear_delts: [0.22, 1.45, -0.08],
+      biceps: [0.38, 1.44, 0.05],
+      triceps: [0.38, 1.43, -0.07],
+      forearms: [0.62, 1.44, 0.0],
+      glutes: [0.10, 0.97, -0.09],
+      quads: [0.10, 0.74, 0.08],
+      hamstrings: [0.10, 0.73, -0.08],
+      calves: [0.10, 0.32, -0.06],
+    };
+    for (const m of ALL_MUSCLES) {
+      const [x, y, z] = samples[m];
+      const w = singleMuscleWeightAt(m, x, y, z);
+      expect(w, `Expected non-zero weight for ${m}`).toBeGreaterThan(0.5);
+      expect(w).toBeLessThanOrEqual(1);
+    }
+    const mask = computeVertexMuscleMask(0.10, 1.35, 0.10, ['chest'], ['front_delts']);
+    expect(mask.primary).toBeGreaterThan(0.8);
+    expect(mask.secondary).toBe(0);
   });
 });

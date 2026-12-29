@@ -262,7 +262,8 @@ struct Exercise3DSceneKitView: UIViewRepresentable {
         private let muscleRoot = SCNNode()
         private let bioRingsRoot = SCNNode()
 
-        // Sculpted Body Pool
+        // Sculpted Body Pool (fallback if GLB missing)
+        private var riggedAthlete: RiggedAthlete?
         private var bodyParts: [String: SCNNode] = [:]
         private var jointSpheres: [String: SCNNode] = [:]
         private var bioRings: [SCNNode] = []
@@ -316,7 +317,10 @@ struct Exercise3DSceneKitView: UIViewRepresentable {
         }
 
         func setupScene(_ scene: SCNScene, for exercise: Exercise) {
-            // Studio 4-Point PBR Lighting
+            // Studio IBL Environment + 4-Point PBR Lighting
+            scene.lightingEnvironment.contents = GLBSkinnedLoader.makeStudioIBLImage()
+            scene.lightingEnvironment.intensity = 1.25
+
             let ambient = SCNNode()
             ambient.light = SCNLight()
             ambient.light?.type = .ambient
@@ -400,6 +404,15 @@ struct Exercise3DSceneKitView: UIViewRepresentable {
 
             buildSculptedBodyPool()
             buildDynamicPropPool()
+
+            // Load TRUE 49K-triangle rigged skinned athlete from app bundle
+            if let athlete = GLBSkinnedLoader.loadRiggedAthlete() {
+                riggedAthlete = athlete
+                scene.rootNode.addChildNode(athlete.armature)
+                bodyRoot.isHidden = true
+                muscleRoot.isHidden = true
+            }
+
             configureForExercise(exercise)
             applyCamera()
         }
@@ -586,27 +599,32 @@ struct Exercise3DSceneKitView: UIViewRepresentable {
                 trajectoryRoot.addChildNode(dot)
             }
 
-            // Sculpted Muscle Belly Pool
-            muscleRoot.childNodes.forEach { $0.removeFromParentNode() }
-            muscleNodes.removeAll()
-            let sample = Exercise3DKinematics.samplePose(pattern: cfg.pattern, rawPhase: 0.5)
-            let specs = Exercise3DKinematics.musclePads(for: sample.pose, primary: exercise.primaryMuscles, secondary: exercise.secondaryMuscles)
-            let fusiformGeoP = makeLathedGeometry(profile: [(0.42, -0.5), (0.94, -0.25), (1.0, 0.0), (0.94, 0.25), (0.42, 0.5)], segments: 16, material: primaryMuscleMat)
-            let fusiformGeoS = makeLathedGeometry(profile: [(0.42, -0.5), (0.94, -0.25), (1.0, 0.0), (0.94, 0.25), (0.42, 0.5)], segments: 16, material: secondaryMuscleMat)
+            // Rebuild muscle overlay mask ONCE per exercise change
+            if let athlete = riggedAthlete {
+                athlete.applyMuscleMask(primary: exercise.primaryMuscles, secondary: exercise.secondaryMuscles)
+            } else {
+                muscleRoot.childNodes.forEach { $0.removeFromParentNode() }
+                muscleNodes.removeAll()
+                let sample0 = Exercise3DKinematics.samplePose(pattern: cfg.pattern, rawPhase: 0.5)
+                let specs = Exercise3DKinematics.musclePads(for: sample0.pose, primary: exercise.primaryMuscles, secondary: exercise.secondaryMuscles)
+                let fusiformGeoP = makeLathedGeometry(profile: [(0.42, -0.5), (0.94, -0.25), (1.0, 0.0), (0.94, 0.25), (0.42, 0.5)], segments: 16, material: primaryMuscleMat)
+                let fusiformGeoS = makeLathedGeometry(profile: [(0.42, -0.5), (0.94, -0.25), (1.0, 0.0), (0.94, 0.25), (0.42, 0.5)], segments: 16, material: secondaryMuscleMat)
 
-            for spec in specs {
-                let mat = spec.isPrimary ? primaryMuscleMat : secondaryMuscleMat
-                let isCap = spec.end != nil
-                let node: SCNNode
-                if isCap {
-                    node = SCNNode(geometry: spec.isPrimary ? fusiformGeoP : fusiformGeoS)
-                } else {
-                    node = makeSphere(radius: 1.0, material: mat)
+                for spec in specs {
+                    let mat = spec.isPrimary ? primaryMuscleMat : secondaryMuscleMat
+                    let isCap = spec.end != nil
+                    let node: SCNNode
+                    if isCap {
+                        node = SCNNode(geometry: spec.isPrimary ? fusiformGeoP : fusiformGeoS)
+                    } else {
+                        node = makeSphere(radius: 1.0, material: mat)
+                    }
+                    muscleRoot.addChildNode(node)
+                    muscleNodes.append((node, isCap, spec.isPrimary, spec.radius))
                 }
-                muscleRoot.addChildNode(node)
-                muscleNodes.append((node, isCap, spec.isPrimary, spec.radius))
             }
 
+            let sample = Exercise3DKinematics.samplePose(pattern: cfg.pattern, rawPhase: 0.5)
             updatePoseFrame(phase: 0.5, contraction: sample.contraction)
             applyCamera()
         }
@@ -775,74 +793,116 @@ struct Exercise3DSceneKitView: UIViewRepresentable {
 
             let isAnatomy = mode == .anatomy
             let isBio = mode == .biomechanics
-            let ls: Float = isBio ? 0.50 : 1.0
 
-            skinMat.transparency = isAnatomy ? 0.24 : 1.0
-            skinMat.writesToDepthBuffer = !isAnatomy
-            shortsMat.transparency = isAnatomy ? 0.28 : 1.0
-            shortsMat.writesToDepthBuffer = !isAnatomy
-            bioRingsRoot.isHidden = !isBio
+            var hL = p.handL
+            var hR = p.handR
+            var aL = p.ankleL
+            var aR = p.ankleR
+            var kL = p.kneeL
+            var kR = p.kneeR
+            var eL = p.elbowL
+            var eR = p.elbowR
 
-            func place(_ k: String, _ a: Vec3, _ b: Vec3, sx: Float, sz: Float, pad: Float = 0.03) {
-                if let n = bodyParts[k] { alignLathedNode(n, from: a, to: b, sx: sx, sz: sz, lengthPad: pad) }
-            }
-            place("pelvisWaist", p.pelvis, p.waist, sx: isBio ? 0.55 : 1.02, sz: isBio ? 0.55 : 0.84, pad: 0.04)
-            place("waistChest", p.waist, p.chest, sx: isBio ? 0.58 : 1.08, sz: isBio ? 0.58 : 0.86, pad: 0.06)
-            place("chestNeck", p.chest, p.neck, sx: ls, sz: ls, pad: 0.04)
-            place("shoulders", p.shoulderL, p.shoulderR, sx: isBio ? 0.5 : 0.92, sz: isBio ? 0.5 : 0.95, pad: 0.04)
-            place("hips", p.hipL, p.hipR, sx: isBio ? 0.5 : 1.05, sz: isBio ? 0.5 : 0.98, pad: 0.04)
-            place("upperArmL", p.shoulderL, p.elbowL, sx: ls, sz: ls)
-            place("forearmL", p.elbowL, p.wristL, sx: ls, sz: ls)
-            place("upperArmR", p.shoulderR, p.elbowR, sx: ls, sz: ls)
-            place("forearmR", p.elbowR, p.wristR, sx: ls, sz: ls)
-            place("thighL", p.hipL, p.kneeL, sx: ls, sz: ls)
-            place("shinL", p.kneeL, p.ankleL, sx: ls, sz: ls)
-            place("thighR", p.hipR, p.kneeR, sx: ls, sz: ls)
-            place("shinR", p.kneeR, p.ankleR, sx: ls, sz: ls)
+            if let athlete = riggedAthlete {
+                athlete.applyPose(p, isProne: cfg.pattern == .plank)
+                athlete.surfaceMaterial.transparency = isBio ? 0.28 : 1.0
+                athlete.surfaceMaterial.writesToDepthBuffer = !isBio
+                athlete.jointsMaterial.transparency = isBio ? 0.35 : 1.0
+                athlete.surfaceMaterial.setValue(NSNumber(value: contraction), forKey: "uContraction")
+                athlete.surfaceMaterial.setValue(NSNumber(value: (showM || isAnatomy) ? 1.0 : 0.0), forKey: "uShowMuscles")
+                athlete.surfaceMaterial.setValue(NSNumber(value: isAnatomy ? 1.0 : 0.0), forKey: "uAnatomyMode")
 
-            jointSpheres["shoulderL"]?.simdPosition = p.shoulderL
-            jointSpheres["shoulderR"]?.simdPosition = p.shoulderR
-            jointSpheres["elbowL"]?.simdPosition = p.elbowL
-            jointSpheres["elbowR"]?.simdPosition = p.elbowR
-            jointSpheres["kneeL"]?.simdPosition = p.kneeL
-            jointSpheres["kneeR"]?.simdPosition = p.kneeR
-            jointSpheres["hipL"]?.simdPosition = p.hipL
-            jointSpheres["hipR"]?.simdPosition = p.hipR
-            headNode?.simdPosition = p.head
-            handLNode?.simdPosition = p.handL
-            handRNode?.simdPosition = p.handR
-            footLNode?.simdPosition = Vec3((p.ankleL.x + p.footL.x) * 0.5, p.footL.y, (p.ankleL.z + p.footL.z) * 0.5)
-            footRNode?.simdPosition = Vec3((p.ankleR.x + p.footR.x) * 0.5, p.footR.y, (p.ankleR.z + p.footR.z) * 0.5)
+                if let lh = athlete.liveBoneWorldPosition("mixamorig:LeftHand"),
+                   let rh = athlete.liveBoneWorldPosition("mixamorig:RightHand") {
+                    hL = lh; hR = rh
+                }
+                if let la = athlete.liveBoneWorldPosition("mixamorig:LeftFoot"),
+                   let ra = athlete.liveBoneWorldPosition("mixamorig:RightFoot") {
+                    aL = la; aR = ra
+                }
+                if let lk = athlete.liveBoneWorldPosition("mixamorig:LeftLeg"),
+                   let rk = athlete.liveBoneWorldPosition("mixamorig:RightLeg") {
+                    kL = lk; kR = rk
+                }
+                if let le = athlete.liveBoneWorldPosition("mixamorig:LeftForeArm"),
+                   let re = athlete.liveBoneWorldPosition("mixamorig:RightForeArm") {
+                    eL = le; eR = re
+                }
+                bioRingsRoot.isHidden = !isBio
+                if isBio && bioRings.count == 4 {
+                    bioRings[0].simdPosition = eL
+                    bioRings[1].simdPosition = eR
+                    bioRings[2].simdPosition = kL
+                    bioRings[3].simdPosition = kR
+                }
+            } else {
+                let ls: Float = isBio ? 0.50 : 1.0
+                skinMat.transparency = isAnatomy ? 0.24 : 1.0
+                skinMat.writesToDepthBuffer = !isAnatomy
+                shortsMat.transparency = isAnatomy ? 0.28 : 1.0
+                shortsMat.writesToDepthBuffer = !isAnatomy
+                bioRingsRoot.isHidden = !isBio
 
-            if isBio && bioRings.count == 4 {
-                bioRings[0].simdPosition = p.elbowL
-                bioRings[1].simdPosition = p.elbowR
-                bioRings[2].simdPosition = p.kneeL
-                bioRings[3].simdPosition = p.kneeR
-            }
+                func place(_ k: String, _ a: Vec3, _ b: Vec3, sx: Float, sz: Float, pad: Float = 0.03) {
+                    if let n = bodyParts[k] { alignLathedNode(n, from: a, to: b, sx: sx, sz: sz, lengthPad: pad) }
+                }
+                place("pelvisWaist", p.pelvis, p.waist, sx: isBio ? 0.55 : 1.02, sz: isBio ? 0.55 : 0.84, pad: 0.04)
+                place("waistChest", p.waist, p.chest, sx: isBio ? 0.58 : 1.08, sz: isBio ? 0.58 : 0.86, pad: 0.06)
+                place("chestNeck", p.chest, p.neck, sx: ls, sz: ls, pad: 0.04)
+                place("shoulders", p.shoulderL, p.shoulderR, sx: isBio ? 0.5 : 0.92, sz: isBio ? 0.5 : 0.95, pad: 0.04)
+                place("hips", p.hipL, p.hipR, sx: isBio ? 0.5 : 1.05, sz: isBio ? 0.5 : 0.98, pad: 0.04)
+                place("upperArmL", p.shoulderL, p.elbowL, sx: ls, sz: ls)
+                place("forearmL", p.elbowL, p.wristL, sx: ls, sz: ls)
+                place("upperArmR", p.shoulderR, p.elbowR, sx: ls, sz: ls)
+                place("forearmR", p.elbowR, p.wristR, sx: ls, sz: ls)
+                place("thighL", p.hipL, p.kneeL, sx: ls, sz: ls)
+                place("shinL", p.kneeL, p.ankleL, sx: ls, sz: ls)
+                place("thighR", p.hipR, p.kneeR, sx: ls, sz: ls)
+                place("shinR", p.kneeR, p.ankleR, sx: ls, sz: ls)
 
-            // Dynamic muscle swelling & Emerald -> Coral-Red glow
-            muscleRoot.isHidden = !(showM || isAnatomy)
-            if !muscleRoot.isHidden {
-                let r = CGFloat(Exercise3DKinematics.lerp(0.06, 1.00, contraction))
-                let g = CGFloat(Exercise3DKinematics.lerp(0.73, 0.23, contraction))
-                let b = CGFloat(Exercise3DKinematics.lerp(0.51, 0.36, contraction))
-                primaryMuscleMat.diffuse.contents = UIColor(red: r, green: g, blue: b, alpha: 1)
-                let emGain: CGFloat = isAnatomy ? 0.90 : 0.65
-                primaryMuscleMat.emission.contents = UIColor(red: r * emGain, green: g * emGain, blue: b * emGain, alpha: 1)
+                jointSpheres["shoulderL"]?.simdPosition = p.shoulderL
+                jointSpheres["shoulderR"]?.simdPosition = p.shoulderR
+                jointSpheres["elbowL"]?.simdPosition = p.elbowL
+                jointSpheres["elbowR"]?.simdPosition = p.elbowR
+                jointSpheres["kneeL"]?.simdPosition = p.kneeL
+                jointSpheres["kneeR"]?.simdPosition = p.kneeR
+                jointSpheres["hipL"]?.simdPosition = p.hipL
+                jointSpheres["hipR"]?.simdPosition = p.hipR
+                headNode?.simdPosition = p.head
+                handLNode?.simdPosition = p.handL
+                handRNode?.simdPosition = p.handR
+                footLNode?.simdPosition = Vec3((p.ankleL.x + p.footL.x) * 0.5, p.footL.y, (p.ankleL.z + p.footL.z) * 0.5)
+                footRNode?.simdPosition = Vec3((p.ankleR.x + p.footR.x) * 0.5, p.footR.y, (p.ankleR.z + p.footR.z) * 0.5)
 
-                let swell: Float = 1.0 + contraction * 0.09
-                let pads = Exercise3DKinematics.musclePads(for: p, primary: primaryMuscles, secondary: secondaryMuscles)
-                for i in 0..<min(pads.count, muscleNodes.count) {
-                    let spec = pads[i]
-                    let (node, isCap, isPrimary, baseR) = muscleNodes[i]
-                    let rad = baseR * (isPrimary ? swell : 1.0)
-                    if isCap, let end = spec.end {
-                        alignLathedNode(node, from: spec.start, to: end, sx: rad, sz: rad, lengthPad: 0.02)
-                    } else {
-                        node.isHidden = false
-                        node.simdPosition = spec.start
-                        node.simdScale = Vec3(rad, rad * 1.15, rad * 0.88)
+                if isBio && bioRings.count == 4 {
+                    bioRings[0].simdPosition = p.elbowL
+                    bioRings[1].simdPosition = p.elbowR
+                    bioRings[2].simdPosition = p.kneeL
+                    bioRings[3].simdPosition = p.kneeR
+                }
+
+                muscleRoot.isHidden = !(showM || isAnatomy)
+                if !muscleRoot.isHidden {
+                    let r = CGFloat(Exercise3DKinematics.lerp(0.06, 1.00, contraction))
+                    let g = CGFloat(Exercise3DKinematics.lerp(0.73, 0.23, contraction))
+                    let b = CGFloat(Exercise3DKinematics.lerp(0.51, 0.36, contraction))
+                    primaryMuscleMat.diffuse.contents = UIColor(red: r, green: g, blue: b, alpha: 1)
+                    let emGain: CGFloat = isAnatomy ? 0.90 : 0.65
+                    primaryMuscleMat.emission.contents = UIColor(red: r * emGain, green: g * emGain, blue: b * emGain, alpha: 1)
+
+                    let swell: Float = 1.0 + contraction * 0.09
+                    let pads = Exercise3DKinematics.musclePads(for: p, primary: primaryMuscles, secondary: secondaryMuscles)
+                    for i in 0..<min(pads.count, muscleNodes.count) {
+                        let spec = pads[i]
+                        let (node, isCap, isPrimary, baseR) = muscleNodes[i]
+                        let rad = baseR * (isPrimary ? swell : 1.0)
+                        if isCap, let end = spec.end {
+                            alignLathedNode(node, from: spec.start, to: end, sx: rad, sz: rad, lengthPad: 0.02)
+                        } else {
+                            node.isHidden = false
+                            node.simdPosition = spec.start
+                            node.simdScale = Vec3(rad, rad * 1.15, rad * 0.88)
+                        }
                     }
                 }
             }
@@ -856,8 +916,8 @@ struct Exercise3DSceneKitView: UIViewRepresentable {
             switch cfg.prop {
             case .flatBenchBarbell, .smithInclineBench, .barbellFloor, .squatRackBarbell, .smithSquatRack, .hipThrustBench, .ezBarStanding:
                 dynBarbellNode.isHidden = false
-                let axis = Exercise3DKinematics.safeNorm(p.handL - p.handR, fallback: Vec3(1, 0, 0))
-                let mid = (p.handL + p.handR) * 0.5
+                let axis = Exercise3DKinematics.safeNorm(hL - hR, fallback: Vec3(1, 0, 0))
+                let mid = (hL + hR) * 0.5
                 alignCapsuleNode(dynBarbellAxis, from: mid - axis * 0.78, to: mid + axis * 0.78, radius: 0.019)
                 dynPlateL.simdPosition = mid + axis * 0.56
                 dynPlateR.simdPosition = mid - axis * 0.56
@@ -866,60 +926,60 @@ struct Exercise3DSceneKitView: UIViewRepresentable {
                 dynPlateR.simdScale = Vec3(repeating: sc)
             case .flatBenchDumbbells, .floorMatDumbbells, .inclineBenchDumbbells, .uprightBenchDumbbells, .dumbbellsStanding, .inclineCurlBench, .bulgarianBench, .farmerDumbbells:
                 dynDBLeft.isHidden = false; dynDBRight.isHidden = false
-                dynDBLeft.simdPosition = p.handL
-                dynDBRight.simdPosition = p.handR
+                dynDBLeft.simdPosition = hL
+                dynDBRight.simdPosition = hR
             case .gobletDumbbell:
                 dynDBLeft.isHidden = false
-                dynDBLeft.simdPosition = (p.handL + p.handR) * 0.5
+                dynDBLeft.simdPosition = (hL + hR) * 0.5
             case .benchOneDumbbell:
                 dynDBRight.isHidden = false
-                dynDBRight.simdPosition = p.handR
+                dynDBRight.simdPosition = hR
             case .cableCrossoverFly:
-                alignCapsuleNode(dynCableA, from: Vec3(0.92, 1.24, -0.22), to: p.handL, radius: 0.009)
-                alignCapsuleNode(dynCableB, from: Vec3(-0.92, 1.24, -0.22), to: p.handR, radius: 0.009)
+                alignCapsuleNode(dynCableA, from: Vec3(0.92, 1.24, -0.22), to: hL, radius: 0.009)
+                alignCapsuleNode(dynCableB, from: Vec3(-0.92, 1.24, -0.22), to: hR, radius: 0.009)
             case .latPulldownRig:
-                alignCapsuleNode(dynCableA, from: Vec3(0, 2.08, 0.50), to: (p.handL + p.handR) * 0.5, radius: 0.009)
-                alignCapsuleNode(dynLeverA, from: p.handL + Vec3(0.14, 0, 0), to: p.handR + Vec3(-0.14, 0, 0), radius: 0.018)
+                alignCapsuleNode(dynCableA, from: Vec3(0, 2.08, 0.50), to: (hL + hR) * 0.5, radius: 0.009)
+                alignCapsuleNode(dynLeverA, from: hL + Vec3(0.14, 0, 0), to: hR + Vec3(-0.14, 0, 0), radius: 0.018)
             case .seatedCableRow:
-                alignCapsuleNode(dynCableA, from: Vec3(0, 0.72, 0.90), to: (p.handL + p.handR) * 0.5, radius: 0.009)
+                alignCapsuleNode(dynCableA, from: Vec3(0, 0.72, 0.90), to: (hL + hR) * 0.5, radius: 0.009)
             case .cableSideTower:
-                alignCapsuleNode(dynCableA, from: Vec3(0.86, 1.18, 0.18), to: (p.handL + p.handR) * 0.5, radius: 0.009)
+                alignCapsuleNode(dynCableA, from: Vec3(0.86, 1.18, 0.18), to: (hL + hR) * 0.5, radius: 0.009)
             case .cableHighRope, .cableTricepsHigh:
-                alignCapsuleNode(dynCableA, from: Vec3(0, 1.72, 0.86), to: p.handL, radius: 0.008)
-                alignCapsuleNode(dynCableB, from: Vec3(0, 1.72, 0.86), to: p.handR, radius: 0.008)
+                alignCapsuleNode(dynCableA, from: Vec3(0, 1.72, 0.86), to: hL, radius: 0.008)
+                alignCapsuleNode(dynCableB, from: Vec3(0, 1.72, 0.86), to: hR, radius: 0.008)
             case .cableCrunchStation:
-                alignCapsuleNode(dynCableA, from: Vec3(0, 1.78, 0.78), to: p.handL, radius: 0.008)
-                alignCapsuleNode(dynCableB, from: Vec3(0, 1.78, 0.78), to: p.handR, radius: 0.008)
+                alignCapsuleNode(dynCableA, from: Vec3(0, 1.78, 0.78), to: hL, radius: 0.008)
+                alignCapsuleNode(dynCableB, from: Vec3(0, 1.78, 0.78), to: hR, radius: 0.008)
             case .cableLowSingle:
-                alignCapsuleNode(dynCableA, from: Vec3(-0.58, 0.32, 0.04), to: p.handL, radius: 0.009)
+                alignCapsuleNode(dynCableA, from: Vec3(-0.58, 0.32, 0.04), to: hL, radius: 0.009)
             case .resistanceBand:
-                alignCapsuleNode(dynCableA, from: p.handL, to: p.handR, radius: 0.012)
+                alignCapsuleNode(dynCableA, from: hL, to: hR, radius: 0.012)
             case .chestPressMachine:
-                alignCapsuleNode(dynLeverA, from: Vec3(0.30, 1.38, -0.22), to: p.handL, radius: 0.022)
-                alignCapsuleNode(dynLeverB, from: Vec3(-0.30, 1.38, -0.22), to: p.handR, radius: 0.022)
+                alignCapsuleNode(dynLeverA, from: Vec3(0.30, 1.38, -0.22), to: hL, radius: 0.022)
+                alignCapsuleNode(dynLeverB, from: Vec3(-0.30, 1.38, -0.22), to: hR, radius: 0.022)
             case .pecDeckMachine, .reversePecDeckMachine:
-                alignCapsuleNode(dynLeverA, from: Vec3(0, 1.48, -0.24), to: p.handL, radius: 0.018)
-                alignCapsuleNode(dynLeverB, from: Vec3(0, 1.48, -0.24), to: p.handR, radius: 0.018)
+                alignCapsuleNode(dynLeverA, from: Vec3(0, 1.48, -0.24), to: hL, radius: 0.018)
+                alignCapsuleNode(dynLeverB, from: Vec3(0, 1.48, -0.24), to: hR, radius: 0.018)
             case .chestSupportedRowMachine:
-                alignCapsuleNode(dynLeverA, from: Vec3(0.24, 0.68, 0.62), to: p.handL, radius: 0.022)
-                alignCapsuleNode(dynLeverB, from: Vec3(-0.24, 0.68, 0.62), to: p.handR, radius: 0.022)
+                alignCapsuleNode(dynLeverA, from: Vec3(0.24, 0.68, 0.62), to: hL, radius: 0.022)
+                alignCapsuleNode(dynLeverB, from: Vec3(-0.24, 0.68, 0.62), to: hR, radius: 0.022)
             case .preacherCurlMachine, .shoulderPressMachine:
-                alignCapsuleNode(dynLeverA, from: p.handL + Vec3(0.08, 0, 0), to: p.handR + Vec3(-0.08, 0, 0), radius: 0.018)
+                alignCapsuleNode(dynLeverA, from: hL + Vec3(0.08, 0, 0), to: hR + Vec3(-0.08, 0, 0), radius: 0.018)
             case .assistedPullupRig:
                 dynPad.isHidden = false
-                dynPad.simdPosition = Vec3(0, p.kneeL.y - 0.04, 0.04)
+                dynPad.simdPosition = Vec3(0, kL.y - 0.04, 0.04)
             case .legPress45Machine:
                 dynSled.isHidden = false
-                dynSled.simdPosition = (p.ankleL + p.ankleR) * 0.5 + Vec3(0, 0.10, 0.10)
+                dynSled.simdPosition = (aL + aR) * 0.5 + Vec3(0, 0.10, 0.10)
             case .legExtensionMachine, .legCurlMachine:
-                alignCapsuleNode(dynLeverA, from: p.kneeL, to: p.ankleL, radius: 0.018)
-                alignCapsuleNode(dynRoller, from: p.ankleL + Vec3(0.08, 0, 0), to: p.ankleR + Vec3(-0.08, 0, 0), radius: 0.042)
+                alignCapsuleNode(dynLeverA, from: kL, to: aL, radius: 0.018)
+                alignCapsuleNode(dynRoller, from: aL + Vec3(0.08, 0, 0), to: aR + Vec3(-0.08, 0, 0), radius: 0.042)
             case .calfRaiseMachine:
                 dynPad.isHidden = false
                 dynPad.simdPosition = Vec3(0, p.shoulderL.y + 0.04, 0.02)
             case .elliptical:
-                alignCapsuleNode(dynLeverA, from: Vec3(0.24, 0.22, 0.42), to: p.handL, radius: 0.022)
-                alignCapsuleNode(dynLeverB, from: Vec3(-0.24, 0.22, 0.42), to: p.handR, radius: 0.022)
+                alignCapsuleNode(dynLeverA, from: Vec3(0.24, 0.22, 0.42), to: hL, radius: 0.022)
+                alignCapsuleNode(dynLeverB, from: Vec3(-0.24, 0.22, 0.42), to: hR, radius: 0.022)
             default: break
             }
         }
