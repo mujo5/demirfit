@@ -41,6 +41,22 @@ struct ActiveWorkoutView: View {
                     VStack(spacing: 14) {
                         sessionStatusHeader(workout: workout)
 
+                        if let prBanner = store.recentPrBanner {
+                            HStack(spacing: 8) {
+                                Image(systemName: "trophy.fill")
+                                    .foregroundStyle(.black)
+                                Text(prBanner)
+                                    .font(.caption.weight(.bold))
+                                    .foregroundStyle(.black)
+                                Spacer()
+                            }
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 10)
+                            .background(DemirTheme.accent)
+                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .transition(.move(edge: .top).combined(with: .opacity))
+                        }
+
                         if store.mesocycle.isDeloadActive {
                             inlineAlert("Deload aktif: %85 ağırlık, RPE 6–7", color: DemirTheme.warning)
                         }
@@ -87,6 +103,14 @@ struct ActiveWorkoutView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItemGroup(placement: .topBarTrailing) {
+                        Button {
+                            DemirTheme.hapticLight()
+                            store.voiceCoachEnabled.toggle()
+                            store.persist()
+                        } label: {
+                            Image(systemName: store.voiceCoachEnabled ? "speaker.wave.2.fill" : "speaker.slash")
+                                .foregroundStyle(store.voiceCoachEnabled ? DemirTheme.accent : DemirTheme.secondaryText)
+                        }
                         Button {
                             DemirTheme.hapticLight()
                             withAnimation(DemirTheme.crispSpring) {
@@ -313,10 +337,23 @@ struct ActiveWorkoutView: View {
                 }
                 .padding(.horizontal, 4)
 
-                Text(exercise.name)
-                    .font(.title3.weight(.bold))
-                    .foregroundStyle(DemirTheme.neutralText)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                HStack(alignment: .center, spacing: 10) {
+                    Text(exercise.name)
+                        .font(.title3.weight(.bold))
+                        .foregroundStyle(DemirTheme.neutralText)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Button {
+                        DemirTheme.hapticLight()
+                        store.speakCurrentExerciseCue(exerciseLogId: exLog.id)
+                    } label: {
+                        Image(systemName: "speaker.wave.2")
+                            .font(.caption.weight(.bold))
+                            .padding(8)
+                            .background(DemirTheme.surfaceElevated)
+                            .foregroundStyle(DemirTheme.accent)
+                            .clipShape(Circle())
+                    }
+                }
 
                 ExerciseStageView(exercise: exercise, height: 240)
 
@@ -496,7 +533,13 @@ struct ActiveWorkoutView: View {
                             .font(.headline.weight(.semibold))
                             .foregroundStyle(DemirTheme.neutralText)
                             .multilineTextAlignment(.leading)
-                        if let suggestion = ProgressiveOverloadEngine.suggestNextTarget(for: exercise, history: store.sessions) {
+                        let readinessScore = SEReadinessEngine.calculateReadiness(input: store.readinessInput).score
+                        if let suggestion = SmartCoachEngine.suggestAdjustedTarget(
+                            for: exercise,
+                            history: store.sessions,
+                            readinessScore: readinessScore,
+                            bypassAutoReg: store.bypassReadinessAutoReg
+                        ) {
                             Text("Hedef: \(formatKg(suggestion.suggestedWeightKg)) kg × \(suggestion.suggestedReps)")
                                 .font(.caption.monospacedDigit())
                                 .foregroundStyle(DemirTheme.secondaryText)

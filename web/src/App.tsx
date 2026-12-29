@@ -11,7 +11,8 @@ import {
 import { buildExerciseMap, PROGRAMS } from '@/data/catalog';
 import { speakTurkish } from '@/engines/coach';
 import { getMesocyclePrescription } from '@/engines/mesocycle';
-import { getOverloadSuggestion } from '@/engines/overload';
+import { calculateSEReadiness } from '@/engines/seReadiness';
+import { getAdjustedOverloadSuggestion } from '@/engines/smartCoach';
 import { createEmptyState, createSeedState } from '@/engines/seedData';
 import { decodeProgramFromToken } from '@/engines/shareProgram';
 import { playRestFinishedAlert, playSetCompleteClick } from '@/engines/sound';
@@ -101,17 +102,30 @@ export function App() {
     return () => clearInterval(id);
   }, [!!state.activeWorkout]);
 
-  // Rest countdown timer
+  // Rest countdown timer with 10s & full next-set voice coach cues
   useEffect(() => {
     if (restRemaining <= 0) return;
     const id = window.setInterval(() => {
       setRestRemaining((prev) => {
+        if (prev === 11 && state.voiceCoachEnabled) {
+          speakTurkish('Son on saniye, hazırlan.');
+        }
         if (prev <= 1) {
           playRestFinishedAlert();
           if (state.voiceCoachEnabled) {
-            const nextEx = state.activeWorkout?.exercises.find((e) => e.sets.some((s) => !s.completed));
-            const nextName = nextEx ? exerciseMap[nextEx.exerciseId]?.name.split('(')[0].trim() : '';
-            speakTurkish(nextName ? `Dinlenme bitti. Sıradaki hareket: ${nextName}.` : 'Dinlenme bitti. Yeni sete geçebilirsin.');
+            const nextExLog = state.activeWorkout?.exercises.find((e) => e.sets.some((s) => !s.completed));
+            const nextSetIdx = nextExLog ? nextExLog.sets.findIndex((s) => !s.completed) : -1;
+            const nextSet = nextExLog && nextSetIdx >= 0 ? nextExLog.sets[nextSetIdx] : null;
+            const nextEx = nextExLog ? exerciseMap[nextExLog.exerciseId] : null;
+            const nextName = nextEx?.name.split('(')[0].trim() ?? '';
+            const setupNote = nextEx ? (state.exerciseNotes[nextEx.id] ?? '') : '';
+            if (nextName && nextSet) {
+              speakTurkish(
+                `Dinlenme bitti. Sıradaki: ${nextName}, set ${nextSetIdx + 1}. Hedef ${nextSet.weight} kilo, ${nextSet.reps} tekrar.${setupNote ? ` Not: ${setupNote}.` : ''}`,
+              );
+            } else {
+              speakTurkish('Dinlenme bitti. Yeni sete geçebilirsin.');
+            }
           }
           setRestFinishedPulse(true);
           setTimeout(() => setRestFinishedPulse(false), 3500);
@@ -133,6 +147,17 @@ export function App() {
     const prescription = getMesocyclePrescription(state.mesocycle);
     const isDeload =
       state.mesocycle.isDeloadActive || state.mesocycle.currentWeek >= state.mesocycle.totalWeeks;
+    const readiness = calculateSEReadiness(
+      state.watchSEReadiness ?? {
+        date: new Date().toISOString().slice(0, 10),
+        hrvMs: 54,
+        restingHrBpm: 58,
+        sleepHours: 7.5,
+        baselineHrvMs: 50,
+        baselineRhrBpm: 59,
+      },
+    );
+    const applyReadinessScale = readiness.score < 65 && !isDeload;
 
     const newSession: WorkoutSession = {
       id: `ws-${Date.now()}`,
@@ -146,7 +171,7 @@ export function App() {
       cooldownId: day.cooldownId,
       exercises: day.exercises.map((pe, idx) => {
         const ex = exerciseMap[pe.exerciseId];
-        const suggestion = ex ? getOverloadSuggestion(ex, state.sessions) : null;
+        const suggestion = ex ? getAdjustedOverloadSuggestion(ex, state.sessions, readiness.score) : null;
         const baseWeight = suggestion?.suggestedWeight ?? (ex?.category === 'bodyweight' ? 0 : 20);
         const defaultWeight =
           isDeload && baseWeight > 0
@@ -154,6 +179,8 @@ export function App() {
             : baseWeight;
         const targetSets = isDeload
           ? Math.max(2, Math.round(pe.targetSets * prescription.setMultiplier))
+          : applyReadinessScale
+          ? Math.max(2, pe.targetSets - 1)
           : pe.targetSets;
         const defaultReps = suggestion?.suggestedReps ?? (Number(pe.targetReps.match(/\d+/)?.[0]) || 10);
         const logId = `log-${idx}-${Date.now()}`;
@@ -177,6 +204,18 @@ export function App() {
     };
     setState((prev) => ({ ...prev, activeProgramId: programId, activeWorkout: newSession }));
     setTab('workout');
+
+    if (state.voiceCoachEnabled && newSession.exercises.length > 0) {
+      const first = newSession.exercises[0];
+      const firstEx = exerciseMap[first.exerciseId];
+      const firstSet = first.sets[0];
+      if (firstEx && firstSet) {
+        const note = state.exerciseNotes[firstEx.id] ?? '';
+        speakTurkish(
+          `${day.name} başladı. İlk hareket: ${firstEx.name.split('(')[0].trim()}. Hedef ${firstSet.weight} kilo, ${firstSet.reps} tekrar.${note ? ` Kurulum: ${note}.` : ''}`,
+        );
+      }
+    }
   };
 
   const handleStartEmpty = () => {

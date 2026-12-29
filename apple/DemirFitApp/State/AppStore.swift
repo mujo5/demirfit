@@ -59,6 +59,12 @@ public final class AppStore: ObservableObject {
     @Published public var bloodPressureLogs: [BloodPressureLog] = []
     @Published public var cardioRecoveryLogs: [CardioRecoveryEntry] = []
     @Published public var voiceCoachEnabled: Bool = true
+    @Published public var bypassReadinessAutoReg: Bool = false
+    @Published public var recentPrBanner: String?
+
+    private var restMonitorTask: Task<Void, Never>?
+    private var lastTenSecSpokenFor: Date?
+    private var lastDoneSpokenFor: Date?
 
     private let storageKey = "demirfit_ios_state_v2"
 
@@ -121,6 +127,40 @@ public final class AppStore: ObservableObject {
 
     public var latestBloodPressure: BloodPressureLog? {
         bloodPressureLogs.sorted { $0.date > $1.date }.first
+    }
+
+    public var recommendedDayForToday: AdaptiveDayRecommendation {
+        SmartCoachEngine.recommendNextDay(
+            program: currentProgram,
+            sessions: sessions,
+            readinessInput: readinessInput,
+            catalog: catalog
+        )
+    }
+
+    public var todayNutritionPrescription: DailyNutritionPrescription {
+        let todayKey = Self.todayKey()
+        let cal = Calendar.current
+        let didStrengthToday = sessions.contains { $0.endedAt != nil && cal.isDateInToday($0.startedAt) }
+        let isStrengthDay = activeWorkout != nil || didStrengthToday
+        let todayCardio = cardioRecoveryLogs.filter { $0.dateKey == todayKey }
+        let hadCardioOrSwim = todayCardio.contains { $0.type == "swim_25m" || $0.type == "cardio" || $0.type == "reformer" }
+        let saunaCount = todayCardio.filter { $0.type == "sauna_hamam" }.count
+        return SmartCoachEngine.dailyNutritionPrescription(
+            biometrics: userBiometrics,
+            baseTargets: nutritionTargets,
+            isStrengthDay: isStrengthDay,
+            hadCardioOrSwim: hadCardioOrSwim,
+            saunaCount: saunaCount
+        )
+    }
+
+    public var weeklyCoachReport: WeeklyCoachReport {
+        SmartCoachEngine.weeklyCoachCheckIn(
+            sessions: sessions,
+            measurements: measurements,
+            catalog: catalog
+        )
     }
 
     private func makeSnapshot() -> Snapshot {
@@ -350,17 +390,36 @@ public final class AppStore: ObservableObject {
     public func startWorkout(program: Program, day: ProgramDay) {
         let prescription = MesocycleEngine.prescription(for: mesocycle)
         let isDeload = mesocycle.isDeloadActive || mesocycle.currentWeek >= mesocycle.totalWeeks
+        let readiness = SEReadinessEngine.calculateReadiness(input: readinessInput)
+        let applyReadinessScale = !bypassReadinessAutoReg && readiness.score < 65 && !isDeload
 
         let logs = day.exercises.map { pe -> ExerciseLog in
             let ex = catalog.exerciseById[pe.exerciseId]
-            let suggestion = ex.flatMap { ProgressiveOverloadEngine.suggestNextTarget(for: $0, history: sessions) }
+            let suggestion = ex.flatMap {
+                SmartCoachEngine.suggestAdjustedTarget(
+                    for: $0,
+                    history: sessions,
+                    readinessScore: readiness.score,
+                    bypassAutoReg: bypassReadinessAutoReg
+                )
+            }
             let baseWeight = suggestion?.suggestedWeightKg ?? (ex?.category == "bodyweight" ? 0.0 : 20.0)
-            let scaledWeight = (isDeload && baseWeight > 0)
-                ? ((baseWeight * prescription.weightMultiplier) / 2.5).rounded() * 2.5
-                : baseWeight
-            let targetSets = isDeload
-                ? max(2, Int((Double(pe.targetSets) * prescription.setMultiplier).rounded()))
-                : pe.targetSets
+            let scaledWeight: Double
+            if isDeload && baseWeight > 0 {
+                scaledWeight = ((baseWeight * prescription.weightMultiplier) / 2.5).rounded() * 2.5
+            } else {
+                scaledWeight = baseWeight
+            }
+
+            let targetSets: Int
+            if isDeload {
+                targetSets = max(2, Int((Double(pe.targetSets) * prescription.setMultiplier).rounded()))
+            } else if applyReadinessScale {
+                targetSets = max(2, pe.targetSets - 1)
+            } else {
+                targetSets = pe.targetSets
+            }
+
             let reps = suggestion?.suggestedReps ?? 10
             let sets = (0..<targetSets).map { _ in
                 WorkoutSetLog(
@@ -391,7 +450,21 @@ public final class AppStore: ObservableObject {
         )
         activeWorkout = session
         restEndDate = nil
+        restMonitorTask?.cancel()
+        recentPrBanner = nil
         syncToWatchAndLiveActivity(isStart: true)
+
+        if let first = logs.first, let firstEx = catalog.exerciseById[first.exerciseId] {
+            let note = exerciseNotes[firstEx.id] ?? catalog.equipmentById[firstEx.equipmentId]?.setupSummary ?? ""
+            VoiceCoachManager.shared.announceWorkoutStart(
+                workoutName: day.name,
+                firstExerciseName: firstEx.name,
+                setupHint: note,
+                targetKg: first.sets.first?.weight ?? 0,
+                targetReps: first.sets.first?.reps ?? 10,
+                enabled: voiceCoachEnabled
+            )
+        }
     }
 
     public func updateSet(
@@ -489,6 +562,24 @@ public final class AppStore: ObservableObject {
         activeWorkout = workout
     }
 
+    public func speakCurrentExerciseCue(exerciseLogId: String) {
+        guard let workout = activeWorkout,
+              let exLog = workout.exercises.first(where: { $0.id == exerciseLogId }),
+              let ex = catalog.exerciseById[exLog.exerciseId] else { return }
+        let setIdx = exLog.sets.firstIndex(where: { !$0.completed }) ?? max(0, exLog.sets.count - 1)
+        let st = exLog.sets[setIdx]
+        let note = exerciseNotes[ex.id] ?? catalog.equipmentById[ex.equipmentId]?.setupSummary ?? ""
+        VoiceCoachManager.shared.announceExerciseBrief(
+            name: ex.name,
+            setupHint: note,
+            targetKg: st.weight,
+            targetReps: st.reps,
+            setNumber: setIdx + 1,
+            totalSets: exLog.sets.count,
+            enabled: true
+        )
+    }
+
     public func toggleSetCompleted(exerciseLogId: String, setId: String) {
         guard var workout = activeWorkout,
               let eIdx = workout.exercises.firstIndex(where: { $0.id == exerciseLogId }),
@@ -500,22 +591,101 @@ public final class AppStore: ObservableObject {
         activeWorkout = workout
 
         if nextState {
-            let restSec = workout.exercises[eIdx].restSeconds
-            restEndDate = Date().addingTimeInterval(TimeInterval(restSec))
+            let exLog = workout.exercises[eIdx]
+            let completedSet = exLog.sets[sIdx]
+            var isNewPR = false
+            if completedSet.type != .warmup && completedSet.weight > 0 && completedSet.reps > 0 {
+                let prevMax = MuscleVolumeEngine.personalRecords(sessions: sessions)[exLog.exerciseId]?.maxEstimated1RM ?? 0
+                let new1RM = ProgressiveOverloadEngine.estimated1RM(weightKg: completedSet.weight, reps: completedSet.reps)
+                if new1RM > 0 && new1RM > prevMax {
+                    isNewPR = true
+                    let exName = catalog.exerciseById[exLog.exerciseId]?.name ?? exLog.exerciseId
+                    let bannerText = "Yeni PR! \(exName): \(String(format: "%.1f", new1RM)) kg 1RM"
+                    recentPrBanner = bannerText
+                    Task { @MainActor in
+                        try? await Task.sleep(nanoseconds: 4_500_000_000)
+                        if self.recentPrBanner == bannerText {
+                            self.recentPrBanner = nil
+                        }
+                    }
+                }
+            }
+
+            let restSec = exLog.restSeconds
+            let endDate = Date().addingTimeInterval(TimeInterval(restSec))
+            restEndDate = endDate
+            startRestVoiceMonitor(for: endDate)
             VoiceCoachManager.shared.hapticSuccess()
-            VoiceCoachManager.shared.speak("Set tamamlandı. \(restSec) saniye dinlenme.", enabled: voiceCoachEnabled)
+            VoiceCoachManager.shared.announceSetCompleted(
+                restSeconds: restSec,
+                isNewPR: isNewPR,
+                enabled: voiceCoachEnabled
+            )
         }
         syncToWatchAndLiveActivity(isStart: false)
+    }
+
+    private func startRestVoiceMonitor(for endDate: Date) {
+        restMonitorTask?.cancel()
+        restMonitorTask = Task { @MainActor in
+            while !Task.isCancelled {
+                guard let activeEnd = self.restEndDate, activeEnd == endDate else { return }
+                let remaining = activeEnd.timeIntervalSinceNow
+                if remaining <= 10 && remaining > 7 && self.lastTenSecSpokenFor != activeEnd {
+                    self.lastTenSecSpokenFor = activeEnd
+                    VoiceCoachManager.shared.announceRestWarningTenSeconds(enabled: self.voiceCoachEnabled)
+                }
+                if remaining <= 0 {
+                    if self.lastDoneSpokenFor != activeEnd {
+                        self.lastDoneSpokenFor = activeEnd
+                        self.announceNextSetReady()
+                    }
+                    self.restEndDate = nil
+                    return
+                }
+                try? await Task.sleep(nanoseconds: 500_000_000)
+            }
+        }
+    }
+
+    private func announceNextSetReady() {
+        guard let workout = activeWorkout else { return }
+        let nextPair = workout.exercises.compactMap { exLog -> (ExerciseLog, Int, WorkoutSetLog)? in
+            guard let idx = exLog.sets.firstIndex(where: { !$0.completed }) else { return nil }
+            return (exLog, idx, exLog.sets[idx])
+        }.first
+
+        guard let (exLog, setIdx, setObj) = nextPair,
+              let ex = catalog.exerciseById[exLog.exerciseId] else {
+            VoiceCoachManager.shared.speak("Tüm setler tamamlandı. Antrenmanı bitirebilirsin.", enabled: voiceCoachEnabled)
+            return
+        }
+        let note = exerciseNotes[ex.id] ?? catalog.equipmentById[ex.equipmentId]?.setupSummary ?? ""
+        VoiceCoachManager.shared.announceRestFinished(
+            nextExerciseName: ex.name,
+            setNumber: setIdx + 1,
+            targetKg: setObj.weight,
+            targetReps: setObj.reps,
+            setupHint: note,
+            enabled: voiceCoachEnabled
+        )
     }
 
     public func adjustRest(deltaSeconds: Int) {
         if let end = restEndDate, end > Date() {
             let next = end.addingTimeInterval(TimeInterval(deltaSeconds))
-            restEndDate = next > Date() ? next : nil
+            if next > Date() {
+                restEndDate = next
+                startRestVoiceMonitor(for: next)
+            } else {
+                restMonitorTask?.cancel()
+                restEndDate = nil
+            }
         }
     }
 
     public func skipRest() {
+        restMonitorTask?.cancel()
         restEndDate = nil
     }
 

@@ -23,6 +23,7 @@ import { detectStressOrIllnessSignal } from '@/engines/healthSafety';
 import { detectDeloadNeed, getMesocyclePrescription } from '@/engines/mesocycle';
 import { calculateMuscleRecovery, recommendBestNextDay } from '@/engines/recovery';
 import { calculateSEReadiness } from '@/engines/seReadiness';
+import { getDailyNutritionPrescription, recommendAdaptiveNextDay } from '@/engines/smartCoach';
 import { getTabataState } from '@/engines/shareProgram';
 import { playRestFinishedAlert, playSetCompleteClick } from '@/engines/sound';
 import { calculateStreakDays, calculateWeeklyMuscleVolume } from '@/engines/volume';
@@ -133,7 +134,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const allPrograms = [...state.customPrograms, ...PROGRAMS];
   const activeProgram = allPrograms.find((p) => p.id === state.activeProgramId) ?? allPrograms[0];
   const dayIdx = state.nextDayIndex % activeProgram.days.length;
-  const nextDay = activeProgram.days[dayIdx];
+  const adaptiveRec = useMemo(
+    () =>
+      recommendAdaptiveNextDay(
+        activeProgram,
+        state.sessions,
+        state.watchSEReadiness,
+        state.customExercises,
+      ),
+    [activeProgram, state.sessions, state.watchSEReadiness, state.customExercises],
+  );
+  const nextDay = adaptiveRec.day;
   const activeGym = state.savedGyms.find((g) => g.id === state.activeGymId) ?? state.savedGyms[0];
   const availableSet = new Set(activeGym.availableEquipmentIds);
   const todayWeekday = TURKISH_WEEKDAYS[new Date().getDay()];
@@ -161,6 +172,26 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   const today = new Date().toISOString().slice(0, 10);
   const todayEntries = state.nutritionEntries.filter((n) => n.date === today);
+  const todayCardioLogs = state.cardioRecoveryLogs.filter((l) => l.date === today);
+  const didStrengthToday = state.sessions.some((s) => s.endedAt && s.startedAt.slice(0, 10) === today);
+  const nutritionRx = useMemo(
+    () =>
+      getDailyNutritionPrescription(
+        state.userBiometrics ?? {
+          gender: 'male',
+          age: 29,
+          heightCm: 178,
+          weightKg: state.measurements[state.measurements.length - 1]?.weightKg ?? 80,
+          activity: 'moderate',
+          goal: 'cut',
+        },
+        state.nutritionTargets,
+        !!state.activeWorkout || didStrengthToday,
+        todayCardioLogs.some((l) => l.type === 'swim_25m' || l.type === 'cardio'),
+        todayCardioLogs.filter((l) => l.type === 'sauna_hamam').length,
+      ),
+    [state.userBiometrics, state.measurements, state.nutritionTargets, state.activeWorkout, didStrengthToday, todayCardioLogs],
+  );
   const todayCalories = todayEntries.reduce((s, n) => s + n.calories, 0);
   const todayProtein = todayEntries.reduce((s, n) => s + n.proteinG, 0);
   const todayWater = state.waterByDate[today] ?? 0;
@@ -304,7 +335,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-400">
-              <span className="font-medium text-[#A6FF00]">{activeProgram.name}</span>
+              <span className="font-bold text-[#A6FF00]">AKILLI ÖNERİ · %{adaptiveRec.avgReadinessPct} HAZIR</span>
               <span className="text-zinc-600">·</span>
               <span className="flex items-center gap-1 font-mono tabular-nums">
                 <Clock className="h-3.5 w-3.5" />~{nextDay.estimatedMinutes} dk
@@ -321,8 +352,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 {nextDay.name}
               </h2>
               <p className="mt-1 text-sm text-zinc-400">{nextDay.focus}</p>
-              {nextDay.recoveryTip && (
-                <p className="mt-1 text-xs text-zinc-500">{nextDay.recoveryTip}</p>
+              <p className="mt-1 text-xs text-zinc-300">{adaptiveRec.reasonTR}</p>
+              {adaptiveRec.autoRegulatedNoteTR && (
+                <p className="mt-1.5 rounded-lg bg-[#1e1e22] px-2.5 py-1.5 text-[11px] font-medium text-amber-300">
+                  {adaptiveRec.autoRegulatedNoteTR}
+                </p>
               )}
             </div>
 
@@ -385,6 +419,16 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </button>
           </div>
         </div>
+      </div>
+
+      {/* Recomposition Daily Target Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-[#121215] px-4 py-3 text-xs">
+        <span className={`font-bold ${nutritionRx.isTrainingDay ? 'text-[#A6FF00]' : 'text-zinc-200'}`}>
+          {nutritionRx.modeLabelTR}
+        </span>
+        <span className="font-mono text-zinc-400 tabular-nums">
+          {nutritionRx.calories} kcal · {nutritionRx.proteinG}g P · {nutritionRx.carbsG}g K · {(nutritionRx.waterMl / 1000).toFixed(1)}L su
+        </span>
       </div>
 
       {/* KPI Strip */}

@@ -176,6 +176,34 @@ struct AnalyticsHubView: View {
     // MARK: - 1. Performans
     @ViewBuilder
     private var performanceSection: some View {
+        let report = store.weeklyCoachReport
+        DemirCard(padding: 16, cornerRadius: 18) {
+            HStack {
+                Text("HAFTALIK KOÇ ÖZETİ")
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(DemirTheme.accent)
+                Spacer()
+                Text("\(report.activeDays7d) gün · \(report.workingSets7d) set")
+                    .font(.caption2.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(DemirTheme.secondaryText)
+            }
+            Text(report.headlineTR)
+                .font(.headline.weight(.bold))
+                .foregroundStyle(DemirTheme.neutralText)
+            Text(report.actionNoteTR)
+                .font(.caption)
+                .foregroundStyle(DemirTheme.secondaryText)
+            if report.calorieAdjustmentKcal != 0 {
+                Text("Önerilen kalori ayarı: \(report.calorieAdjustmentKcal > 0 ? "+" : "")\(report.calorieAdjustmentKcal) kcal/gün")
+                    .font(.caption2.weight(.bold).monospacedDigit())
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 4)
+                    .background(DemirTheme.accentSoft)
+                    .foregroundStyle(DemirTheme.accent)
+                    .clipShape(Capsule())
+            }
+        }
+
         let tonnage = TrainingAnalyticsEngine.tonnageSeries(sessions: store.sessions, limit: 10)
         DemirCard {
             Text("Tonaj Trendi")
@@ -396,21 +424,31 @@ struct AnalyticsHubView: View {
         let todayMeals = store.nutritionEntries.filter { $0.dateKey == todayKey }
         let cal = todayMeals.reduce(0) { $0 + $1.calories }
         let pro = todayMeals.reduce(0) { $0 + $1.proteinG }
+        let rx = store.todayNutritionPrescription
 
         DemirCard(padding: 18, cornerRadius: 20) {
-            Text("Bugün")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(DemirTheme.secondaryText)
+            HStack {
+                Text(rx.modeLabelTR)
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(rx.isTrainingDay ? DemirTheme.accent : DemirTheme.neutralText)
+                Spacer()
+                Text("\(rx.calories) kcal · \(rx.proteinG)g P")
+                    .font(.caption2.monospacedDigit())
+                    .foregroundStyle(DemirTheme.secondaryText)
+            }
             HStack {
                 Spacer()
-                DemirCircularRing(progress: Double(cal) / Double(max(1, store.nutritionTargets.calories)), valueText: "\(cal)", subtitle: "kcal", tint: DemirTheme.accent, size: 84, lineWidth: 8)
+                DemirCircularRing(progress: Double(cal) / Double(max(1, rx.calories)), valueText: "\(cal)", subtitle: "kcal", tint: DemirTheme.accent, size: 84, lineWidth: 8)
                 Spacer()
-                DemirCircularRing(progress: Double(pro) / Double(max(1, store.nutritionTargets.proteinG)), valueText: "\(pro)g", subtitle: "protein", tint: DemirTheme.warning, size: 84, lineWidth: 8)
+                DemirCircularRing(progress: Double(pro) / Double(max(1, rx.proteinG)), valueText: "\(pro)g", subtitle: "protein", tint: DemirTheme.warning, size: 84, lineWidth: 8)
                 Spacer()
-                DemirCircularRing(progress: Double(water) / Double(max(1, store.nutritionTargets.waterMl)), valueText: String(format: "%.1fL", Double(water) / 1000.0), subtitle: "su", tint: DemirTheme.neutralText, size: 84, lineWidth: 8)
+                DemirCircularRing(progress: Double(water) / Double(max(1, rx.waterMl)), valueText: String(format: "%.1fL", Double(water) / 1000.0), subtitle: "su", tint: DemirTheme.neutralText, size: 84, lineWidth: 8)
                 Spacer()
             }
             .padding(.vertical, 6)
+            Text(rx.coachNoteTR)
+                .font(.caption)
+                .foregroundStyle(DemirTheme.secondaryText)
 
             HStack(spacing: 10) {
                 Button("+250 ml Su") {

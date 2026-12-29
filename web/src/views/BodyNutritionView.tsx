@@ -21,6 +21,7 @@ import {
   evaluateCardioHealth,
   getBreathingPhase,
 } from '@/engines/healthSafety';
+import { getDailyNutritionPrescription } from '@/engines/smartCoach';
 import { calculateTDEEAndTargets } from '@/engines/tdee';
 import type {
   AppState,
@@ -167,6 +168,19 @@ export const BodyNutritionView: React.FC<BodyNutritionViewProps> = ({
     { calories: 0, proteinG: 0, carbsG: 0, fatG: 0 },
   );
   const todayWater = state.waterByDate[today] ?? 0;
+  const didStrengthToday = state.sessions.some((s) => s.endedAt && s.startedAt.slice(0, 10) === today);
+  const todayCardio = state.cardioRecoveryLogs.filter((l) => l.date === today);
+  const nutritionRx = useMemo(
+    () =>
+      getDailyNutritionPrescription(
+        bio,
+        state.nutritionTargets,
+        !!state.activeWorkout || didStrengthToday,
+        todayCardio.some((l) => l.type === 'swim_25m' || l.type === 'cardio'),
+        todayCardio.filter((l) => l.type === 'sauna_hamam').length,
+      ),
+    [bio, state.nutritionTargets, state.activeWorkout, didStrengthToday, todayCardio],
+  );
 
   const handleSaveMeasurement = (e: React.FormEvent) => {
     e.preventDefault();
@@ -312,6 +326,19 @@ export const BodyNutritionView: React.FC<BodyNutritionViewProps> = ({
         <p className="text-xs text-zinc-400">
           Kişisel TDEE/Makro hesaplayıcı, kilo trendi, makro halkaları ve hızlı Türkçe öğün kayıtları.
         </p>
+      </div>
+
+      {/* Recomposition Carb-Cycling Banner */}
+      <div className="rounded-2xl border border-white/[0.08] bg-[#121215] p-4 space-y-1">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span className={`font-bold ${nutritionRx.isTrainingDay ? 'text-[#A6FF00]' : 'text-white'}`}>
+            {nutritionRx.modeLabelTR}
+          </span>
+          <span className="font-mono text-zinc-300 tabular-nums">
+            {nutritionRx.calories} kcal · {nutritionRx.proteinG}g P · {nutritionRx.carbsG}g K · {(nutritionRx.waterMl / 1000).toFixed(1)}L su
+          </span>
+        </div>
+        <p className="text-xs text-zinc-400">{nutritionRx.coachNoteTR}</p>
       </div>
 
       {/* Collapsible TDEE / Macro Calculator */}

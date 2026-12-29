@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { ALL_MUSCLES, buildExerciseMap, EQUIPMENT, EXERCISE_MAP, EXERCISES, GYMS } from '@/data/catalog';
+import { ALL_MUSCLES, buildExerciseMap, EQUIPMENT, EXERCISE_MAP, EXERCISES, GYMS, PROGRAMS } from '@/data/catalog';
+import {
+  buildWeeklyCoachReport,
+  getAdjustedOverloadSuggestion,
+  getDailyNutritionPrescription,
+  recommendAdaptiveNextDay,
+} from '@/engines/smartCoach';
 import {
   calculate28DayActivity,
   calculateMuscleBalance,
@@ -854,5 +860,82 @@ describe('DemirFit Engines', () => {
       }
     }
     expect(violations).toEqual([]);
+  });
+
+  it('recommends freshest non-recent day and softens load when readiness < 65', () => {
+    const program = PROGRAMS.find((p) => p.id === 'ppl-hypertrophy')!;
+    const pushDay = program.days[0];
+    const nowMs = Date.now();
+    const recentPush = {
+      id: 'ws-recent-push',
+      programId: program.id,
+      dayId: pushDay.id,
+      name: pushDay.name,
+      startedAt: new Date(nowMs - 7 * 3_600_000).toISOString(),
+      endedAt: new Date(nowMs - 6 * 3_600_000).toISOString(),
+      durationSeconds: 3600,
+      estimatedCalories: 400,
+      warmupId: 'upper',
+      cooldownId: 'upper_stretch',
+      exercises: pushDay.exercises.map((pe) => ({
+        id: `log-${pe.exerciseId}`,
+        exerciseId: pe.exerciseId,
+        targetReps: pe.targetReps,
+        restSeconds: pe.restSeconds,
+        sets: [0, 1, 2, 3].map((i) => ({
+          id: `s-${i}`,
+          type: 'N' as const,
+          weight: 80,
+          reps: 10,
+          rpe: 8.5,
+          completed: true,
+        })),
+      })),
+    };
+
+    const rec = recommendAdaptiveNextDay(
+      program,
+      [recentPush],
+      { date: '2026-12-29', hrvMs: 32, restingHrBpm: 67, sleepHours: 5.0, baselineHrvMs: 50, baselineRhrBpm: 60 },
+      [],
+      nowMs,
+    );
+    expect(rec.day.id).not.toBe(pushDay.id);
+    expect(rec.readinessScore).toBeLessThan(65);
+    expect(rec.loadScaleMultiplier).toBe(0.88);
+    expect(rec.setDelta).toBe(-1);
+
+    const bench = EXERCISE_MAP['barbell-bench-press'];
+    const adjusted = getAdjustedOverloadSuggestion(bench, [recentPush], rec.readinessScore);
+    expect(adjusted).not.toBeNull();
+    expect(adjusted!.suggestedWeight).toBeLessThan(82.5);
+  });
+
+  it('cycles recomposition carbs and boosts hydration on training/sauna days', () => {
+    const bio = { gender: 'male' as const, age: 29, heightCm: 178, weightKg: 80, activity: 'moderate' as const, goal: 'cut' as const };
+    const base = { calories: 2400, proteinG: 150, carbsG: 240, fatG: 70, waterMl: 2800 };
+    const trainRx = getDailyNutritionPrescription(bio, base, true, true, 1);
+    const restRx = getDailyNutritionPrescription(bio, base, false, false, 0);
+    expect(trainRx.calories).toBeGreaterThan(restRx.calories);
+    expect(trainRx.carbsG).toBeGreaterThan(restRx.carbsG);
+    expect(trainRx.proteinG).toBe(160);
+    expect(trainRx.waterMl).toBeGreaterThan(restRx.waterMl);
+  });
+
+  it('generates weekly smart coach report with weight trend and lagging muscles', () => {
+    const nowMs = Date.now();
+    const report = buildWeeklyCoachReport(
+      [],
+      [
+        { id: 'm1', date: new Date(nowMs - 10 * 86_400_000).toISOString().slice(0, 10), weightKg: 80.5 },
+        { id: 'm2', date: new Date(nowMs - 5 * 86_400_000).toISOString().slice(0, 10), weightKg: 80.1 },
+        { id: 'm3', date: new Date(nowMs).toISOString().slice(0, 10), weightKg: 79.8 },
+      ],
+      [],
+      nowMs,
+    );
+    expect(report.weeklyWeightDeltaKg).not.toBeNull();
+    expect(report.laggingMusclesTR.length).toBeGreaterThan(0);
+    expect(report.headlineTR.length).toBeGreaterThan(0);
   });
 });

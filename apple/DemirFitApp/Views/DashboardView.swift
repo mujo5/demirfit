@@ -99,40 +99,93 @@ struct DashboardView: View {
                     }
                     .buttonStyle(DemirPressScaleStyle())
 
-                    // Module 2: Sıradaki Antrenman Hero Card
+                    // Module 2: Akıllı Öneri Hero Card
+                    let rec = store.recommendedDayForToday
                     DemirCard(padding: 20, cornerRadius: 20) {
                         HStack {
-                            Text(store.currentProgram.name)
-                                .font(.caption.weight(.semibold))
+                            Text("AKILLI ÖNERİ · %\(rec.avgReadinessPct) HAZIR")
+                                .font(.caption.weight(.bold))
                                 .foregroundStyle(DemirTheme.accent)
                             Spacer()
-                            Text(store.mesocycle.isDeloadActive ? "DELOAD" : "H\(store.mesocycle.currentWeek)/\(store.mesocycle.totalWeeks)")
-                                .font(.caption2.weight(.bold).monospacedDigit())
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 3)
-                                .background(DemirTheme.surfaceElevated)
-                                .foregroundStyle(DemirTheme.secondaryText)
-                                .clipShape(Capsule())
+                            Menu {
+                                ForEach(store.currentProgram.days) { day in
+                                    Button(day.name) {
+                                        DemirTheme.hapticMedium()
+                                        store.startWorkout(program: store.currentProgram, day: day)
+                                        onSwitchTab(1)
+                                    }
+                                }
+                            } label: {
+                                Text("Gün Değiştir")
+                                    .font(.caption2.weight(.semibold))
+                                    .padding(.horizontal, 9)
+                                    .padding(.vertical, 4)
+                                    .background(DemirTheme.surfaceElevated)
+                                    .foregroundStyle(DemirTheme.secondaryText)
+                                    .clipShape(Capsule())
+                            }
                         }
 
-                        Text(store.nextProgramDay.name)
+                        Text(rec.day.name)
                             .font(.title2.weight(.bold))
                             .foregroundStyle(DemirTheme.neutralText)
 
-                        Text("\(store.nextProgramDay.estimatedMinutes) dk  ·  \(store.nextProgramDay.exercises.count) hareket  ·  \(store.nextProgramDay.focus)")
+                        Text("\(rec.day.estimatedMinutes) dk  ·  \(rec.day.exercises.count) hareket  ·  \(rec.day.focus)")
                             .font(.subheadline.monospacedDigit())
                             .foregroundStyle(DemirTheme.secondaryText)
+
+                        Text(rec.reasonTR)
+                            .font(.caption)
+                            .foregroundStyle(DemirTheme.neutralText.opacity(0.85))
+
+                        if let autoNote = rec.autoRegulatedNoteTR {
+                            HStack(spacing: 8) {
+                                Text(autoNote)
+                                    .font(.caption2.weight(.medium))
+                                    .foregroundStyle(store.bypassReadinessAutoReg ? DemirTheme.secondaryText : DemirTheme.warning)
+                                Spacer()
+                                Button(store.bypassReadinessAutoReg ? "Koru" : "%100 Yap") {
+                                    DemirTheme.hapticLight()
+                                    store.bypassReadinessAutoReg.toggle()
+                                }
+                                .font(.caption2.weight(.bold))
+                                .foregroundStyle(DemirTheme.accent)
+                            }
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 7)
+                            .background(DemirTheme.surfaceElevated)
+                            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        }
 
                         DemirPrimaryButton(
                             title: store.activeWorkout == nil ? "Antrenmanı Başlat" : "Antrenmana Dön",
                             systemImage: store.activeWorkout == nil ? "play.fill" : "arrow.right"
                         ) {
                             if store.activeWorkout == nil {
-                                store.startWorkout(program: store.currentProgram, day: store.nextProgramDay)
+                                store.startWorkout(program: store.currentProgram, day: rec.day)
                             }
                             onSwitchTab(1)
                         }
-                        .padding(.top, 4)
+                        .padding(.top, 2)
+                    }
+
+                    // Module 2b: Recomposition Daily Target Strip
+                    let rx = store.todayNutritionPrescription
+                    DemirCard(padding: 13, cornerRadius: 14) {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(rx.modeLabelTR)
+                                    .font(.caption.weight(.bold))
+                                    .foregroundStyle(rx.isTrainingDay ? DemirTheme.accent : DemirTheme.neutralText)
+                                Text("\(rx.calories) kcal  ·  \(rx.proteinG)g P  ·  \(rx.carbsG)g K  ·  \(String(format: "%.1f", Double(rx.waterMl) / 1000.0))L su")
+                                    .font(.caption2.monospacedDigit())
+                                    .foregroundStyle(DemirTheme.secondaryText)
+                            }
+                            Spacer()
+                            Image(systemName: rx.isTrainingDay ? "bolt.fill" : "moon.stars.fill")
+                                .font(.subheadline)
+                                .foregroundStyle(rx.isTrainingDay ? DemirTheme.accent : DemirTheme.secondaryText)
+                        }
                     }
 
                     // Module 3: 2-Column Quick Metrics

@@ -19,6 +19,7 @@ import {
 } from '@/engines/analytics';
 import { downloadTextFile, exportSessionsCSV } from '@/engines/exportIntegrations';
 import { calculateMuscleRecovery } from '@/engines/recovery';
+import { buildWeeklyCoachReport } from '@/engines/smartCoach';
 import {
   calculatePersonalRecords,
   calculateSessionTonnage,
@@ -64,6 +65,10 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
     [state.sessions, state.customExercises],
   );
   const muscleBalance = useMemo(() => calculateMuscleBalance(volumeMap), [volumeMap]);
+  const coachReport = useMemo(
+    () => buildWeeklyCoachReport(state.sessions, state.measurements, state.customExercises),
+    [state.sessions, state.measurements, state.customExercises],
+  );
   const tonnageSeries = useMemo(() => calculateTonnageSeries(state.sessions, 8), [state.sessions]);
   const activity28 = useMemo(
     () => calculate28DayActivity(state.sessions, state.cardioRecoveryLogs),
@@ -174,6 +179,24 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
         <p className="text-xs text-zinc-400">
           Son 7 günlük kas set dağılımı, tahmini 1RM gelişimi ve kişisel rekor duvarın.
         </p>
+      </div>
+
+      {/* Weekly Smart Coach Check-In */}
+      <div className="rounded-2xl border border-white/[0.08] bg-[#121215] p-4 space-y-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          <span className="font-bold tracking-wider text-[#A6FF00]">HAFTALIK KOÇ ÖZETİ</span>
+          <span className="font-mono text-zinc-400 tabular-nums">
+            {coachReport.activeDays7d} gün · {coachReport.workingSets7d} set
+          </span>
+        </div>
+        <h2 className="text-base font-bold text-white">{coachReport.headlineTR}</h2>
+        <p className="text-xs text-zinc-400">{coachReport.actionNoteTR}</p>
+        {coachReport.calorieAdjustmentKcal !== 0 && (
+          <span className="inline-block rounded-full bg-[#A6FF00]/15 px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#A6FF00]">
+            Önerilen kalori ayarı: {coachReport.calorieAdjustmentKcal > 0 ? '+' : ''}
+            {coachReport.calorieAdjustmentKcal} kcal/gün
+          </span>
+        )}
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">

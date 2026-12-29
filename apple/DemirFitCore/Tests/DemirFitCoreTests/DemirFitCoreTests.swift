@@ -143,4 +143,61 @@ final class DemirFitCoreTests: XCTestCase {
         XCTAssertEqual(HealthSafetyEngine.breathingPhase(elapsedSeconds: 5).labelTR, "Tut")
         XCTAssertEqual(HealthSafetyEngine.breathingPhase(elapsedSeconds: 10).labelTR, "Yavaşça Ver")
     }
+
+    func testSmartCoachAdaptiveRecompositionEngines() {
+        let catalog = CatalogRepository.shared
+        let program = catalog.programs.first(where: { $0.id == "ppl-hypertrophy" })!
+        let pushDay = program.days[0]
+        let now = Date()
+
+        // Mark push day as completed 6 hours ago so smart coach avoids it
+        let recentPush = WorkoutSession(
+            programId: program.id,
+            dayId: pushDay.id,
+            name: pushDay.name,
+            startedAt: now.addingTimeInterval(-3600 * 7),
+            endedAt: now.addingTimeInterval(-3600 * 6),
+            exercises: pushDay.exercises.map { pe in
+                ExerciseLog(
+                    exerciseId: pe.exerciseId,
+                    targetReps: pe.targetReps,
+                    restSeconds: pe.restSeconds,
+                    sets: (0..<4).map { _ in WorkoutSetLog(type: .normal, weight: 80, reps: 10, rpe: 8.5, completed: true) }
+                )
+            }
+        )
+
+        let lowReadinessInput = SEReadinessInput(hrvMs: 32, restingHrBpm: 67, sleepHours: 5.0, baselineHrvMs: 50, baselineRhrBpm: 60)
+        let rec = SmartCoachEngine.recommendNextDay(program: program, sessions: [recentPush], readinessInput: lowReadinessInput, catalog: catalog, now: now)
+        XCTAssertNotEqual(rec.day.id, pushDay.id)
+        XCTAssertLessThan(rec.readinessScore, 65)
+        XCTAssertEqual(rec.loadScaleMultiplier, 0.88)
+        XCTAssertEqual(rec.setDelta, -1)
+        XCTAssertNotNil(rec.autoRegulatedNoteTR)
+
+        let bench = catalog.exerciseById["barbell-bench-press"]!
+        let adjusted = SmartCoachEngine.suggestAdjustedTarget(for: bench, history: [recentPush], readinessScore: rec.readinessScore)
+        XCTAssertNotNil(adjusted)
+        XCTAssertLessThan(adjusted!.suggestedWeightKg, 82.5)
+
+        let baseTargets = DailyNutritionTargets(calories: 2400, proteinG: 150, carbsG: 240, fatG: 70, waterMl: 2800)
+        let bio = UserBiometrics(sex: .male, age: 29, heightCm: 178, weightKg: 80, activity: .moderate, goal: .cut)
+        let trainRx = SmartCoachEngine.dailyNutritionPrescription(biometrics: bio, baseTargets: baseTargets, isStrengthDay: true, hadCardioOrSwim: true, saunaCount: 1)
+        let restRx = SmartCoachEngine.dailyNutritionPrescription(biometrics: bio, baseTargets: baseTargets, isStrengthDay: false, hadCardioOrSwim: false, saunaCount: 0)
+        XCTAssertGreaterThan(trainRx.calories, restRx.calories)
+        XCTAssertGreaterThan(trainRx.carbsG, restRx.carbsG)
+        XCTAssertEqual(trainRx.proteinG, 160)
+        XCTAssertGreaterThan(trainRx.waterMl, restRx.waterMl)
+
+        let measurements = [
+            BodyMeasurement(date: now.addingTimeInterval(-86400 * 10), weightKg: 80.5),
+            BodyMeasurement(date: now.addingTimeInterval(-86400 * 5), weightKg: 80.1),
+            BodyMeasurement(date: now, weightKg: 79.8),
+        ]
+        let report = SmartCoachEngine.weeklyCoachCheckIn(sessions: [recentPush], measurements: measurements, catalog: catalog, now: now)
+        XCTAssertEqual(report.activeDays7d, 1)
+        XCTAssertGreaterThan(report.workingSets7d, 0)
+        XCTAssertNotNil(report.weeklyWeightDeltaKg)
+        XCTAssertFalse(report.headlineTR.isEmpty)
+    }
 }
