@@ -11,6 +11,9 @@ public final class HealthKitManager: ObservableObject {
     @Published public var latestBodyWeightKg: Double?
     @Published public var latestBloodPressure: (systolic: Int, diastolic: Int)?
     @Published public var latestVO2Max: Double?
+    @Published public var latestHrvMs: Double?
+    @Published public var latestRestingHrBpm: Double?
+    @Published public var latestSleepHours: Double?
 
     public var isAvailable: Bool {
         HKHealthStore.isHealthDataAvailable()
@@ -27,6 +30,9 @@ public final class HealthKitManager: ObservableObject {
             HKObjectType.quantityType(forIdentifier: .bloodPressureDiastolic)!,
             HKObjectType.quantityType(forIdentifier: .vo2Max)!,
             HKObjectType.quantityType(forIdentifier: .heartRateRecoveryOneMinute)!,
+            HKObjectType.quantityType(forIdentifier: .heartRateVariabilitySDNN)!,
+            HKObjectType.quantityType(forIdentifier: .restingHeartRate)!,
+            HKObjectType.categoryType(forIdentifier: .sleepAnalysis)!,
             HKObjectType.workoutType()
         ]
         let shareTypes: Set<HKSampleType> = [
@@ -43,6 +49,7 @@ public final class HealthKitManager: ObservableObject {
             await fetchLatestBodyWeight()
             await fetchLatestBloodPressure()
             await fetchLatestVO2Max()
+            await fetchMorningReadinessMetrics()
         } catch {
             isAuthorized = false
         }
@@ -145,6 +152,62 @@ public final class HealthKitManager: ObservableObject {
                 }
             }
             store.execute(query)
+        }
+    }
+
+    public func fetchMorningReadinessMetrics() async {
+        guard isAvailable else { return }
+        let sort = NSSortDescriptor(key: HKSampleSortIdentifierEndDate, ascending: false)
+
+        if let hrvType = HKQuantityType.quantityType(forIdentifier: .heartRateVariabilitySDNN) {
+            await withCheckedContinuation { continuation in
+                let query = HKSampleQuery(sampleType: hrvType, predicate: nil, limit: 1, sortDescriptors: [sort]) { _, samples, _ in
+                    let val = (samples?.first as? HKQuantitySample)?.quantity.doubleValue(for: HKUnit.secondUnit(with: .milli))
+                    Task { @MainActor in
+                        if let val, val > 0 { self.latestHrvMs = val }
+                        continuation.resume()
+                    }
+                }
+                store.execute(query)
+            }
+        }
+
+        if let rhrType = HKQuantityType.quantityType(forIdentifier: .restingHeartRate) {
+            let bpmUnit = HKUnit.count().unitDivided(by: .minute())
+            await withCheckedContinuation { continuation in
+                let query = HKSampleQuery(sampleType: rhrType, predicate: nil, limit: 1, sortDescriptors: [sort]) { _, samples, _ in
+                    let val = (samples?.first as? HKQuantitySample)?.quantity.doubleValue(for: bpmUnit)
+                    Task { @MainActor in
+                        if let val, val > 0 { self.latestRestingHrBpm = val }
+                        continuation.resume()
+                    }
+                }
+                store.execute(query)
+            }
+        }
+
+        if let sleepType = HKCategoryType.categoryType(forIdentifier: .sleepAnalysis) {
+            let start = Date().addingTimeInterval(-24 * 3600)
+            let predicate = HKQuery.predicateForSamples(withStart: start, end: Date(), options: .strictEndDate)
+            await withCheckedContinuation { continuation in
+                let query = HKSampleQuery(sampleType: sleepType, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: [sort]) { _, samples, _ in
+                    let asleepValues: Set<Int> = [
+                        HKCategoryValueSleepAnalysis.asleepCore.rawValue,
+                        HKCategoryValueSleepAnalysis.asleepDeep.rawValue,
+                        HKCategoryValueSleepAnalysis.asleepREM.rawValue,
+                        HKCategoryValueSleepAnalysis.asleepUnspecified.rawValue
+                    ]
+                    let totalSeconds = (samples as? [HKCategorySample] ?? [])
+                        .filter { asleepValues.contains($0.value) }
+                        .reduce(0.0) { $0 + max(0, $1.endDate.timeIntervalSince($1.startDate)) }
+                    let hours = min(14.0, totalSeconds / 3600.0)
+                    Task { @MainActor in
+                        if hours > 0.25 { self.latestSleepHours = (hours * 10).rounded() / 10 }
+                        continuation.resume()
+                    }
+                }
+                store.execute(query)
+            }
         }
     }
 }

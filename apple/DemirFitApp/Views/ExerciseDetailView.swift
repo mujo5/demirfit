@@ -1,10 +1,13 @@
 import DemirFitCore
+import PhotosUI
 import SwiftUI
 
 struct ExerciseDetailView: View {
     @EnvironmentObject private var store: AppStore
+    @ObservedObject private var photoStore = MachinePhotoStore.shared
     let exercise: Exercise
     @State private var detailTab = 0 // 0 = Kurulum, 1 = Teknik, 2 = Hatalar
+    @State private var selectedPhotoItem: PhotosPickerItem?
 
     var body: some View {
         ScrollView {
@@ -34,9 +37,54 @@ struct ExerciseDetailView: View {
 
                 if detailTab == 0 {
                     DemirCard {
-                        Text("Kişisel Makine Notu")
-                            .font(.caption.weight(.medium))
-                            .foregroundStyle(DemirTheme.secondaryText)
+                        HStack {
+                            Text("Gerçek Makine & Not")
+                                .font(.caption.weight(.medium))
+                                .foregroundStyle(DemirTheme.secondaryText)
+                            Spacer()
+                            if photoStore.hasPhoto(for: exercise.id) {
+                                Button(role: .destructive) {
+                                    photoStore.deletePhoto(for: exercise.id)
+                                    DemirTheme.hapticLight()
+                                } label: {
+                                    Text("Fotoğrafı Sil")
+                                        .font(.caption2.weight(.medium))
+                                        .foregroundStyle(DemirTheme.danger)
+                                }
+                            }
+                        }
+
+                        if let uiImage = photoStore.loadImage(for: exercise.id) {
+                            Image(uiImage: uiImage)
+                                .resizable()
+                                .scaledToFill()
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 180)
+                                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        }
+
+                        PhotosPicker(selection: $selectedPhotoItem, matching: .images) {
+                            Label(
+                                photoStore.hasPhoto(for: exercise.id) ? "Fotoğrafı Değiştir" : "Gerçek Makine Fotoğrafı Ekle",
+                                systemImage: "camera"
+                            )
+                            .font(.subheadline.weight(.medium))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 10)
+                            .background(DemirTheme.surfaceElevated)
+                            .foregroundStyle(DemirTheme.accent)
+                            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        }
+                        .onChange(of: selectedPhotoItem) { _, newItem in
+                            guard let newItem else { return }
+                            Task {
+                                if let data = try? await newItem.loadTransferable(type: Data.self) {
+                                    photoStore.saveImageData(data, for: exercise.id)
+                                    DemirTheme.hapticSuccess()
+                                }
+                            }
+                        }
+
                         TextField(
                             "Örn. Koltuk 4, pim 55 kg",
                             text: Binding(

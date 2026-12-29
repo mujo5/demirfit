@@ -123,8 +123,8 @@ public final class AppStore: ObservableObject {
         bloodPressureLogs.sorted { $0.date > $1.date }.first
     }
 
-    public func persist() {
-        let snap = Snapshot(
+    private func makeSnapshot() -> Snapshot {
+        Snapshot(
             activeProgramId: activeProgramId,
             nextDayIndex: nextDayIndex,
             activeGymId: activeGymId,
@@ -144,16 +144,32 @@ public final class AppStore: ObservableObject {
             cardioRecoveryLogs: cardioRecoveryLogs,
             voiceCoachEnabled: voiceCoachEnabled
         )
+    }
+
+    public func persist() {
+        let snap = makeSnapshot()
         if let data = try? JSONEncoder().encode(snap) {
             UserDefaults.standard.set(data, forKey: storageKey)
+            let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            let backupDir = docs.appendingPathComponent("DemirFitBackups", isDirectory: true)
+            try? FileManager.default.createDirectory(at: backupDir, withIntermediateDirectories: true)
+            try? data.write(to: backupDir.appendingPathComponent("demirfit_latest_backup.json"), options: .atomic)
         }
     }
 
-    private func load() {
-        guard let data = UserDefaults.standard.data(forKey: storageKey),
-              let snap = try? JSONDecoder().decode(Snapshot.self, from: data) else {
-            return
-        }
+    public func exportBackupData() -> Data? {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        return try? encoder.encode(makeSnapshot())
+    }
+
+    public func importBackupData(_ data: Data) throws {
+        let snap = try JSONDecoder().decode(Snapshot.self, from: data)
+        applySnapshot(snap)
+        persist()
+    }
+
+    private func applySnapshot(_ snap: Snapshot) {
         activeProgramId = snap.activeProgramId
         nextDayIndex = snap.nextDayIndex
         activeGymId = snap.activeGymId
@@ -172,6 +188,54 @@ public final class AppStore: ObservableObject {
         if let bp = snap.bloodPressureLogs { bloodPressureLogs = bp }
         if let cr = snap.cardioRecoveryLogs { cardioRecoveryLogs = cr }
         if let vc = snap.voiceCoachEnabled { voiceCoachEnabled = vc }
+    }
+
+    public func syncHealthKitBiometrics() async {
+        await HealthKitManager.shared.fetchMorningReadinessMetrics()
+        var changed = false
+        var updated = readinessInput
+        if let hrv = HealthKitManager.shared.latestHrvMs, hrv > 0 {
+            updated = SEReadinessInput(
+                hrvMs: hrv.rounded(),
+                restingHrBpm: updated.restingHrBpm,
+                sleepHours: updated.sleepHours,
+                baselineHrvMs: updated.baselineHrvMs,
+                baselineRhrBpm: updated.baselineRhrBpm
+            )
+            changed = true
+        }
+        if let rhr = HealthKitManager.shared.latestRestingHrBpm, rhr > 0 {
+            updated = SEReadinessInput(
+                hrvMs: updated.hrvMs,
+                restingHrBpm: rhr.rounded(),
+                sleepHours: updated.sleepHours,
+                baselineHrvMs: updated.baselineHrvMs,
+                baselineRhrBpm: updated.baselineRhrBpm
+            )
+            changed = true
+        }
+        if let sleep = HealthKitManager.shared.latestSleepHours, sleep > 0 {
+            updated = SEReadinessInput(
+                hrvMs: updated.hrvMs,
+                restingHrBpm: updated.restingHrBpm,
+                sleepHours: sleep,
+                baselineHrvMs: updated.baselineHrvMs,
+                baselineRhrBpm: updated.baselineRhrBpm
+            )
+            changed = true
+        }
+        if changed {
+            readinessInput = updated
+            persist()
+        }
+    }
+
+    private func load() {
+        guard let data = UserDefaults.standard.data(forKey: storageKey),
+              let snap = try? JSONDecoder().decode(Snapshot.self, from: data) else {
+            return
+        }
+        applySnapshot(snap)
     }
 
     public var currentProgram: Program {
@@ -378,6 +442,18 @@ public final class AppStore: ObservableObject {
                 workout.exercises[eIdx].sets[sIdx].reps = prev[sIdx].reps
             }
         }
+        activeWorkout = workout
+        VoiceCoachManager.shared.hapticLight()
+    }
+
+    public func copyPreviousSet(exerciseLogId: String, setIndex: Int) {
+        guard var workout = activeWorkout,
+              let eIdx = workout.exercises.firstIndex(where: { $0.id == exerciseLogId }),
+              workout.exercises[eIdx].sets.indices.contains(setIndex) else { return }
+        let prev = previousWorkingSets(for: workout.exercises[eIdx].exerciseId)
+        guard let source = prev.indices.contains(setIndex) ? prev[setIndex] : prev.last else { return }
+        workout.exercises[eIdx].sets[setIndex].weight = source.weight
+        workout.exercises[eIdx].sets[setIndex].reps = source.reps
         activeWorkout = workout
         VoiceCoachManager.shared.hapticLight()
     }

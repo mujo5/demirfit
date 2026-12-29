@@ -855,10 +855,10 @@ enum Exercise3DKinematics {
             return (pose, depth, t.0)
 
         case .legPress45:
-            let push = p * 0.36
+            let push = p * 0.24
             let t = lyingTorso(benchY: 0.44, inclineDeg: 34, pivotZ: 0.04)
-            let fL = Vec3(0.16, 0.94 + push * 0.68, 0.62 + push * 0.68)
-            let fR = Vec3(-0.16, 0.94 + push * 0.68, 0.62 + push * 0.68)
+            let fL = Vec3(0.16, 0.84 + push * 0.65, 0.56 + push * 0.65)
+            let fR = Vec3(-0.16, 0.84 + push * 0.65, 0.56 + push * 0.65)
             let pose = buildIKPose(t, handL: Vec3(0.28, 0.56, 0.14), handR: Vec3(-0.28, 0.56, 0.14),
                 elbowPoleL: Vec3(0.32, 0.64, -0.06), elbowPoleR: Vec3(-0.32, 0.64, -0.06),
                 ankleL: fL, ankleR: fR,
@@ -868,7 +868,7 @@ enum Exercise3DKinematics {
 
         case .recumbentBike:
             let a = p * .pi * 2
-            let c = Vec3(0, 0.40, 0.58)
+            let c = Vec3(0, 0.44, 0.50)
             let t = seatedTorso(seatY: 0.46, backZ: -0.16, leanRad: -0.26)
             let fL = c + Vec3(0.15, sin(a) * 0.16, cos(a) * 0.16)
             let fR = c + Vec3(-0.15, sin(a + .pi) * 0.16, cos(a + .pi) * 0.16)
@@ -901,8 +901,8 @@ enum Exercise3DKinematics {
         case .romanianDeadlift:
             let hinge = 1 - p
             let t = hingeTorso(pelvisY: lerp(0.92, 0.84, hinge), pelvisZ: lerp(0, -0.22, hinge), leanRad: lerp(0.06, 1.24, hinge))
-            let hL = Vec3(0.26, lerp(0.76, 0.30, hinge), lerp(0.14, 0.26, hinge))
-            let hR = Vec3(-0.26, lerp(0.76, 0.30, hinge), lerp(0.14, 0.26, hinge))
+            let hL = Vec3(0.26, lerp(0.76, 0.42, hinge), lerp(0.14, 0.22, hinge))
+            let hR = Vec3(-0.26, lerp(0.76, 0.42, hinge), lerp(0.14, 0.22, hinge))
             let pose = buildIKPose(t, handL: hL, handR: hR,
                 elbowPoleL: Vec3(0.26, t.5.y - 0.16, t.5.z), elbowPoleR: Vec3(-0.26, t.6.y - 0.16, t.6.z),
                 ankleL: Vec3(0.14, 0.08, 0), ankleR: Vec3(-0.14, 0.08, 0),

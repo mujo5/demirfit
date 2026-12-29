@@ -11,6 +11,7 @@ struct DemirFitApp: App {
                 .preferredColorScheme(.dark)
                 .task {
                     await HealthKitManager.shared.requestAuthorization()
+                    await store.syncHealthKitBiometrics()
                 }
         }
     }

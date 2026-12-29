@@ -1,14 +1,28 @@
+import Combine
 import DemirFitCore
 import SwiftUI
+
+private struct SetValueEditTarget: Identifiable {
+    let id = UUID()
+    let exerciseLogId: String
+    let setId: String
+    let isWeight: Bool
+    let initialValue: Double
+    let title: String
+}
 
 struct ActiveWorkoutView: View {
     @EnvironmentObject private var store: AppStore
     @ObservedObject private var watch = WatchConnectivityManager.shared
+    @ObservedObject private var photoStore = MachinePhotoStore.shared
 
     @State private var plateTargetKg: Double?
     @State private var inspecting3DExercise: Exercise?
+    @State private var previewingPhotoExercise: Exercise?
     @State private var editingNoteExercise: Exercise?
     @State private var noteDraft = ""
+    @State private var editTarget: SetValueEditTarget?
+    @State private var editInputText = ""
     @State private var showAddExercise = false
     @State private var addSearch = ""
     @State private var addOnlyAvailable = true
@@ -23,81 +37,14 @@ struct ActiveWorkoutView: View {
             if let workout = store.activeWorkout {
                 ScrollView {
                     VStack(spacing: 14) {
-                        // Slim Session Status Strip
-                        HStack {
-                            let sec = max(0, Int(nowDate.timeIntervalSince(workout.startedAt)))
-                            Text(String(format: "%02d:%02d", sec / 60, sec % 60))
-                                .font(.headline.monospacedDigit())
-                                .foregroundStyle(DemirTheme.neutralText)
-                            Text("·").foregroundStyle(DemirTheme.secondaryText)
-                            Text("\(Int(workout.totalTonnageKg)) kg")
-                                .font(.subheadline.monospacedDigit())
-                                .foregroundStyle(DemirTheme.secondaryText)
-                            if let hr = watch.liveHeartRateBpm {
-                                Text("·").foregroundStyle(DemirTheme.secondaryText)
-                                Text("\(hr) bpm")
-                                    .font(.subheadline.monospacedDigit())
-                                    .foregroundStyle(DemirTheme.danger)
-                            }
-                            Spacer()
-                            Button("Bitir") {
-                                DemirTheme.hapticSuccess()
-                                addedHydration = false
-                                Task {
-                                    await store.finishWorkout()
-                                    showSummary = true
-                                }
-                            }
-                            .font(.subheadline.weight(.semibold))
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 7)
-                            .background(DemirTheme.accent)
-                            .foregroundStyle(.black)
-                            .clipShape(Capsule())
-                        }
-                        .padding(.horizontal, 4)
+                        sessionStatusHeader(workout: workout)
 
-                        // Contextual single-line warnings only when active
                         if store.mesocycle.isDeloadActive {
-                            Text("Deload aktif: %85 ağırlık, RPE 6–7")
-                                .font(.footnote.weight(.medium))
-                                .foregroundStyle(DemirTheme.warning)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.horizontal, 12).padding(.vertical, 8)
-                                .background(DemirTheme.surface)
-                                .clipShape(RoundedRectangle(cornerRadius: 10))
+                            inlineAlert("Deload aktif: %85 ağırlık, RPE 6–7", color: DemirTheme.warning)
                         }
                         if let bp = store.latestBloodPressure,
                            HealthSafetyEngine.evaluateBloodPressure(systolic: bp.systolic, diastolic: bp.diastolic).avoidValsalva {
-                            Text("Tansiyon \(bp.systolic)/\(bp.diastolic): Nefesi kilitleme, RPE ≤ 8.")
-                                .font(.footnote.weight(.medium))
-                                .foregroundStyle(DemirTheme.danger)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.horizontal, 12).padding(.vertical, 8)
-                                .background(DemirTheme.surface)
-                                .clipShape(RoundedRectangle(cornerRadius: 10))
-                        }
-
-                        // Slim Rest Timer Bar (only when running)
-                        if let restEnd = store.restEndDate, restEnd > nowDate {
-                            HStack(spacing: 10) {
-                                Image(systemName: "timer").foregroundStyle(DemirTheme.accent)
-                                Text(timerInterval: nowDate...restEnd, countsDown: true)
-                                    .font(.headline.monospacedDigit())
-                                    .foregroundStyle(DemirTheme.neutralText)
-                                Spacer()
-                                Button("-15s") { DemirTheme.hapticLight(); store.adjustRest(deltaSeconds: -15) }
-                                    .font(.caption.weight(.semibold)).foregroundStyle(DemirTheme.secondaryText)
-                                Button("+15s") { DemirTheme.hapticLight(); store.adjustRest(deltaSeconds: 15) }
-                                    .font(.caption.weight(.semibold)).foregroundStyle(DemirTheme.secondaryText)
-                                Button("Atla") { DemirTheme.hapticLight(); store.skipRest() }
-                                    .font(.caption.weight(.semibold)).foregroundStyle(DemirTheme.accent)
-                            }
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 10)
-                            .background(DemirTheme.surface)
-                            .clipShape(RoundedRectangle(cornerRadius: 12))
-                            .overlay(RoundedRectangle(cornerRadius: 12).stroke(DemirTheme.accent.opacity(0.35), lineWidth: 1))
+                            inlineAlert("Tansiyon \(bp.systolic)/\(bp.diastolic): Nefesi kilitleme, RPE ≤ 8.", color: DemirTheme.danger)
                         }
 
                         ForEach(Array(workout.exercises.enumerated()), id: \.element.id) { exIdx, exLog in
@@ -112,14 +59,21 @@ struct ActiveWorkoutView: View {
                             Label("Hareket Ekle", systemImage: "plus")
                                 .font(.subheadline.weight(.semibold))
                                 .frame(maxWidth: .infinity)
-                                .frame(minHeight: 46)
+                                .frame(minHeight: 48)
                                 .background(DemirTheme.surface)
                                 .foregroundStyle(DemirTheme.accent)
-                                .clipShape(RoundedRectangle(cornerRadius: 14))
-                                .overlay(RoundedRectangle(cornerRadius: 14).stroke(DemirTheme.hairline, lineWidth: 1))
+                                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(DemirTheme.hairline, lineWidth: 1))
                         }
                     }
                     .padding(16)
+                }
+                .safeAreaInset(edge: .bottom) {
+                    if let restEnd = store.restEndDate, restEnd > nowDate {
+                        floatingRestHUD(restEnd: restEnd)
+                            .padding(.horizontal, 16)
+                            .padding(.bottom, 8)
+                    }
                 }
                 .background(DemirTheme.bgCanvas.ignoresSafeArea())
                 .navigationTitle(workout.name)
@@ -131,7 +85,10 @@ struct ActiveWorkoutView: View {
                                 store.voiceCoachEnabled.toggle()
                                 store.persist()
                             } label: {
-                                Label(store.voiceCoachEnabled ? "Sesli Koçu Kapat" : "Sesli Koçu Aç", systemImage: store.voiceCoachEnabled ? "speaker.wave.2" : "speaker.slash")
+                                Label(
+                                    store.voiceCoachEnabled ? "Sesli Koçu Kapat" : "Sesli Koçu Aç",
+                                    systemImage: store.voiceCoachEnabled ? "speaker.wave.2" : "speaker.slash"
+                                )
                             }
                             Button {
                                 showAddExercise = true
@@ -152,38 +109,7 @@ struct ActiveWorkoutView: View {
                 }
                 .onReceive(elapsedTimer) { date in nowDate = date }
             } else {
-                List {
-                    ForEach(store.allPrograms) { program in
-                        Section(program.name) {
-                            ForEach(program.days) { day in
-                                Button {
-                                    DemirTheme.hapticMedium()
-                                    store.startWorkout(program: program, day: day)
-                                } label: {
-                                    HStack {
-                                        VStack(alignment: .leading, spacing: 2) {
-                                            Text(day.name)
-                                                .font(.body.weight(.medium))
-                                                .foregroundStyle(DemirTheme.neutralText)
-                                            Text("\(day.focus)  ·  \(day.exercises.count) hareket")
-                                                .font(.caption)
-                                                .foregroundStyle(DemirTheme.secondaryText)
-                                        }
-                                        Spacer()
-                                        Image(systemName: "play.fill")
-                                            .font(.caption)
-                                            .foregroundStyle(DemirTheme.accent)
-                                    }
-                                    .padding(.vertical, 4)
-                                }
-                            }
-                        }
-                    }
-                }
-                .listStyle(.insetGrouped)
-                .scrollContentBackground(.hidden)
-                .background(DemirTheme.bgCanvas.ignoresSafeArea())
-                .navigationTitle("Antrenman")
+                emptyProgramPicker
             }
         }
         .sheet(isPresented: Binding(get: { plateTargetKg != nil }, set: { if !$0 { plateTargetKg = nil } })) {
@@ -196,43 +122,203 @@ struct ActiveWorkoutView: View {
         .sheet(item: $inspecting3DExercise) { ex in
             Exercise3DFullscreenSheet(exercise: ex)
         }
+        .sheet(item: $previewingPhotoExercise) { ex in
+            machinePhotoPreviewSheet(exercise: ex)
+        }
         .sheet(item: $editingNoteExercise) { ex in
-            NavigationStack {
-                Form {
-                    TextField("Örn. Koltuk 4, pim 55 kg", text: $noteDraft)
-                    Button("Kaydet") {
-                        store.saveExerciseNote(noteDraft, for: ex.id)
-                        editingNoteExercise = nil
-                    }
-                    .fontWeight(.semibold)
+            noteEditorSheet(exercise: ex)
+        }
+        .sheet(item: $editTarget) { target in
+            numericEditSheet(target: target)
+        }
+    }
+
+    private func sessionStatusHeader(workout: WorkoutSession) -> some View {
+        let sec = max(0, Int(nowDate.timeIntervalSince(workout.startedAt)))
+        return HStack {
+            Text(String(format: "%02d:%02d", sec / 60, sec % 60))
+                .font(.headline.monospacedDigit())
+                .foregroundStyle(DemirTheme.neutralText)
+            Text("·").foregroundStyle(DemirTheme.secondaryText)
+            Text("\(Int(workout.totalTonnageKg)) kg")
+                .font(.subheadline.monospacedDigit())
+                .foregroundStyle(DemirTheme.secondaryText)
+            if let hr = watch.liveHeartRateBpm {
+                Text("·").foregroundStyle(DemirTheme.secondaryText)
+                Text("\(hr) bpm")
+                    .font(.subheadline.monospacedDigit())
+                    .foregroundStyle(DemirTheme.danger)
+            }
+            Spacer()
+            Button("Bitir") {
+                DemirTheme.hapticSuccess()
+                addedHydration = false
+                Task {
+                    await store.finishWorkout()
+                    showSummary = true
                 }
-                .navigationTitle("Makine Notu")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("Kapat") { editingNoteExercise = nil }
+            }
+            .font(.subheadline.weight(.semibold))
+            .padding(.horizontal, 18)
+            .padding(.vertical, 8)
+            .background(DemirTheme.accent)
+            .foregroundStyle(.black)
+            .clipShape(Capsule())
+        }
+        .padding(.horizontal, 4)
+    }
+
+    private func inlineAlert(_ text: String, color: Color) -> some View {
+        Text(text)
+            .font(.footnote.weight(.medium))
+            .foregroundStyle(color)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 9)
+            .background(DemirTheme.surface)
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(color.opacity(0.28), lineWidth: 1))
+    }
+
+    private func floatingRestHUD(restEnd: Date) -> some View {
+        let remaining = max(0, restEnd.timeIntervalSince(nowDate))
+        let total = max(30.0, Double(store.activeWorkout?.exercises.first?.restSeconds ?? 90))
+        let progress = min(1.0, remaining / total)
+
+        return HStack(spacing: 12) {
+            ZStack {
+                Circle()
+                    .stroke(Color.white.opacity(0.1), lineWidth: 3)
+                Circle()
+                    .trim(from: 0, to: CGFloat(progress))
+                    .stroke(DemirTheme.accent, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+            }
+            .frame(width: 24, height: 24)
+
+            VStack(alignment: .leading, spacing: 0) {
+                Text("DİNLENME")
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(DemirTheme.secondaryText)
+                Text(timerInterval: nowDate...restEnd, countsDown: true)
+                    .font(.title3.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(DemirTheme.neutralText)
+            }
+
+            Spacer()
+
+            Button("-15s") {
+                DemirTheme.hapticLight()
+                store.adjustRest(deltaSeconds: -15)
+            }
+            .font(.caption.weight(.semibold).monospacedDigit())
+            .padding(.horizontal, 10)
+            .padding(.vertical, 7)
+            .background(DemirTheme.surface)
+            .foregroundStyle(DemirTheme.neutralText)
+            .clipShape(Capsule())
+
+            Button("+15s") {
+                DemirTheme.hapticLight()
+                store.adjustRest(deltaSeconds: 15)
+            }
+            .font(.caption.weight(.semibold).monospacedDigit())
+            .padding(.horizontal, 10)
+            .padding(.vertical, 7)
+            .background(DemirTheme.surface)
+            .foregroundStyle(DemirTheme.neutralText)
+            .clipShape(Capsule())
+
+            Button("Atla") {
+                DemirTheme.hapticLight()
+                store.skipRest()
+            }
+            .font(.caption.weight(.semibold))
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .background(DemirTheme.accent)
+            .foregroundStyle(.black)
+            .clipShape(Capsule())
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(DemirTheme.surfaceElevated)
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .stroke(DemirTheme.accent.opacity(0.4), lineWidth: 1)
+        )
+    }
+
+    private var emptyProgramPicker: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                ForEach(store.allPrograms) { program in
+                    VStack(alignment: .leading, spacing: 10) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(program.name)
+                                .font(.headline.weight(.semibold))
+                                .foregroundStyle(DemirTheme.neutralText)
+                            Text(program.subtitle)
+                                .font(.caption)
+                                .foregroundStyle(DemirTheme.secondaryText)
+                        }
+                        .padding(.horizontal, 2)
+
+                        ForEach(program.days) { day in
+                            Button {
+                                DemirTheme.hapticMedium()
+                                store.startWorkout(program: program, day: day)
+                            } label: {
+                                DemirCard(padding: 16, cornerRadius: 16) {
+                                    HStack(spacing: 12) {
+                                        VStack(alignment: .leading, spacing: 4) {
+                                            Text(day.name)
+                                                .font(.body.weight(.semibold))
+                                                .foregroundStyle(DemirTheme.neutralText)
+                                                .multilineTextAlignment(.leading)
+                                            Text("\(day.focus)  ·  \(day.exercises.count) hareket  ·  ~\(day.estimatedMinutes) dk")
+                                                .font(.caption.monospacedDigit())
+                                                .foregroundStyle(DemirTheme.secondaryText)
+                                        }
+                                        Spacer()
+                                        Image(systemName: "play.fill")
+                                            .font(.caption.weight(.bold))
+                                            .foregroundStyle(.black)
+                                            .frame(width: 34, height: 34)
+                                            .background(DemirTheme.accent)
+                                            .clipShape(Circle())
+                                    }
+                                }
+                            }
+                            .buttonStyle(.plain)
+                        }
                     }
                 }
             }
-            .presentationDetents([.height(220)])
-            .preferredColorScheme(.dark)
+            .padding(16)
         }
+        .background(DemirTheme.bgCanvas.ignoresSafeArea())
+        .navigationTitle("Antrenman")
     }
 
     private func exerciseCard(exLog: ExerciseLog, exercise: Exercise, index: Int, total: Int) -> some View {
         let prevSets = store.previousWorkingSets(for: exercise.id)
+        let savedNote = store.exerciseNotes[exercise.id]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let hasPhoto = photoStore.hasPhoto(for: exercise.id)
+
         return DemirCard(padding: 14) {
-            HStack(spacing: 8) {
+            HStack(alignment: .top, spacing: 8) {
                 NavigationLink {
                     ExerciseDetailView(exercise: exercise)
                 } label: {
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: 3) {
                         Text(exercise.name)
                             .font(.headline.weight(.semibold))
                             .foregroundStyle(DemirTheme.neutralText)
                             .multilineTextAlignment(.leading)
                         if let suggestion = ProgressiveOverloadEngine.suggestNextTarget(for: exercise, history: store.sessions) {
-                            Text("Hedef: \(String(format: "%.1f", suggestion.suggestedWeightKg)) kg × \(suggestion.suggestedReps)")
+                            Text("Hedef: \(formatKg(suggestion.suggestedWeightKg)) kg × \(suggestion.suggestedReps)")
                                 .font(.caption.monospacedDigit())
                                 .foregroundStyle(DemirTheme.secondaryText)
                         } else {
@@ -249,7 +335,7 @@ struct ActiveWorkoutView: View {
                 } label: {
                     Image(systemName: "cube")
                         .font(.subheadline.weight(.medium))
-                        .frame(width: 32, height: 32)
+                        .frame(width: 34, height: 34)
                         .background(DemirTheme.surfaceElevated)
                         .foregroundStyle(DemirTheme.neutralText)
                         .clipShape(Circle())
@@ -283,79 +369,157 @@ struct ActiveWorkoutView: View {
                 } label: {
                     Image(systemName: "ellipsis")
                         .font(.subheadline)
-                        .frame(width: 32, height: 32)
+                        .frame(width: 34, height: 34)
                         .background(DemirTheme.surfaceElevated)
                         .foregroundStyle(DemirTheme.secondaryText)
                         .clipShape(Circle())
                 }
             }
 
-            // Column headers
+            if hasPhoto || !savedNote.isEmpty {
+                Button {
+                    DemirTheme.hapticLight()
+                    if hasPhoto {
+                        previewingPhotoExercise = exercise
+                    } else {
+                        noteDraft = savedNote
+                        editingNoteExercise = exercise
+                    }
+                } label: {
+                    HStack(spacing: 6) {
+                        if hasPhoto {
+                            Image(systemName: "camera.fill")
+                                .font(.caption2)
+                                .foregroundStyle(DemirTheme.accent)
+                        } else {
+                            Image(systemName: "pin.fill")
+                                .font(.caption2)
+                                .foregroundStyle(DemirTheme.secondaryText)
+                        }
+                        Text(savedNote.isEmpty ? "Kayıtlı makine fotoğrafı" : savedNote)
+                            .font(.caption)
+                            .foregroundStyle(DemirTheme.neutralText)
+                            .lineLimit(1)
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(.caption2)
+                            .foregroundStyle(DemirTheme.secondaryText)
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 7)
+                    .background(DemirTheme.surfaceElevated)
+                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                }
+                .buttonStyle(.plain)
+            }
+
             HStack {
                 Text("SET").frame(width: 32, alignment: .center)
                 Spacer()
-                Text("KG").frame(width: 96, alignment: .center)
+                Text("KG").frame(width: 102, alignment: .center)
                 Spacer()
-                Text("TEKRAR").frame(width: 82, alignment: .center)
+                Text("TEKRAR").frame(width: 86, alignment: .center)
                 Spacer()
-                Text("").frame(width: 36)
+                Text("").frame(width: 38)
             }
             .font(.system(size: 10, weight: .semibold))
             .foregroundStyle(DemirTheme.secondaryText)
 
             ForEach(Array(exLog.sets.enumerated()), id: \.element.id) { idx, st in
-                HStack(spacing: 4) {
-                    Button {
-                        DemirTheme.hapticLight()
-                        let types = SetType.allCases
-                        let nextIdx = (types.firstIndex(of: st.type) ?? 0) + 1
-                        store.updateSet(exerciseLogId: exLog.id, setId: st.id, type: types[nextIdx % types.count])
-                    } label: {
-                        Text(st.type == .normal ? "\(idx + 1)" : st.type.rawValue)
-                            .font(.caption.bold().monospacedDigit())
-                            .frame(width: 32, height: 36)
-                            .background(st.type == .warmup ? DemirTheme.warning.opacity(0.2) : DemirTheme.surfaceElevated)
-                            .foregroundStyle(st.type == .warmup ? DemirTheme.warning : DemirTheme.neutralText)
-                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                let prevSet = prevSets.indices.contains(idx) ? prevSets[idx] : nil
+                VStack(alignment: .leading, spacing: 4) {
+                    if let prev = prevSet, !st.completed {
+                        Button {
+                            store.copyPreviousSet(exerciseLogId: exLog.id, setIndex: idx)
+                        } label: {
+                            Text("Önce \(formatKg(prev.weight))×\(prev.reps)")
+                                .font(.caption2.weight(.medium).monospacedDigit())
+                                .foregroundStyle(DemirTheme.secondaryText)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 2)
+                                .background(DemirTheme.surfaceElevated)
+                                .clipShape(Capsule())
+                        }
+                        .padding(.leading, 38)
                     }
 
-                    Spacer()
+                    HStack(spacing: 4) {
+                        Button {
+                            DemirTheme.hapticLight()
+                            let types = SetType.allCases
+                            let nextIdx = (types.firstIndex(of: st.type) ?? 0) + 1
+                            store.updateSet(exerciseLogId: exLog.id, setId: st.id, type: types[nextIdx % types.count])
+                        } label: {
+                            Text(st.type == .normal ? "\(idx + 1)" : st.type.rawValue)
+                                .font(.caption.bold().monospacedDigit())
+                                .frame(width: 32, height: 38)
+                                .background(st.type == .warmup ? DemirTheme.warning.opacity(0.2) : DemirTheme.surfaceElevated)
+                                .foregroundStyle(st.type == .warmup ? DemirTheme.warning : DemirTheme.neutralText)
+                                .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+                        }
 
-                    HStack(spacing: 2) {
-                        stepBtn("-") { store.updateSet(exerciseLogId: exLog.id, setId: st.id, weight: st.weight - 2.5) }
-                        Text(st.weight.truncatingRemainder(dividingBy: 1) == 0 ? "\(Int(st.weight))" : String(format: "%.1f", st.weight))
-                            .font(.subheadline.weight(.semibold).monospacedDigit())
-                            .foregroundStyle(DemirTheme.neutralText)
-                            .frame(minWidth: 40)
-                        stepBtn("+") { store.updateSet(exerciseLogId: exLog.id, setId: st.id, weight: st.weight + 2.5) }
-                    }
+                        Spacer()
 
-                    Spacer()
+                        HStack(spacing: 2) {
+                            stepBtn("-") { store.updateSet(exerciseLogId: exLog.id, setId: st.id, weight: st.weight - 2.5) }
+                            Button {
+                                DemirTheme.hapticLight()
+                                editInputText = formatKg(st.weight)
+                                editTarget = SetValueEditTarget(
+                                    exerciseLogId: exLog.id,
+                                    setId: st.id,
+                                    isWeight: true,
+                                    initialValue: st.weight,
+                                    title: "Ağırlık (kg)"
+                                )
+                            } label: {
+                                Text(formatKg(st.weight))
+                                    .font(.subheadline.weight(.semibold).monospacedDigit())
+                                    .foregroundStyle(DemirTheme.neutralText)
+                                    .frame(minWidth: 44, minHeight: 38)
+                            }
+                            stepBtn("+") { store.updateSet(exerciseLogId: exLog.id, setId: st.id, weight: st.weight + 2.5) }
+                        }
 
-                    HStack(spacing: 2) {
-                        stepBtn("-") { store.updateSet(exerciseLogId: exLog.id, setId: st.id, reps: st.reps - 1) }
-                        Text("\(st.reps)")
-                            .font(.subheadline.weight(.semibold).monospacedDigit())
-                            .foregroundStyle(DemirTheme.neutralText)
-                            .frame(minWidth: 26)
-                        stepBtn("+") { store.updateSet(exerciseLogId: exLog.id, setId: st.id, reps: st.reps + 1) }
-                    }
+                        Spacer()
 
-                    Spacer()
+                        HStack(spacing: 2) {
+                            stepBtn("-") { store.updateSet(exerciseLogId: exLog.id, setId: st.id, reps: st.reps - 1) }
+                            Button {
+                                DemirTheme.hapticLight()
+                                editInputText = "\(st.reps)"
+                                editTarget = SetValueEditTarget(
+                                    exerciseLogId: exLog.id,
+                                    setId: st.id,
+                                    isWeight: false,
+                                    initialValue: Double(st.reps),
+                                    title: "Tekrar"
+                                )
+                            } label: {
+                                Text("\(st.reps)")
+                                    .font(.subheadline.weight(.semibold).monospacedDigit())
+                                    .foregroundStyle(DemirTheme.neutralText)
+                                    .frame(minWidth: 30, minHeight: 38)
+                            }
+                            stepBtn("+") { store.updateSet(exerciseLogId: exLog.id, setId: st.id, reps: st.reps + 1) }
+                        }
 
-                    Button {
-                        DemirTheme.hapticMedium()
-                        store.toggleSetCompleted(exerciseLogId: exLog.id, setId: st.id)
-                    } label: {
-                        Image(systemName: st.completed ? "checkmark.circle.fill" : "circle")
-                            .font(.title2)
-                            .frame(width: 36, height: 36)
-                            .foregroundStyle(st.completed ? DemirTheme.accent : DemirTheme.secondaryText.opacity(0.5))
+                        Spacer()
+
+                        Button {
+                            DemirTheme.hapticMedium()
+                            store.toggleSetCompleted(exerciseLogId: exLog.id, setId: st.id)
+                        } label: {
+                            Image(systemName: st.completed ? "checkmark.circle.fill" : "circle")
+                                .font(.title2)
+                                .frame(width: 38, height: 38)
+                                .foregroundStyle(st.completed ? DemirTheme.accent : DemirTheme.secondaryText.opacity(0.5))
+                        }
                     }
                 }
-                .padding(.vertical, 2)
+                .padding(.vertical, 3)
                 .background(st.completed ? DemirTheme.accent.opacity(0.06) : Color.clear)
-                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
             }
 
             Button {
@@ -365,12 +529,16 @@ struct ActiveWorkoutView: View {
                 Text("+ Set Ekle")
                     .font(.caption.weight(.semibold))
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 9)
+                    .padding(.vertical, 10)
                     .background(DemirTheme.surfaceElevated)
                     .foregroundStyle(DemirTheme.secondaryText)
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
             }
         }
+    }
+
+    private func formatKg(_ value: Double) -> String {
+        value.truncatingRemainder(dividingBy: 1) == 0 ? "\(Int(value))" : String(format: "%.1f", value)
     }
 
     private func stepBtn(_ symbol: String, action: @escaping () -> Void) -> some View {
@@ -381,10 +549,109 @@ struct ActiveWorkoutView: View {
             Text(symbol)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(DemirTheme.secondaryText)
-                .frame(width: 26, height: 34)
+                .frame(width: 28, height: 36)
                 .background(DemirTheme.surfaceElevated)
-                .clipShape(RoundedRectangle(cornerRadius: 7))
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
         }
+    }
+
+    private func numericEditSheet(target: SetValueEditTarget) -> some View {
+        NavigationStack {
+            VStack(spacing: 16) {
+                TextField(target.title, text: $editInputText)
+                    .keyboardType(target.isWeight ? .decimalPad : .numberPad)
+                    .font(.title.weight(.semibold).monospacedDigit())
+                    .multilineTextAlignment(.center)
+                    .padding(14)
+                    .background(DemirTheme.surface)
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+
+                DemirPrimaryButton(title: "Uygula") {
+                    let normalized = editInputText.replacingOccurrences(of: ",", with: ".")
+                    if target.isWeight, let val = Double(normalized) {
+                        store.updateSet(exerciseLogId: target.exerciseLogId, setId: target.setId, weight: val)
+                    } else if !target.isWeight, let val = Int(normalized) {
+                        store.updateSet(exerciseLogId: target.exerciseLogId, setId: target.setId, reps: val)
+                    }
+                    editTarget = nil
+                }
+                Spacer()
+            }
+            .padding(20)
+            .background(DemirTheme.bgCanvas.ignoresSafeArea())
+            .navigationTitle(target.title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("İptal") { editTarget = nil }
+                }
+            }
+        }
+        .presentationDetents([.height(240)])
+        .preferredColorScheme(.dark)
+    }
+
+    private func machinePhotoPreviewSheet(exercise: Exercise) -> some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    if let uiImage = photoStore.loadImage(for: exercise.id) {
+                        Image(uiImage: uiImage)
+                            .resizable()
+                            .scaledToFit()
+                            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    }
+                    if let note = store.exerciseNotes[exercise.id], !note.isEmpty {
+                        DemirCard {
+                            Text("Kişisel Ayar Notu")
+                                .font(.caption.weight(.medium))
+                                .foregroundStyle(DemirTheme.secondaryText)
+                            Text(note)
+                                .font(.body)
+                                .foregroundStyle(DemirTheme.neutralText)
+                        }
+                    }
+                }
+                .padding(16)
+            }
+            .background(DemirTheme.bgCanvas.ignoresSafeArea())
+            .navigationTitle(exercise.name)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Kapat") { previewingPhotoExercise = nil }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+        .preferredColorScheme(.dark)
+    }
+
+    private func noteEditorSheet(exercise: Exercise) -> some View {
+        NavigationStack {
+            VStack(spacing: 16) {
+                TextField("Örn. Koltuk 4, pim 55 kg", text: $noteDraft)
+                    .padding(12)
+                    .background(DemirTheme.surface)
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                DemirPrimaryButton(title: "Kaydet") {
+                    store.saveExerciseNote(noteDraft, for: exercise.id)
+                    editingNoteExercise = nil
+                }
+                Spacer()
+            }
+            .padding(20)
+            .background(DemirTheme.bgCanvas.ignoresSafeArea())
+            .navigationTitle("Makine Notu")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Kapat") { editingNoteExercise = nil }
+                }
+            }
+        }
+        .presentationDetents([.height(230)])
+        .preferredColorScheme(.dark)
     }
 
     private func plateSheet(targetKg: Double) -> some View {
@@ -487,6 +754,6 @@ struct ActiveWorkoutView: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, 14)
         .background(DemirTheme.surface)
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 }

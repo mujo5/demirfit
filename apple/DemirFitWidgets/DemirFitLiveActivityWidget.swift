@@ -15,8 +15,8 @@ struct DemirFitLiveActivityWidget: Widget {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(context.attributes.workoutName)
-                        .font(.caption2.bold())
-                        .foregroundStyle(Color(red: 0.20, green: 0.83, blue: 0.60))
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(Color(red: 0.063, green: 0.725, blue: 0.506))
                     Text(context.state.exerciseName)
                         .font(.subheadline.bold())
                         .foregroundStyle(.white)
@@ -43,7 +43,7 @@ struct DemirFitLiveActivityWidget: Widget {
                 }
             }
             .padding()
-            .activityBackgroundTint(Color(red: 0.05, green: 0.06, blue: 0.09))
+            .activityBackgroundTint(Color.black)
             .activitySystemActionForegroundColor(.white)
         } dynamicIsland: { context in
             DynamicIsland {
@@ -74,7 +74,7 @@ struct DemirFitLiveActivityWidget: Widget {
                                 .foregroundStyle(.orange)
                         }
                     } else {
-                        Text("⚙ \(context.state.setupHint)")
+                        Text(context.state.setupHint)
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
@@ -82,7 +82,7 @@ struct DemirFitLiveActivityWidget: Widget {
                 }
             } compactLeading: {
                 Image(systemName: "dumbbell.fill")
-                    .foregroundStyle(Color(red: 0.20, green: 0.83, blue: 0.60))
+                    .foregroundStyle(Color(red: 0.063, green: 0.725, blue: 0.506))
             } compactTrailing: {
                 if let restEnd = context.state.restEndDate, restEnd > Date() {
                     Text(timerInterval: Date()...restEnd, countsDown: true)
@@ -95,7 +95,7 @@ struct DemirFitLiveActivityWidget: Widget {
                 }
             } minimal: {
                 Image(systemName: "dumbbell.fill")
-                    .foregroundStyle(.green)
+                    .foregroundStyle(Color(red: 0.063, green: 0.725, blue: 0.506))
             }
         }
     }

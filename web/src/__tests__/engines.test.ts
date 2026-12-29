@@ -820,4 +820,39 @@ describe('DemirFit Engines', () => {
       }
     }
   });
+
+  it('enforces floor clearance and human limb reach bounds across all 52 exercises and 5 phases', () => {
+    const dist3 = (a: { x: number; y: number; z: number }, b: { x: number; y: number; z: number }) =>
+      Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+    const violations: string[] = [];
+
+    for (const ex of EXERCISES) {
+      const cfg = resolve3DPattern(ex);
+      for (const p of [0, 0.25, 0.5, 0.75, 1]) {
+        const { pose } = sampleExercisePose3D(cfg.pattern, p);
+        const minY = Math.min(pose.footL.y, pose.footR.y, pose.handL.y, pose.handR.y, pose.pelvis.y);
+        if (minY < -0.04) {
+          violations.push(`${ex.id}@${p}: minY=${minY.toFixed(3)} < -0.04`);
+        }
+
+        const checks = [
+          ['upperArmL', dist3(pose.shoulderL, pose.elbowL), 0.18, 0.42],
+          ['upperArmR', dist3(pose.shoulderR, pose.elbowR), 0.18, 0.42],
+          ['forearmL', dist3(pose.elbowL, pose.handL), 0.16, 0.40],
+          ['forearmR', dist3(pose.elbowR, pose.handR), 0.16, 0.40],
+          ['thighL', dist3(pose.hipL, pose.kneeL), 0.30, 0.58],
+          ['thighR', dist3(pose.hipR, pose.kneeR), 0.30, 0.58],
+          ['shinL', dist3(pose.kneeL, pose.ankleL), 0.28, 0.56],
+          ['shinR', dist3(pose.kneeR, pose.ankleR), 0.28, 0.56],
+        ] as const;
+
+        for (const [label, len, lo, hi] of checks) {
+          if (len < lo || len > hi) {
+            violations.push(`${ex.id}@${p}: ${label}=${len.toFixed(3)} [${lo},${hi}]`);
+          }
+        }
+      }
+    }
+    expect(violations).toEqual([]);
+  });
 });

@@ -1,5 +1,7 @@
+import Combine
 import DemirFitCore
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct DashboardView: View {
     @EnvironmentObject private var store: AppStore
@@ -15,6 +17,14 @@ struct DashboardView: View {
     @State private var tabataRunning = false
     @State private var tabataSec = 0
     @State private var toastMessage: String?
+
+    @State private var isSyncingHealth = false
+    @State private var healthSyncNote: String?
+
+    @State private var showBackupExporter = false
+    @State private var showBackupImporter = false
+    @State private var backupDocument = DemirFitBackupDocument()
+    @State private var backupAlertMessage: String?
 
     private let tabataTimer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
@@ -77,6 +87,7 @@ struct DashboardView: View {
                             hrvText = "\(Int(store.readinessInput.hrvMs))"
                             rhrText = "\(Int(store.readinessInput.restingHrBpm))"
                             sleepText = String(format: "%.1f", store.readinessInput.sleepHours)
+                            healthSyncNote = nil
                             showReadinessEditor = true
                         } label: {
                             metricTile(title: "Hazırlık", value: "\(readiness.score)", unit: "/100")
@@ -105,7 +116,10 @@ struct DashboardView: View {
                         }
                     }
 
-                    // Module 3: Minimal Quick Log Strip
+                    // Module 3: 7-Day Consistency Strip
+                    weeklyConsistencyCard
+
+                    // Module 4: Minimal Quick Log Strip
                     DemirCard(padding: 14) {
                         Text("Hızlı Kayıt")
                             .font(.footnote.weight(.medium))
@@ -140,6 +154,7 @@ struct DashboardView: View {
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 8)
+                .padding(.bottom, 20)
             }
             .background(DemirTheme.bgCanvas.ignoresSafeArea())
             .navigationTitle("DemirFit")
@@ -192,6 +207,79 @@ struct DashboardView: View {
             .sheet(isPresented: $showReadinessEditor) { readinessEditorSheet }
             .sheet(isPresented: $showPoolSheet) { poolSheet }
             .sheet(isPresented: $showTabataSheet) { tabataSheet }
+            .alert("Yedekleme", isPresented: Binding(get: { backupAlertMessage != nil }, set: { if !$0 { backupAlertMessage = nil } })) {
+                Button("Tamam", role: .cancel) { backupAlertMessage = nil }
+            } message: {
+                Text(backupAlertMessage ?? "")
+            }
+        }
+    }
+
+    private var weeklyConsistencyCard: some View {
+        let cal = Calendar.current
+        let today = cal.startOfDay(for: Date())
+        let weekday = cal.component(.weekday, from: today) // 1 = Sun, 2 = Mon...
+        let offsetToMonday = (weekday + 5) % 7
+        let monday = cal.date(byAdding: .day, value: -offsetToMonday, to: today) ?? today
+
+        let keyFmt = DateFormatter()
+        keyFmt.dateFormat = "yyyy-MM-dd"
+        let labels = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"]
+
+        let workoutDays = Set(store.sessions.filter { $0.endedAt != nil }.map { keyFmt.string(from: $0.startedAt) })
+        let cardioDays = Set(store.cardioRecoveryLogs.map(\.dateKey))
+        let weekKeys = (0..<7).compactMap { cal.date(byAdding: .day, value: $0, to: monday) }
+        let activeCount = weekKeys.filter {
+            let k = keyFmt.string(from: $0)
+            return workoutDays.contains(k) || cardioDays.contains(k)
+        }.count
+
+        return DemirCard(padding: 14) {
+            HStack {
+                Text("Bu Hafta")
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(DemirTheme.secondaryText)
+                Spacer()
+                Text("\(activeCount) / 7 gün aktif")
+                    .font(.caption.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(activeCount > 0 ? DemirTheme.accent : DemirTheme.secondaryText)
+            }
+
+            HStack(spacing: 6) {
+                ForEach(0..<7, id: \.self) { idx in
+                    let dayDate = weekKeys[idx]
+                    let key = keyFmt.string(from: dayDate)
+                    let isToday = cal.isDate(dayDate, inSameDayAs: today)
+                    let hasStrength = workoutDays.contains(key)
+                    let hasCardio = cardioDays.contains(key)
+                    let isActive = hasStrength || hasCardio
+
+                    VStack(spacing: 6) {
+                        Text(labels[idx])
+                            .font(.system(size: 10, weight: isToday ? .bold : .medium))
+                            .foregroundStyle(isToday ? DemirTheme.neutralText : DemirTheme.secondaryText)
+
+                        Circle()
+                            .fill(hasStrength ? DemirTheme.accent : (hasCardio ? DemirTheme.warning : DemirTheme.surfaceElevated))
+                            .frame(width: 24, height: 24)
+                            .overlay {
+                                if isActive {
+                                    Image(systemName: hasStrength ? "checkmark" : "drop.fill")
+                                        .font(.system(size: 10, weight: .bold))
+                                        .foregroundStyle(.black)
+                                }
+                            }
+                            .overlay {
+                                if isToday {
+                                    Circle()
+                                        .stroke(isActive ? Color.white.opacity(0.6) : DemirTheme.accent, lineWidth: 1.5)
+                                        .frame(width: 30, height: 30)
+                                }
+                            }
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+            }
         }
     }
 
@@ -297,12 +385,68 @@ struct DashboardView: View {
                     Button("Haftayı İlerlet") { store.advanceMesocycleWeek() }
                     Button(store.mesocycle.isDeloadActive ? "Deload Kapat" : "Deload Başlat") { store.toggleDeload() }
                 }
+                Section("Yedekle & Geri Yükle (iCloud Drive / Dosyalar)") {
+                    Text("Verilerin telefon içinde otomatik yedeklenir. iCloud Drive'a JSON olarak dışa aktarabilir veya geri yükleyebilirsin.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    Button {
+                        if let data = store.exportBackupData() {
+                            backupDocument = DemirFitBackupDocument(data: data)
+                            showBackupExporter = true
+                        } else {
+                            backupAlertMessage = "Yedek dosyası oluşturulamadı."
+                        }
+                    } label: {
+                        Label("Yedeği Dışa Aktar", systemImage: "square.and.arrow.up")
+                    }
+                    Button {
+                        showBackupImporter = true
+                    } label: {
+                        Label("Yedekten Geri Yükle", systemImage: "square.and.arrow.down")
+                    }
+                }
             }
             .navigationTitle("Ayarlar")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Tamam") { showSettingsSheet = false }
+                }
+            }
+            .fileExporter(
+                isPresented: $showBackupExporter,
+                document: backupDocument,
+                contentType: .json,
+                defaultFilename: "demirfit-yedek-\(AppStore.todayKey())"
+            ) { result in
+                switch result {
+                case .success:
+                    DemirTheme.hapticSuccess()
+                    backupAlertMessage = "Yedek dosyası kaydedildi."
+                case .failure(let error):
+                    backupAlertMessage = "Dışa aktarma başarısız: \(error.localizedDescription)"
+                }
+            }
+            .fileImporter(
+                isPresented: $showBackupImporter,
+                allowedContentTypes: [.json],
+                allowsMultipleSelection: false
+            ) { result in
+                switch result {
+                case .success(let urls):
+                    guard let url = urls.first else { return }
+                    let accessing = url.startAccessingSecurityScopedResource()
+                    defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+                    do {
+                        let data = try Data(contentsOf: url)
+                        try store.importBackupData(data)
+                        DemirTheme.hapticSuccess()
+                        backupAlertMessage = "Yedek başarıyla geri yüklendi."
+                    } catch {
+                        backupAlertMessage = "Geri yükleme başarısız: \(error.localizedDescription)"
+                    }
+                case .failure(let error):
+                    backupAlertMessage = "Dosya açılamadı: \(error.localizedDescription)"
                 }
             }
         }
@@ -334,7 +478,37 @@ struct DashboardView: View {
                             .foregroundStyle(stress.level == "alert" ? DemirTheme.danger : DemirTheme.warning)
                     }
                 }
-                Section("Watch SE Verileri") {
+                Section("Watch SE / Apple Sağlık") {
+                    Button {
+                        guard !isSyncingHealth else { return }
+                        isSyncingHealth = true
+                        healthSyncNote = nil
+                        Task {
+                            await store.syncHealthKitBiometrics()
+                            hrvText = "\(Int(store.readinessInput.hrvMs))"
+                            rhrText = "\(Int(store.readinessInput.restingHrBpm))"
+                            sleepText = String(format: "%.1f", store.readinessInput.sleepHours)
+                            isSyncingHealth = false
+                            let hasAny = HealthKitManager.shared.latestHrvMs != nil
+                                || HealthKitManager.shared.latestRestingHrBpm != nil
+                                || HealthKitManager.shared.latestSleepHours != nil
+                            healthSyncNote = hasAny ? "Apple Sağlık verileri güncellendi." : "Yeni Sağlık verisi bulunamadı."
+                            DemirTheme.hapticLight()
+                        }
+                    } label: {
+                        HStack {
+                            Label("HealthKit Senkronize Et", systemImage: "heart.text.square")
+                            Spacer()
+                            if isSyncingHealth {
+                                ProgressView()
+                            }
+                        }
+                    }
+                    if let note = healthSyncNote {
+                        Text(note).font(.caption).foregroundStyle(DemirTheme.secondaryText)
+                    }
+                }
+                Section("Manuel Düzenle") {
                     TextField("HRV (ms)", text: $hrvText).keyboardType(.numberPad)
                     TextField("Dinlenme Nabzı (BPM)", text: $rhrText).keyboardType(.numberPad)
                     TextField("Uyku Süresi (saat)", text: $sleepText).keyboardType(.decimalPad)

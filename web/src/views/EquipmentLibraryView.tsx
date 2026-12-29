@@ -4,6 +4,7 @@ import {
   ArrowLeftRight,
   CheckCircle2,
   Dumbbell,
+  LayoutGrid,
   Lightbulb,
   Pencil,
   Plus,
@@ -23,6 +24,7 @@ import {
 } from '@/data/catalog';
 import { findAlternatives, isExerciseAvailable } from '@/engines/equipment';
 import { Exercise3DViewer } from '@/components/Exercise3DViewer';
+import { Exercise3DGalleryModal } from '@/components/Exercise3DGalleryModal';
 import { MuscleMapSVG } from '@/components/MuscleMapSVG';
 import type { Exercise, MuscleId } from '@/types/models';
 
@@ -53,6 +55,7 @@ export const EquipmentLibraryView: React.FC<EquipmentLibraryViewProps> = ({
   const [muscleFilter, setMuscleFilter] = useState<MuscleId | 'all'>('all');
   const [eqFilter, setEqFilter] = useState<string>('all');
   const [onlyAvailable, setOnlyAvailable] = useState(false);
+  const [galleryOpen, setGalleryOpen] = useState(false);
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [editingExerciseId, setEditingExerciseId] = useState<string | null>(null);
   const [newName, setNewName] = useState('');
@@ -434,6 +437,13 @@ export const EquipmentLibraryView: React.FC<EquipmentLibraryViewProps> = ({
         </div>
 
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setGalleryOpen(true)}
+            className="flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#141418] px-3 py-1.5 text-xs font-medium text-zinc-200 hover:border-white/20 transition"
+          >
+            <LayoutGrid className="h-3.5 w-3.5 text-zinc-400" /> 3D Galeri
+          </button>
           {onAddCustomExercise && (
             <button
               type="button"
@@ -606,6 +616,14 @@ export const EquipmentLibraryView: React.FC<EquipmentLibraryViewProps> = ({
       )}
 
       {selectedExercise && renderExerciseModal(selectedExercise)}
+
+      {galleryOpen && (
+        <Exercise3DGalleryModal
+          exercises={allExercises}
+          onClose={() => setGalleryOpen(false)}
+          onSelectExercise={(id) => onSelectExercise(id)}
+        />
+      )}
 
       {addModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">

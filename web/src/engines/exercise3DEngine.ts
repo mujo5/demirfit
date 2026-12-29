@@ -1224,10 +1224,10 @@ export function sampleExercisePose3D(
     }
 
     case 'leg_press_45': {
-      const push = p * 0.36;
+      const push = p * 0.24;
       const t = lyingBenchTorso(0.44, 34, 0.04);
-      const footL = v3(0.16, 0.94 + push * 0.68, 0.62 + push * 0.68);
-      const footR = v3(-0.16, 0.94 + push * 0.68, 0.62 + push * 0.68);
+      const footL = v3(0.16, 0.84 + push * 0.65, 0.56 + push * 0.65);
+      const footR = v3(-0.16, 0.84 + push * 0.65, 0.56 + push * 0.65);
       const handL = v3(0.28, 0.56, 0.14);
       const handR = v3(-0.28, 0.56, 0.14);
       const pose = makePoseWithIK(
@@ -1248,7 +1248,7 @@ export function sampleExercisePose3D(
 
     case 'recumbent_bike': {
       const a = p * Math.PI * 2;
-      const crankCenter = v3(0, 0.40, 0.58);
+      const crankCenter = v3(0, 0.44, 0.50);
       const r = 0.16;
       const t = seatedTorso(0.46, -0.16, -0.26);
       const footL = add3(crankCenter, v3(0.15, Math.sin(a) * r, Math.cos(a) * r));
@@ -1334,8 +1334,8 @@ export function sampleExercisePose3D(
     case 'romanian_deadlift': {
       const hinge = 1 - p;
       const t = standingHingeTorso(lerp(0.92, 0.84, hinge), lerp(0, -0.22, hinge), lerp(0.06, 1.24, hinge));
-      const barY = lerp(0.76, 0.30, hinge);
-      const barZ = lerp(0.14, 0.26, hinge);
+      const barY = lerp(0.76, 0.42, hinge);
+      const barZ = lerp(0.14, 0.22, hinge);
       const handL = v3(0.26, barY, barZ);
       const handR = v3(-0.26, barY, barZ);
       const pose = makePoseWithIK(
