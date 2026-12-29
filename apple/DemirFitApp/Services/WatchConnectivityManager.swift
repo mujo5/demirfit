@@ -5,7 +5,10 @@ import WatchConnectivity
 public final class WatchConnectivityManager: NSObject, ObservableObject, WCSessionDelegate {
     public static let shared = WatchConnectivityManager()
 
+    @Published public var isPaired = false
+    @Published public var isWatchAppInstalled = false
     @Published public var isReachable = false
+    @Published public var statusTextTR = "Watch SE kontrol ediliyor..."
     @Published public var liveHeartRateBpm: Int?
     @Published public var liveCaloriesKcal: Int?
 
@@ -18,6 +21,27 @@ public final class WatchConnectivityManager: NSObject, ObservableObject, WCSessi
             let session = WCSession.default
             session.delegate = self
             session.activate()
+        } else {
+            statusTextTR = "Bu cihaz WatchConnectivity desteklemiyor"
+        }
+    }
+
+    public func refreshStatus() {
+        guard WCSession.isSupported() else { return }
+        let s = WCSession.default
+        DispatchQueue.main.async {
+            self.isPaired = s.isPaired
+            self.isWatchAppInstalled = s.isWatchAppInstalled
+            self.isReachable = s.isReachable
+            if s.isReachable {
+                self.statusTextTR = "Canlı bağlı · Nabız ve titreşim hazır"
+            } else if s.isPaired && s.isWatchAppInstalled {
+                self.statusTextTR = "Eşli · Saat uyanınca otomatik bağlanır"
+            } else if s.isPaired {
+                self.statusTextTR = "Saat eşli · DemirFit Watch yüklenmesi bekleniyor"
+            } else {
+                self.statusTextTR = "Eşli Apple Watch bulunamadı"
+            }
         }
     }
 
@@ -40,9 +64,7 @@ public final class WatchConnectivityManager: NSObject, ObservableObject, WCSessi
         activationDidCompleteWith activationState: WCSessionActivationState,
         error: Error?
     ) {
-        DispatchQueue.main.async {
-            self.isReachable = session.isReachable
-        }
+        refreshStatus()
     }
 
     public func sessionDidBecomeInactive(_ session: WCSession) {}
@@ -51,10 +73,12 @@ public final class WatchConnectivityManager: NSObject, ObservableObject, WCSessi
         session.activate()
     }
 
+    public func sessionWatchStateDidChange(_ session: WCSession) {
+        refreshStatus()
+    }
+
     public func sessionReachabilityDidChange(_ session: WCSession) {
-        DispatchQueue.main.async {
-            self.isReachable = session.isReachable
-        }
+        refreshStatus()
     }
 
     public func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {

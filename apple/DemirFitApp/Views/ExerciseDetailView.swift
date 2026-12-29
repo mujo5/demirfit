@@ -27,6 +27,21 @@ struct ExerciseDetailView: View {
                         .foregroundStyle(.secondary)
                 }
 
+                // Persistent Personal Machine Setup Note
+                GroupBox {
+                    TextField(
+                        "Örn. Koltuk 4, pim 55 kg...",
+                        text: Binding(
+                            get: { store.exerciseNotes[exercise.id] ?? "" },
+                            set: { store.saveExerciseNote($0, for: exercise.id) }
+                        )
+                    )
+                    .font(.subheadline)
+                } label: {
+                    Label("Senin Kayıtlı Makine Ayarın", systemImage: "bookmark.fill")
+                        .foregroundStyle(.cyan)
+                }
+
                 // Machine Setup Card
                 GroupBox {
                     VStack(alignment: .leading, spacing: 8) {

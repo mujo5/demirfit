@@ -47,6 +47,21 @@ struct ProgressAnalyticsView: View {
                         .foregroundStyle(.secondary)
                 }
 
+                let tonnage = TrainingAnalyticsEngine.tonnageSeries(sessions: store.sessions, limit: 6)
+                if !tonnage.isEmpty {
+                    Section("Son Seans Tonajları (kg)") {
+                        ForEach(tonnage.reversed()) { pt in
+                            HStack {
+                                Text(pt.name).font(.subheadline)
+                                Spacer()
+                                Text("\(Int(pt.tonnageKg)) kg · \(pt.workingSets) set")
+                                    .font(.caption.monospacedDigit())
+                                    .foregroundStyle(.cyan)
+                            }
+                        }
+                    }
+                }
+
                 Section("Haftalık Kas Hacmi (Son 7 Gün)") {
                     ForEach(MuscleCatalog.labelsTR.keys.sorted(), id: \.self) { muscleId in
                         if let rec = volume[muscleId] {
@@ -85,6 +100,48 @@ struct ProgressAnalyticsView: View {
                                     Text("\(String(format: "%.1f", pr.maxWeightKg)) × \(pr.maxWeightReps)")
                                         .font(.caption2.monospacedDigit())
                                         .foregroundStyle(.secondary)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if !store.cardioRecoveryLogs.isEmpty {
+                    Section("Havuz, Sauna, Reformer & Tabata") {
+                        ForEach(store.cardioRecoveryLogs) { log in
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(log.title).font(.subheadline.bold())
+                                    Text("\(log.dateKey) · \(log.durationMinutes) dk")
+                                        .font(.caption2).foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Text(log.meters.map { "\($0) m" } ?? "\(log.calories) kcal")
+                                    .font(.caption.monospacedDigit()).foregroundStyle(.cyan)
+                                Button(role: .destructive) {
+                                    store.deleteCardioRecoveryLog(id: log.id)
+                                } label: {
+                                    Image(systemName: "trash").font(.caption2)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if !store.sessions.isEmpty {
+                    Section("Antrenman Geçmişi (\(store.sessions.count))") {
+                        ForEach(store.sessions.sorted(by: { $0.startedAt > $1.startedAt })) { s in
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(s.name).font(.subheadline.bold())
+                                    Text("\(s.durationSeconds / 60) dk · \(Int(s.totalTonnageKg)) kg · \(s.estimatedCalories) kcal")
+                                        .font(.caption2).foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Button(role: .destructive) {
+                                    store.deleteSession(id: s.id)
+                                } label: {
+                                    Image(systemName: "trash").font(.caption2)
                                 }
                             }
                         }
