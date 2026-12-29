@@ -242,4 +242,50 @@ final class DemirFitCoreTests: XCTestCase {
         let pEnd = counter.process(shoulder: sh, elbow: elExt, wrist: wrExt, hip: nil, knee: nil, ankle: nil, mode: .press)
         XCTAssertEqual(pEnd.repCount, 1)
     }
+
+    func testUniversalGymSetupAndShareRoundTrip() {
+        let catalog = CatalogRepository.shared
+        let validIds = Set(catalog.equipment.map(\.id))
+
+        for preset in GymTemplatePreset.allCases {
+            let ids = GymSetupEngine.equipmentIds(for: preset, catalog: catalog)
+            XCTAssertFalse(ids.isEmpty, "\(preset.rawValue) şablonu boş olmamalı")
+            XCTAssertTrue(ids.allSatisfy { validIds.contains($0) })
+        }
+
+        let extracted = GymSetupEngine.extractFromText("Salonda bench press, leg press, kablo, dambıl, havuz ve sauna var. Salı kapalı.", catalog: catalog)
+        XCTAssertTrue(extracted.equipmentIds.contains("leg_press_machine"))
+        XCTAssertTrue(extracted.equipmentIds.contains("dumbbell"))
+        XCTAssertTrue(extracted.closedDays.contains("Salı"))
+        XCTAssertTrue(extracted.recoveryAmenities.contains("Havuz"))
+        XCTAssertTrue(extracted.recoveryAmenities.contains("Sauna / Hamam"))
+
+        let customGym = GymFacility(
+            id: "test-gym-1",
+            name: "Merkez Fitness",
+            city: "İstanbul",
+            address: "",
+            phone: "",
+            sourceUrl: "",
+            hours: "07:00 – 23:00",
+            closedDays: ["Salı"],
+            equipmentBrand: "Karma",
+            analysisSummary: "Test salonu.",
+            recoveryAmenities: ["Sauna / Hamam"],
+            verifiedEquipmentIds: ["dumbbell", "flat_bench", "barbell", "leg_press_machine"],
+            unverifiedEquipmentIds: [],
+            availableEquipmentIds: ["dumbbell", "flat_bench", "barbell", "leg_press_machine"],
+            isCustom: true
+        )
+        let url = GymSetupEngine.encodeGymShareURL(customGym)
+        guard let token = url.components(separatedBy: "importGym=").last else {
+            return XCTFail("importGym token üretilemedi")
+        }
+        let decoded = GymSetupEngine.decodeGymShareToken(token, catalog: catalog)
+        XCTAssertNotNil(decoded)
+        XCTAssertEqual(decoded?.name, "Merkez Fitness")
+        XCTAssertEqual(decoded?.closedDays, ["Salı"])
+        XCTAssertEqual(Set(decoded?.availableEquipmentIds ?? []), Set(customGym.availableEquipmentIds))
+        XCTAssertNil(GymSetupEngine.decodeGymShareToken("bad-token", catalog: catalog))
+    }
 }

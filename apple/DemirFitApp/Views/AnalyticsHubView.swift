@@ -613,7 +613,7 @@ struct AnalyticsHubView: View {
             Text("Tansiyon (Manşonlu Alet)")
                 .font(.subheadline.weight(.bold))
                 .foregroundStyle(DemirTheme.neutralText)
-            Text("Watch SE doğrudan tansiyon ölçmez. Üst kol manşonlu alet ölçümlerini kaydedebilirsin.")
+            Text("Akıllı saatler doğrudan tansiyon ölçmez. Üst kol manşonlu alet ölçümlerini kaydedebilirsin.")
                 .font(.caption)
                 .foregroundStyle(DemirTheme.secondaryText)
             if let latest = store.latestBloodPressure {

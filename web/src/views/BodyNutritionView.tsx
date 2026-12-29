@@ -533,7 +533,7 @@ export const BodyNutritionView: React.FC<BodyNutritionViewProps> = ({
             )}
           </div>
           <p className="rounded-xl border border-white/[0.08] bg-[#09090b] px-3 py-2 text-[11px] text-zinc-300 leading-snug">
-            <strong>Önemli:</strong> Apple Watch SE doğrudan tansiyon ölçmez. Üst kol manşonlu tansiyon aleti (veya Apple Sağlık) ölçümlerini buraya kaydet; DemirFit antrenman nefes ve yük önerisini otomatik uyarlasın.
+            <strong>Önemli:</strong> Akıllı saatler doğrudan tansiyon ölçmez. Üst kol manşonlu tansiyon aleti (veya Apple Sağlık) ölçümlerini buraya kaydet; DemirFit antrenman nefes ve yük önerisini otomatik uyarlasın.
           </p>
 
           {latestBP && latestBPAssessment && (
@@ -728,7 +728,7 @@ export const BodyNutritionView: React.FC<BodyNutritionViewProps> = ({
               </div>
             ) : (
               <p className="text-[11px] text-zinc-400">
-                Antrenman veya stres sonrası 4 sn al · 4 sn tut · 6 sn yavaşça ver. Watch SE Taptic Engine ile göz kapalı da uygulanır.
+                Antrenman veya stres sonrası 4 sn al · 4 sn tut · 6 sn yavaşça ver. Titreşim veya ekran takibiyle göz kapalı da uygulanır.
               </p>
             )}
           </div>

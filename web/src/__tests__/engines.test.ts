@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { ALL_MUSCLES, buildExerciseMap, EQUIPMENT, EXERCISE_MAP, EXERCISES, GYMS, PROGRAMS } from '@/data/catalog';
 import {
+  GYM_TEMPLATES,
+  decodeGymFromToken,
+  encodeGymToShareUrl,
+} from '@/engines/gymSetup';
+import {
   buildWeeklyCoachReport,
   getAdjustedOverloadSuggestion,
   getDailyNutritionPrescription,
@@ -937,5 +942,42 @@ describe('DemirFit Engines', () => {
     expect(report.weeklyWeightDeltaKg).not.toBeNull();
     expect(report.laggingMusclesTR.length).toBeGreaterThan(0);
     expect(report.headlineTR.length).toBeGreaterThan(0);
+  });
+
+  it('validates all 5 universal gym templates against catalog equipment', () => {
+    const validIds = new Set(EQUIPMENT.map((e) => e.id));
+    expect(GYM_TEMPLATES.length).toBe(5);
+    for (const tpl of GYM_TEMPLATES) {
+      expect(tpl.equipmentIds.length).toBeGreaterThan(0);
+      expect(tpl.equipmentIds.every((id) => validIds.has(id))).toBe(true);
+    }
+  });
+
+  it('round-trips shareable gym URLs and rejects invalid tokens', () => {
+    const gym = {
+      id: 'g-1',
+      name: 'Merkez Fitness',
+      city: 'İstanbul',
+      address: '',
+      phone: '',
+      sourceUrl: '',
+      hours: '07:00 – 23:00',
+      closedDays: ['Salı'],
+      equipmentBrand: 'Karma',
+      analysisSummary: 'Test',
+      recoveryAmenities: ['Sauna / Hamam'],
+      verifiedEquipmentIds: ['dumbbell', 'flat_bench', 'barbell'],
+      unverifiedEquipmentIds: [],
+      availableEquipmentIds: ['dumbbell', 'flat_bench', 'barbell'],
+      isCustom: true,
+    };
+    const url = encodeGymToShareUrl(gym, 'https://mujo5.github.io/demirfit/');
+    const token = url.split('importGym=')[1];
+    const decoded = decodeGymFromToken(token);
+    expect(decoded).not.toBeNull();
+    expect(decoded!.name).toBe('Merkez Fitness');
+    expect(decoded!.closedDays).toEqual(['Salı']);
+    expect(decoded!.availableEquipmentIds).toEqual(['dumbbell', 'flat_bench', 'barbell']);
+    expect(decodeGymFromToken('bad')).toBeNull();
   });
 });

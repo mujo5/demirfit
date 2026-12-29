@@ -334,7 +334,7 @@ struct BodyNutritionView: View {
             Text("Tansiyon (Manşonlu Alet)")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(DemirTheme.neutralText)
-            Text("Watch SE doğrudan tansiyon ölçmez. Üst kol manşonlu alet ölçümlerini kaydedebilirsin.")
+            Text("Akıllı saatler doğrudan tansiyon ölçmez. Üst kol manşonlu alet ölçümlerini kaydedebilirsin.")
                 .font(.caption)
                 .foregroundStyle(DemirTheme.secondaryText)
 

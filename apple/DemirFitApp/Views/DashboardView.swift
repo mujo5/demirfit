@@ -10,6 +10,7 @@ struct DashboardView: View {
 
     @State private var showWatchSheet = false
     @State private var showSettingsSheet = false
+    @State private var showGymWizard = false
     @State private var showReadinessEditor = false
     @State private var showPoolSheet = false
     @State private var showTabataSheet = false
@@ -40,6 +41,65 @@ struct DashboardView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
+                    // Active Gym Switcher Strip
+                    HStack {
+                        Menu {
+                            ForEach(store.savedGyms) { gym in
+                                Button {
+                                    DemirTheme.hapticLight()
+                                    store.selectGym(gym.id)
+                                } label: {
+                                    Label(
+                                        "\(gym.name) (\(gym.availableEquipmentIds.count) alet)",
+                                        systemImage: gym.id == store.activeGymId ? "checkmark.circle.fill" : "building.2"
+                                    )
+                                }
+                            }
+                            Divider()
+                            Button {
+                                showGymWizard = true
+                            } label: {
+                                Label("Yeni Salon Kurulum Sihirbazı", systemImage: "plus.circle")
+                            }
+                        } label: {
+                            HStack(spacing: 6) {
+                                Image(systemName: "mappin.and.ellipse")
+                                    .font(.caption)
+                                    .foregroundStyle(DemirTheme.accent)
+                                Text(store.activeGym.name)
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(DemirTheme.neutralText)
+                                    .lineLimit(1)
+                                Text("\(store.activeGym.availableEquipmentIds.count) alet")
+                                    .font(.caption2.monospacedDigit())
+                                    .foregroundStyle(DemirTheme.secondaryText)
+                                Image(systemName: "chevron.down")
+                                    .font(.system(size: 9, weight: .bold))
+                                    .foregroundStyle(DemirTheme.secondaryText)
+                            }
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 7)
+                            .background(DemirTheme.surface)
+                            .clipShape(Capsule())
+                            .overlay(Capsule().stroke(DemirTheme.hairline, lineWidth: 1))
+                        }
+
+                        Spacer()
+
+                        Button {
+                            DemirTheme.hapticLight()
+                            showGymWizard = true
+                        } label: {
+                            Label("Salon Kur", systemImage: "plus")
+                                .font(.caption.weight(.bold))
+                                .padding(.horizontal, 11)
+                                .padding(.vertical, 7)
+                                .background(DemirTheme.surfaceElevated)
+                                .foregroundStyle(DemirTheme.accent)
+                                .clipShape(Capsule())
+                        }
+                    }
+
                     if store.isClosedToday {
                         HStack(spacing: 8) {
                             Image(systemName: "info.circle.fill")
@@ -259,17 +319,19 @@ struct DashboardView: View {
             .navigationTitle("DemirFit")
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
-                    Button {
-                        watch.refreshStatus()
-                        showWatchSheet = true
-                    } label: {
-                        ZStack(alignment: .topTrailing) {
-                            Image(systemName: "applewatch")
-                                .foregroundStyle(DemirTheme.neutralText)
-                            Circle()
-                                .fill(watch.isReachable ? DemirTheme.accent : DemirTheme.secondaryText)
-                                .frame(width: 7, height: 7)
-                                .offset(x: 2, y: -2)
+                    if store.wearableMode == .appleWatch {
+                        Button {
+                            watch.refreshStatus()
+                            showWatchSheet = true
+                        } label: {
+                            ZStack(alignment: .topTrailing) {
+                                Image(systemName: "applewatch")
+                                    .foregroundStyle(DemirTheme.neutralText)
+                                Circle()
+                                    .fill(watch.isReachable ? DemirTheme.accent : DemirTheme.secondaryText)
+                                    .frame(width: 7, height: 7)
+                                    .offset(x: 2, y: -2)
+                            }
                         }
                     }
                     Button {
@@ -303,6 +365,7 @@ struct DashboardView: View {
             }
             .sheet(isPresented: $showWatchSheet) { watchDiagnosticsSheet }
             .sheet(isPresented: $showSettingsSheet) { settingsSheet }
+            .sheet(isPresented: $showGymWizard) { GymSetupWizardView() }
             .sheet(isPresented: $showReadinessEditor) { readinessEditorSheet }
             .sheet(isPresented: $showPoolSheet) { poolSheet }
             .sheet(isPresented: $showTabataSheet) { tabataSheet }
@@ -456,7 +519,7 @@ struct DashboardView: View {
                         LabeledContent("Canlı Nabız", value: "\(hr) bpm")
                     }
                 }
-                Section("Watch SE Görünmüyorsa") {
+                Section("Saat Görünmüyorsa") {
                     Text("1. Saat parolası açık ve kilitli değilse kontrol et.")
                     Text("2. Mac, iPhone ve Watch aynı Wi-Fi ağında olsun (VPN kapalı).")
                     Text("3. Xcode > Devices and Simulators (⌘⇧2) açık bekleyin.")
@@ -465,7 +528,7 @@ struct DashboardView: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
             }
-            .navigationTitle("Apple Watch SE")
+            .navigationTitle("Apple Watch")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -587,7 +650,7 @@ struct DashboardView: View {
                             .foregroundStyle(stress.level == "alert" ? DemirTheme.danger : DemirTheme.warning)
                     }
                 }
-                Section("Watch SE / Apple Sağlık") {
+                Section("Apple Sağlık / Saat Verisi") {
                     Button {
                         guard !isSyncingHealth else { return }
                         isSyncingHealth = true
@@ -661,7 +724,7 @@ struct DashboardView: View {
                     store.addCardioRecoveryLog(CardioRecoveryEntry(
                         dateKey: AppStore.todayKey(),
                         type: "swim_25m",
-                        title: "Berlika Havuz",
+                        title: "\(store.activeGym.name) Havuz",
                         durationMinutes: Int(Double(laps) * 1.4),
                         laps: laps,
                         meters: meters,

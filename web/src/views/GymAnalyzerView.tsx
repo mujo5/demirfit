@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import { EQUIPMENT, EQUIPMENT_CATEGORY_LABELS, EXERCISE_MAP } from '@/data/catalog';
 import { downloadTextFile, generateProgramICS } from '@/engines/exportIntegrations';
+import { encodeGymToShareUrl } from '@/engines/gymSetup';
 import { analyzeGymInput } from '@/engines/gymAnalyzer';
 import { generateProgramForGym } from '@/engines/programGenerator';
 import { encodeProgramToShareUrl } from '@/engines/shareProgram';
@@ -281,10 +282,21 @@ export const GymAnalyzerView: React.FC<GymAnalyzerViewProps> = ({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-white">Salon Analizi & Program Üretici</h1>
-          <p className="text-xs text-slate-400">
-            Aktif salon: <strong className="text-emerald-400">{activeGym.name}</strong> ·{' '}
+          <p className="text-xs text-zinc-400">
+            Aktif salon: <strong className="text-[#A6FF00]">{activeGym.name}</strong> ·{' '}
             {activeGym.availableEquipmentIds.length} aktif alet
           </p>
+          <button
+            type="button"
+            onClick={() => {
+              const link = encodeGymToShareUrl(activeGym);
+              navigator.clipboard?.writeText(link).catch(() => {});
+              flash('Paylaşılabilir salon linki panoya kopyalandı!');
+            }}
+            className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-[#A6FF00]/40 bg-[#A6FF00]/10 px-3 py-1.5 text-[11px] font-bold text-[#A6FF00] hover:bg-[#A6FF00]/20"
+          >
+            <Link2 className="h-3.5 w-3.5" /> Salonu Link Olarak Paylaş
+          </button>
         </div>
 
         {/* Sub-tabs */}
@@ -1027,15 +1039,15 @@ export const GymAnalyzerView: React.FC<GymAnalyzerViewProps> = ({
         </div>
       )}
 
-      {/* iPhone USB & Apple Watch SE Kurulum Merkezi */}
-      <div className="rounded-3xl border border-cyan-500/30 bg-[#12141c] p-5 space-y-3">
+      {/* Cihaz & Uygulama Seçenekleri (Web · iOS · Watch) */}
+      <div className="rounded-3xl border border-white/[0.08] bg-[#121215] p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Smartphone className="h-5 w-5 text-cyan-400" />
+            <Smartphone className="h-5 w-5 text-[#A6FF00]" />
             <div>
-              <h3 className="text-sm font-bold text-white">iPhone USB & Apple Watch SE Kurulum Merkezi</h3>
-              <p className="text-[11px] text-slate-400">
-                Mac&apos;te Xcode kurulduğunda tek komutla tüm native uygulamayı ve Watch SE eşlikçisini yükle.
+              <h3 className="text-sm font-bold text-white">Cihaz & Uygulama Seçenekleri (Web · iOS · Watch)</h3>
+              <p className="text-[11px] text-zinc-400">
+                DemirFit tüm telefonlarda tarayıcı/PWA olarak çalışır; iPhone + Apple Watch kullanıcıları isterse native sürümü kurabilir.
               </p>
             </div>
           </div>
@@ -1044,22 +1056,22 @@ export const GymAnalyzerView: React.FC<GymAnalyzerViewProps> = ({
             onClick={() => {
               const cmd = 'bash /Users/muhsin/.gemini/antigravity/scratch/demirfit/scripts/deploy_to_iphone.sh';
               navigator.clipboard?.writeText(cmd).catch(() => {});
-              flash('USB kurulum komutu panoya kopyalandı.');
+              flash('iOS kurulum komutu panoya kopyalandı.');
             }}
-            className="flex items-center gap-1.5 rounded-xl bg-cyan-400/20 border border-cyan-500/40 px-3 py-2 text-[11px] font-bold text-cyan-200 hover:bg-cyan-400/30"
+            className="flex items-center gap-1.5 rounded-xl bg-[#A6FF00]/15 border border-[#A6FF00]/35 px-3 py-2 text-[11px] font-bold text-[#A6FF00] hover:bg-[#A6FF00]/25"
           >
-            <Copy className="h-3.5 w-3.5" /> Komutu Kopyala
+            <Copy className="h-3.5 w-3.5" /> iOS Komutu
           </button>
         </div>
         <div className="grid gap-2 text-[11px] sm:grid-cols-2 lg:grid-cols-4">
           {[
-            '1. iPhone Geliştirici Modu açık',
-            '2. Watch SE AssistiveTouch aktif',
-            '3. Düşme Algılama & Tıbbi Kimlik',
-            '4. Apple Sağlık Manşonlu Tansiyon',
+            'Web PWA: iPhone & Android',
+            'Sadece Telefon Modu (Saat Gerekmez)',
+            'Apple Watch / Diğer Saat Desteği',
+            'Paylaşılabilir Salon Linkleri',
           ].map((item) => (
-            <div key={item} className="flex items-center gap-1.5 rounded-xl border border-[#232736] bg-[#0e1017] px-3 py-2 text-slate-300">
-              <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+            <div key={item} className="flex items-center gap-1.5 rounded-xl border border-white/[0.08] bg-[#09090b] px-3 py-2 text-zinc-300">
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#A6FF00]" />
               <span>{item}</span>
             </div>
           ))}

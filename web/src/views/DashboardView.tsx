@@ -43,6 +43,7 @@ interface DashboardViewProps {
   onOpenWatch: () => void;
   onOpenExerciseDetail: (exerciseId: string) => void;
   onOpenGenerator: () => void;
+  onOpenSetupWizard?: () => void;
   onUpdateMesocycle: (next: MesocycleState) => void;
   onAddCardioRecoveryLog: (log: CardioRecoveryLog) => void;
   onUpdateWatchReadiness?: (next: WatchSEReadinessInput) => void;
@@ -57,6 +58,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onOpenWatch,
   onOpenExerciseDetail,
   onOpenGenerator,
+  onOpenSetupWizard,
   onUpdateMesocycle,
   onAddCardioRecoveryLog,
   onUpdateWatchReadiness,
@@ -217,6 +219,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               {activeGym.availableEquipmentIds.length}
             </span>
           </button>
+          {onOpenSetupWizard && (
+            <button
+              type="button"
+              onClick={onOpenSetupWizard}
+              className="flex items-center gap-1.5 rounded-lg bg-[#A6FF00] px-3 py-1.5 text-xs font-bold text-black hover:bg-[#b8ff33] transition"
+            >
+              + Salon Kur
+            </button>
+          )}
           <button
             type="button"
             onClick={onOpenGenerator}
@@ -415,7 +426,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               className="flex items-center justify-center gap-2 rounded-xl border border-white/[0.08] bg-[#09090b] px-5 py-2.5 text-sm font-medium text-zinc-200 hover:border-white/20 transition"
             >
               <Watch className="h-4 w-4 text-zinc-400" />
-              Watch SE
+              Saat / Eşlikçi
             </button>
           </div>
         </div>
@@ -782,7 +793,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       id: `cr-${Date.now()}`,
                       date: today,
                       type: 'cardio',
-                      title: 'Reformer Pilates (Berlika)',
+                      title: 'Reformer Pilates',
                       durationMinutes: 45,
                       calories: 190,
                     });

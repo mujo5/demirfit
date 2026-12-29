@@ -14,7 +14,9 @@ import { getMesocyclePrescription } from '@/engines/mesocycle';
 import { calculateSEReadiness } from '@/engines/seReadiness';
 import { getAdjustedOverloadSuggestion } from '@/engines/smartCoach';
 import { createEmptyState, createSeedState } from '@/engines/seedData';
+import { decodeGymFromToken } from '@/engines/gymSetup';
 import { decodeProgramFromToken } from '@/engines/shareProgram';
+import { GymSetupWizardModal } from '@/components/GymSetupWizardModal';
 import { playRestFinishedAlert, playSetCompleteClick } from '@/engines/sound';
 import { loadState, saveState } from '@/engines/storage';
 import { ActiveWorkoutView } from '@/views/ActiveWorkoutView';
@@ -54,8 +56,17 @@ export function App() {
   const [gymSubTab, setGymSubTab] = useState<'gym' | 'analyze' | 'generator'>('gym');
   const [selectedExerciseId, setSelectedExerciseId] = useState<string | null>(null);
   const [watchOpen, setWatchOpen] = useState(false);
+  const [wizardOpen, setWizardOpen] = useState(false);
   const [restRemaining, setRestRemaining] = useState(0);
   const [restFinishedPulse, setRestFinishedPulse] = useState(false);
+  const [pendingImportGym, setPendingImportGym] = useState<GymFacility | null>(() => {
+    try {
+      const token = new URLSearchParams(window.location.search).get('importGym');
+      return token ? decodeGymFromToken(token) : null;
+    } catch {
+      return null;
+    }
+  });
   const [pendingImportProgram, setPendingImportProgram] = useState<Program | null>(() => {
     try {
       const token = new URLSearchParams(window.location.search).get('importProgram');
@@ -64,6 +75,17 @@ export function App() {
       return null;
     }
   });
+
+  const clearImportGymQuery = () => {
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('importGym');
+      window.history.replaceState({}, '', url.toString());
+    } catch {
+      // ignore
+    }
+    setPendingImportGym(null);
+  };
 
   const clearImportQuery = () => {
     try {
@@ -492,6 +514,33 @@ export function App() {
             </div>
           </div>
 
+          {pendingImportGym && (
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#A6FF00]/45 bg-[#121215] px-4 py-3 text-xs">
+              <div className="text-zinc-100">
+                <strong className="text-[#A6FF00]">Paylaşılan Salon Kurulumu:</strong> {pendingImportGym.name} ({pendingImportGym.availableEquipmentIds.length} alet)
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleSaveGym(pendingImportGym, true);
+                    clearImportGymQuery();
+                  }}
+                  className="rounded-xl bg-[#A6FF00] px-3 py-1.5 font-bold text-black"
+                >
+                  Salonu Ekle & Aktif Yap
+                </button>
+                <button
+                  type="button"
+                  onClick={clearImportGymQuery}
+                  className="rounded-xl border border-white/[0.1] bg-[#1e1e22] px-3 py-1.5 font-semibold text-zinc-300"
+                >
+                  Kapat
+                </button>
+              </div>
+            </div>
+          )}
+
           {pendingImportProgram && (
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-violet-500/40 bg-violet-500/10 px-4 py-3 text-xs">
               <div className="text-violet-100">
@@ -560,6 +609,7 @@ export function App() {
               onOpenWatch={() => setWatchOpen(true)}
               onOpenExerciseDetail={openExerciseDetail}
               onOpenGenerator={openGenerator}
+              onOpenSetupWizard={() => setWizardOpen(true)}
               onUpdateMesocycle={(mesocycle: MesocycleState) =>
                 setState((prev) => ({ ...prev, mesocycle }))
               }
@@ -787,6 +837,33 @@ export function App() {
           );
         })}
       </nav>
+
+      {/* Universal Gym Setup Wizard */}
+      {wizardOpen && (
+        <GymSetupWizardModal
+          initialBiometrics={state.userBiometrics}
+          onClose={() => setWizardOpen(false)}
+          onComplete={({ gym, program, biometrics, targets }) => {
+            setState((prev) => ({
+              ...prev,
+              savedGyms: [gym, ...prev.savedGyms.filter((g) => g.id !== gym.id)],
+              activeGymId: gym.id,
+              gymProfile: {
+                preset: 'custom',
+                name: gym.name,
+                availableEquipmentIds: [...gym.availableEquipmentIds],
+              },
+              customPrograms: [program, ...prev.customPrograms.filter((p) => p.id !== program.id)],
+              activeProgramId: program.id,
+              nextDayIndex: 0,
+              userBiometrics: biometrics,
+              nutritionTargets: targets,
+            }));
+            setWizardOpen(false);
+            setTab('dashboard');
+          }}
+        />
+      )}
 
       {/* Apple Watch Companion Modal */}
       {watchOpen && (

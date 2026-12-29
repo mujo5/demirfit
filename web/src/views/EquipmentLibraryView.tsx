@@ -649,7 +649,7 @@ export const EquipmentLibraryView: React.FC<EquipmentLibraryViewProps> = ({
             <input
               type="text"
               required
-              placeholder="Hareket adı (örn. Berlika Abductor Makinesi)"
+              placeholder="Hareket adı (örn. Hip Abductor Makinesi)"
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               className="w-full rounded-xl border border-white/[0.08] bg-[#09090b] px-3 py-2.5 text-xs text-white focus:border-emerald-500/60 focus:outline-none"

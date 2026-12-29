@@ -53,7 +53,7 @@ public final class AppStore: ObservableObject {
     @Published public var restEndDate: Date?
 
     // v11 Flagship Native State
-    @Published public var mesocycle = MesocycleState(name: "Berlika Blok 1", totalWeeks: 5, currentWeek: 1, isDeloadActive: false)
+    @Published public var mesocycle = MesocycleState(name: "Antrenman Blok 1", totalWeeks: 5, currentWeek: 1, isDeloadActive: false)
     @Published public var exerciseNotes: [String: String] = [:]
     @Published public var readinessInput = SEReadinessInput(hrvMs: 54, restingHrBpm: 58, sleepHours: 7.5, baselineHrvMs: 50, baselineRhrBpm: 59)
     @Published public var bloodPressureLogs: [BloodPressureLog] = []
@@ -61,6 +61,8 @@ public final class AppStore: ObservableObject {
     @Published public var voiceCoachEnabled: Bool = true
     @Published public var bypassReadinessAutoReg: Bool = false
     @Published public var recentPrBanner: String?
+    @Published public var wearableMode: WearableMode = .phoneOnly
+    @Published public var hasCompletedSetup: Bool = false
 
     private var restMonitorTask: Task<Void, Never>?
     private var lastTenSecSpokenFor: Date?
@@ -87,6 +89,8 @@ public final class AppStore: ObservableObject {
         var bloodPressureLogs: [BloodPressureLog]?
         var cardioRecoveryLogs: [CardioRecoveryEntry]?
         var voiceCoachEnabled: Bool?
+        var wearableMode: WearableMode?
+        var hasCompletedSetup: Bool?
     }
 
     public init() {
@@ -182,7 +186,9 @@ public final class AppStore: ObservableObject {
             readinessInput: readinessInput,
             bloodPressureLogs: bloodPressureLogs,
             cardioRecoveryLogs: cardioRecoveryLogs,
-            voiceCoachEnabled: voiceCoachEnabled
+            voiceCoachEnabled: voiceCoachEnabled,
+            wearableMode: wearableMode,
+            hasCompletedSetup: hasCompletedSetup
         )
     }
 
@@ -228,6 +234,8 @@ public final class AppStore: ObservableObject {
         if let bp = snap.bloodPressureLogs { bloodPressureLogs = bp }
         if let cr = snap.cardioRecoveryLogs { cardioRecoveryLogs = cr }
         if let vc = snap.voiceCoachEnabled { voiceCoachEnabled = vc }
+        if let wm = snap.wearableMode { wearableMode = wm }
+        if let done = snap.hasCompletedSetup { hasCompletedSetup = done }
     }
 
     public func syncHealthKitBiometrics() async {
@@ -291,6 +299,50 @@ public final class AppStore: ObservableObject {
         guard let gym = savedGyms.first(where: { $0.id == gymId }) else { return }
         activeGymId = gym.id
         gymProfile = gym.toGymProfile()
+        persist()
+    }
+
+    public func saveCustomGym(_ gym: GymFacility, activate: Bool = true) {
+        if let idx = savedGyms.firstIndex(where: { $0.id == gym.id }) {
+            savedGyms[idx] = gym
+        } else {
+            savedGyms.insert(gym, at: 0)
+        }
+        if activate {
+            activeGymId = gym.id
+            gymProfile = gym.toGymProfile()
+        }
+        persist()
+    }
+
+    public func deleteCustomGym(id: String) {
+        guard savedGyms.count > 1 else { return }
+        savedGyms.removeAll { $0.id == id }
+        if activeGymId == id, let fallback = savedGyms.first {
+            activeGymId = fallback.id
+            gymProfile = fallback.toGymProfile()
+        }
+        persist()
+    }
+
+    public func setWearableMode(_ mode: WearableMode) {
+        wearableMode = mode
+        persist()
+    }
+
+    public func completeGymSetupWizard(
+        gym: GymFacility,
+        wearable: WearableMode,
+        goal: TrainingGoal,
+        daysPerWeek: Int,
+        biometrics: UserBiometrics
+    ) {
+        saveCustomGym(gym, activate: true)
+        wearableMode = wearable
+        userBiometrics = biometrics
+        nutritionTargets = TDEEEngine.calculate(biometrics).targets
+        generateAndActivateProgram(daysPerWeek: daysPerWeek, goal: goal, includeCardio: true)
+        hasCompletedSetup = true
         persist()
     }
 
