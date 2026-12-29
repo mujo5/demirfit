@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct MainTabView: View {
+    @EnvironmentObject private var store: AppStore
     @State private var selectedTab = 0
 
     var body: some View {
@@ -13,7 +14,7 @@ struct MainTabView: View {
 
             EquipmentLibraryView()
                 .tabItem {
-                    Label("Aletler", systemImage: "book.fill")
+                    Label("Aletler", systemImage: "cube.transparent.fill")
                 }
                 .tag(1)
 
@@ -21,6 +22,7 @@ struct MainTabView: View {
                 .tabItem {
                     Label("Antrenman", systemImage: "dumbbell.fill")
                 }
+                .badge(store.activeWorkout != nil ? "●" : nil)
                 .tag(2)
 
             ProgressAnalyticsView()
@@ -35,6 +37,15 @@ struct MainTabView: View {
                 }
                 .tag(4)
         }
-        .tint(Color(red: 0.20, green: 0.83, blue: 0.60))
+        .tint(DemirTheme.emerald)
+        .preferredColorScheme(.dark)
+        .onAppear {
+            let appearance = UITabBarAppearance()
+            appearance.configureWithOpaqueBackground()
+            appearance.backgroundColor = UIColor(red: 0.025, green: 0.032, blue: 0.055, alpha: 0.96)
+            appearance.shadowColor = UIColor(white: 1.0, alpha: 0.08)
+            UITabBar.appearance().standardAppearance = appearance
+            UITabBar.appearance().scrollEdgeAppearance = appearance
+        }
     }
 }

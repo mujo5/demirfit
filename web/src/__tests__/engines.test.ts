@@ -11,6 +11,7 @@ import { buildPresetProfile, findAlternatives, isExerciseAvailable } from '@/eng
 import {
   buildMusclePads3D,
   buildScenePrimitives3D,
+  computeJointAngles3D,
   len3,
   parseTempoTimeline,
   resolve3DPattern,
@@ -688,6 +689,13 @@ describe('DemirFit Engines', () => {
 
         const prims = buildScenePrimitives3D(pose, cfg.prop, ex.primaryMuscles, ex.secondaryMuscles, contraction, true);
         expect(prims.length).toBeGreaterThan(20);
+
+        const ang = computeJointAngles3D(pose);
+        for (const deg of [ang.elbowDeg, ang.kneeDeg, ang.hipDeg, ang.torsoLeanDeg]) {
+          expect(Number.isFinite(deg)).toBe(true);
+          expect(deg).toBeGreaterThanOrEqual(0);
+          expect(deg).toBeLessThanOrEqual(180);
+        }
 
         // Track maximum displacement across joints between bottom & current phase
         const keys = Object.keys(pose) as (keyof typeof pose)[];

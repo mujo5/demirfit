@@ -7,31 +7,21 @@ struct ExerciseDetailView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                // Interactive SceneKit 3D Form Model
-                Exercise3DModelCard(exercise: exercise, height: 300)
+            VStack(alignment: .leading, spacing: 14) {
+                // Hero Interactive Sculpted 3D SceneKit Studio
+                Exercise3DModelCard(exercise: exercise, height: 350)
 
-                // Badges
-                HStack {
-                    Text(exercise.difficulty)
-                        .font(.caption.bold())
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 4)
-                        .background(Color.green.opacity(0.18))
-                        .clipShape(Capsule())
-                    Text("Tempo: \(exercise.tempo)")
-                        .font(.caption)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 4)
-                        .background(Color.secondary.opacity(0.2))
-                        .clipShape(Capsule())
-                    Text("\(exercise.defaultSets)×\(exercise.defaultRepRange)")
-                        .font(.caption.monospacedDigit())
-                        .foregroundStyle(.secondary)
+                // Quick Stats Strip
+                HStack(spacing: 8) {
+                    DemirChip(label: exercise.difficulty, isSelected: true, color: DemirTheme.emerald)
+                    DemirChip(label: "Tempo \(exercise.tempo)", isSelected: false)
+                    DemirChip(label: "\(exercise.defaultSets)×\(exercise.defaultRepRange)", isSelected: true, color: DemirTheme.cyan)
+                    Spacer()
                 }
 
                 // Persistent Personal Machine Setup Note
-                GroupBox {
+                DemirCard(accentGlow: DemirTheme.cyan) {
+                    DemirSectionHeader(eyebrow: "Kişisel Ayar", title: "Kayıtlı Makine Notun")
                     TextField(
                         "Örn. Koltuk 4, pim 55 kg...",
                         text: Binding(
@@ -40,111 +30,127 @@ struct ExerciseDetailView: View {
                         )
                     )
                     .font(.subheadline)
-                } label: {
-                    Label("Senin Kayıtlı Makine Ayarın", systemImage: "bookmark.fill")
-                        .foregroundStyle(.cyan)
+                    .padding(10)
+                    .background(DemirTheme.cardElevated)
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
                 }
 
                 // Machine Setup Card
-                GroupBox {
-                    VStack(alignment: .leading, spacing: 8) {
-                        setupRow("Koltuk / Yükseklik", exercise.machineSetup.seatHeight)
-                        setupRow("Pim / Ağırlık", exercise.machineSetup.pinAndWeight)
-                        setupRow("Tutuş & Duruş", exercise.machineSetup.gripAndStance)
-                        setupRow("Vücut Pozisyonu", exercise.machineSetup.bodyPosition)
-                        setupRow("Güvenlik", exercise.machineSetup.safetyCheck)
+                DemirCard {
+                    DemirSectionHeader(eyebrow: "Kurulum", title: "Alet Ayar Kontrol Listesi")
+                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+                        setupTile("Koltuk / Yükseklik", exercise.machineSetup.seatHeight)
+                        setupTile("Pim / Ağırlık", exercise.machineSetup.pinAndWeight)
+                        setupTile("Tutuş & Duruş", exercise.machineSetup.gripAndStance)
+                        setupTile("Vücut Pozisyonu", exercise.machineSetup.bodyPosition)
                     }
-                } label: {
-                    Label("Alet Kurulum & Ayar Kontrol Listesi", systemImage: "gearshape.2.fill")
-                        .foregroundStyle(Color(red: 0.20, green: 0.83, blue: 0.60))
+                    setupTile("Güvenlik Kontrolü", exercise.machineSetup.safetyCheck)
                 }
 
                 // Execution Steps
-                GroupBox {
-                    VStack(alignment: .leading, spacing: 8) {
+                DemirCard {
+                    DemirSectionHeader(eyebrow: "Teknik", title: "Adım Adım Doğru Yapılış")
+                    VStack(alignment: .leading, spacing: 10) {
                         ForEach(Array(exercise.executionSteps.enumerated()), id: \.offset) { idx, step in
-                            HStack(alignment: .top, spacing: 8) {
+                            HStack(alignment: .top, spacing: 10) {
                                 Text("\(idx + 1)")
-                                    .font(.caption.bold())
-                                    .frame(width: 20, height: 20)
-                                    .background(Color.green.opacity(0.2))
+                                    .font(.caption.bold().monospacedDigit())
+                                    .foregroundStyle(.black)
+                                    .frame(width: 22, height: 22)
+                                    .background(DemirTheme.emerald)
                                     .clipShape(Circle())
                                 Text(step)
                                     .font(.subheadline)
+                                    .foregroundStyle(.white.opacity(0.92))
                             }
                         }
-                        Divider()
-                        Label(exercise.breathing, systemImage: "wind")
-                            .font(.caption)
-                            .foregroundStyle(.cyan)
                     }
-                } label: {
-                    Label("Adım Adım Doğru Yapılış", systemImage: "checkmark.circle.fill")
+                    Divider().overlay(Color.white.opacity(0.08))
+                    HStack(spacing: 8) {
+                        Image(systemName: "wind").foregroundStyle(DemirTheme.cyan)
+                        Text(exercise.breathing).font(.caption).foregroundStyle(DemirTheme.cyan)
+                    }
+                    .padding(10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(DemirTheme.cyan.opacity(0.10))
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
                 }
 
                 // Common Mistakes
-                GroupBox {
-                    VStack(alignment: .leading, spacing: 8) {
+                DemirCard(accentGlow: DemirTheme.amber) {
+                    DemirSectionHeader(eyebrow: "Dikkat", title: "Sık Yapılan Hatalar & Düzeltme")
+                    VStack(spacing: 8) {
                         ForEach(exercise.commonMistakes, id: \.mistake) { m in
-                            VStack(alignment: .leading, spacing: 2) {
+                            VStack(alignment: .leading, spacing: 4) {
                                 Text("✕ \(m.mistake)")
                                     .font(.caption.bold())
-                                    .foregroundStyle(.pink)
+                                    .foregroundStyle(DemirTheme.coral)
                                 Text("✓ \(m.fix)")
                                     .font(.caption)
-                                    .foregroundStyle(.green)
+                                    .foregroundStyle(DemirTheme.emerald)
                             }
+                            .padding(10)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(DemirTheme.cardElevated)
+                            .clipShape(RoundedRectangle(cornerRadius: 11))
                         }
                     }
-                } label: {
-                    Label("Sık Yapılan Hatalar", systemImage: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.orange)
                 }
 
                 // Alternatives
                 let alts = EquipmentMatcherEngine.findAlternatives(for: exercise, profile: store.gymProfile)
                 if !alts.isEmpty {
-                    GroupBox {
-                        VStack(alignment: .leading, spacing: 8) {
-                            ForEach(alts) { alt in
-                                NavigationLink {
-                                    ExerciseDetailView(exercise: alt.exercise)
-                                } label: {
-                                    HStack {
-                                        VStack(alignment: .leading) {
-                                            Text(alt.exercise.name)
-                                                .font(.caption.bold())
-                                                .foregroundStyle(.primary)
-                                            Text(alt.reasonTR)
-                                                .font(.caption2)
-                                                .foregroundStyle(.secondary)
-                                        }
-                                        Spacer()
-                                        Text(alt.isAvailable ? "Mevcut" : "Eksik")
-                                            .font(.caption2.bold())
-                                            .foregroundStyle(alt.isAvailable ? .green : .orange)
+                    DemirCard {
+                        DemirSectionHeader(eyebrow: "Yedek Plan", title: "Bu Alet Doluysa Alternatifler")
+                        ForEach(alts) { alt in
+                            NavigationLink {
+                                ExerciseDetailView(exercise: alt.exercise)
+                            } label: {
+                                HStack {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(alt.exercise.name)
+                                            .font(.caption.bold())
+                                            .foregroundStyle(.white)
+                                        Text(alt.reasonTR)
+                                            .font(.caption2)
+                                            .foregroundStyle(.secondary)
                                     }
+                                    Spacer()
+                                    Text(alt.isAvailable ? "Mevcut" : "Eksik")
+                                        .font(.caption2.bold())
+                                        .padding(.horizontal, 8)
+                                        .padding(.vertical, 3)
+                                        .background((alt.isAvailable ? DemirTheme.emerald : DemirTheme.amber).opacity(0.16))
+                                        .foregroundStyle(alt.isAvailable ? DemirTheme.emerald : DemirTheme.amber)
+                                        .clipShape(Capsule())
                                 }
+                                .padding(10)
+                                .background(DemirTheme.cardElevated)
+                                .clipShape(RoundedRectangle(cornerRadius: 11))
                             }
                         }
-                    } label: {
-                        Label("Bu Alet Doluysa Alternatifler", systemImage: "arrow.left.arrow.right")
                     }
                 }
             }
             .padding()
         }
+        .background(DemirTheme.bgCanvas.ignoresSafeArea())
         .navigationTitle(exercise.name)
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    private func setupRow(_ title: String, _ text: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(title)
-                .font(.caption2.bold())
-                .foregroundStyle(.secondary)
+    private func setupTile(_ title: String, _ text: String) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(title.uppercased())
+                .font(.system(size: 9, weight: .bold))
+                .foregroundStyle(DemirTheme.emerald)
             Text(text)
                 .font(.caption)
+                .foregroundStyle(.white.opacity(0.88))
         }
+        .padding(10)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(DemirTheme.cardElevated)
+        .clipShape(RoundedRectangle(cornerRadius: 11))
     }
 }

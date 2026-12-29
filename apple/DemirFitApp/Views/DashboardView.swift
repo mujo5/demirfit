@@ -20,159 +20,215 @@ struct DashboardView: View {
     @State private var rhrText = ""
     @State private var sleepText = ""
 
-    private let emerald = Color(red: 0.20, green: 0.83, blue: 0.60)
-    private let cardBg = Color(red: 0.07, green: 0.08, blue: 0.11)
-
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 14) {
-                    if store.isClosedToday {
-                        HStack(spacing: 8) {
-                            Image(systemName: "calendar.badge.exclamationmark")
-                                .foregroundStyle(.pink)
-                            Text("Bugün \(store.activeGym.name) kapalı (\(store.activeGym.hours)). Ev profilini veya dinlenme gününü seçebilirsin.")
-                                .font(.caption)
-                                .foregroundStyle(.pink)
+                VStack(spacing: 16) {
+                    // Gym + Watch Status Strip
+                    HStack(spacing: 8) {
+                        HStack(spacing: 6) {
+                            Circle()
+                                .fill(store.isClosedToday ? DemirTheme.coral : DemirTheme.emerald)
+                                .frame(width: 8, height: 8)
+                            Text(store.activeGym.name)
+                                .font(.caption.bold())
+                                .foregroundStyle(.white)
+                                .lineLimit(1)
                         }
-                        .padding(12)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Color.pink.opacity(0.12))
-                        .clipShape(RoundedRectangle(cornerRadius: 14))
+                        Spacer()
+                        HStack(spacing: 5) {
+                            Image(systemName: "applewatch")
+                                .font(.caption2)
+                            Text(watch.isReachable ? "Bağlı" : (watch.isPaired ? "Eşli" : "Bekliyor"))
+                                .font(.caption2.bold())
+                        }
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 4)
+                        .background((watch.isReachable ? DemirTheme.emerald : DemirTheme.cyan).opacity(0.14))
+                        .foregroundStyle(watch.isReachable ? DemirTheme.emerald : DemirTheme.cyan)
+                        .clipShape(Capsule())
+                    }
+
+                    if store.isClosedToday {
+                        DemirCard(padding: 12, cornerRadius: 14, accentGlow: DemirTheme.coral) {
+                            HStack(spacing: 10) {
+                                Image(systemName: "calendar.badge.exclamationmark")
+                                    .foregroundStyle(DemirTheme.coral)
+                                Text("Bugün \(store.activeGym.name) kapalı (\(store.activeGym.hours)). Ev profilini veya dinlenme gününü seçebilirsin.")
+                                    .font(.caption)
+                                    .foregroundStyle(DemirTheme.coral)
+                            }
+                        }
                     }
 
                     // Hero Next Workout Card
-                    VStack(alignment: .leading, spacing: 12) {
+                    DemirCard(padding: 18, cornerRadius: 22, accentGlow: DemirTheme.emerald, useHeroGradient: true) {
                         HStack {
-                            Text(store.currentProgram.name)
-                                .font(.caption.bold())
+                            Text(store.currentProgram.name.uppercased())
+                                .font(.system(size: 10, weight: .bold))
+                                .tracking(0.8)
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 4)
-                                .background(emerald.opacity(0.18))
-                                .foregroundStyle(emerald)
+                                .background(DemirTheme.emerald.opacity(0.18))
+                                .foregroundStyle(DemirTheme.emerald)
                                 .clipShape(Capsule())
                             Spacer()
                             Label("~\(store.nextProgramDay.estimatedMinutes) dk", systemImage: "clock")
-                                .font(.caption)
+                                .font(.caption.monospacedDigit())
                                 .foregroundStyle(.secondary)
                         }
 
                         Text(store.nextProgramDay.name)
                             .font(.title2.bold())
-                        Text("Hedef: \(store.nextProgramDay.focus) · \(store.nextProgramDay.exercises.count) hareket")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.white)
 
-                        Button {
+                        HStack(spacing: 8) {
+                            DemirChip(label: store.nextProgramDay.focus, isSelected: true, color: DemirTheme.cyan)
+                            DemirChip(label: "\(store.nextProgramDay.exercises.count) hareket", isSelected: false)
+                            DemirChip(label: "3D Rehberli", isSelected: true, color: DemirTheme.emerald)
+                        }
+
+                        DemirPrimaryButton(
+                            title: store.activeWorkout == nil ? "Antrenmanı Başlat" : "Aktif Antrenmana Dön",
+                            systemImage: store.activeWorkout == nil ? "play.fill" : "bolt.fill"
+                        ) {
                             if store.activeWorkout == nil {
                                 store.startWorkout(program: store.currentProgram, day: store.nextProgramDay)
                             }
                             onSwitchTab(2)
-                        } label: {
-                            HStack {
-                                Image(systemName: store.activeWorkout == nil ? "play.fill" : "bolt.fill")
-                                Text(store.activeWorkout == nil ? "Antrenmanı Başlat" : "Aktif Antrenmana Dön")
-                                    .fontWeight(.bold)
-                            }
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 13)
-                            .background(emerald)
-                            .foregroundStyle(.black)
-                            .clipShape(RoundedRectangle(cornerRadius: 14))
                         }
+                        .padding(.top, 4)
                     }
-                    .padding()
-                    .background(cardBg)
-                    .clipShape(RoundedRectangle(cornerRadius: 20))
 
-                    // Watch SE Morning Readiness + Stress Early Warning
+                    // WHOOP-style Morning Readiness Card
                     let readiness = SEReadinessEngine.calculateReadiness(input: store.readinessInput)
                     let stress = HealthSafetyEngine.detectStressSignal(input: store.readinessInput)
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack {
-                            Text("\(readiness.score)")
-                                .font(.title2.bold().monospacedDigit())
-                                .foregroundStyle(readiness.score >= 78 ? emerald : (readiness.score >= 55 ? .orange : .pink))
-                                .frame(width: 48, height: 48)
-                                .background(Color.cyan.opacity(0.14))
-                                .clipShape(RoundedRectangle(cornerRadius: 12))
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Watch SE Sabah Hazırlık · \(readiness.tierTR)")
-                                    .font(.subheadline.bold())
-                                Text("HRV \(Int(store.readinessInput.hrvMs))ms · Nabız \(Int(store.readinessInput.restingHrBpm)) · Uyku \(String(format: "%.1f", store.readinessInput.sleepHours))s")
-                                    .font(.caption2)
+                    let readyColor = readiness.score >= 78 ? DemirTheme.emerald : (readiness.score >= 55 ? DemirTheme.amber : DemirTheme.coral)
+
+                    DemirCard(padding: 16, accentGlow: readyColor) {
+                        DemirSectionHeader(
+                            eyebrow: "Apple Watch SE",
+                            title: "Sabah Hazırlık · \(readiness.tierTR)",
+                            trailingText: "Düzenle",
+                            trailingColor: DemirTheme.cyan
+                        )
+                        .onTapGesture {
+                            hrvText = "\(Int(store.readinessInput.hrvMs))"
+                            rhrText = "\(Int(store.readinessInput.restingHrBpm))"
+                            sleepText = String(format: "%.1f", store.readinessInput.sleepHours)
+                            showReadinessEditor = true
+                        }
+
+                        HStack(spacing: 16) {
+                            DemirCircularRing(
+                                progress: Double(readiness.score) / 100.0,
+                                valueText: "\(readiness.score)",
+                                subtitle: "/100",
+                                tint: readyColor,
+                                size: 78,
+                                lineWidth: 7
+                            )
+
+                            VStack(alignment: .leading, spacing: 8) {
+                                HStack(spacing: 8) {
+                                    metricPill("HRV", "\(Int(store.readinessInput.hrvMs))ms", DemirTheme.cyan)
+                                    metricPill("Nabız", "\(Int(store.readinessInput.restingHrBpm))", DemirTheme.coral)
+                                    metricPill("Uyku", String(format: "%.1fs", store.readinessInput.sleepHours), DemirTheme.emerald)
+                                }
+                                Text(readiness.coachNoteTR)
+                                    .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
-                            Spacer()
-                            Button("Düzenle") {
-                                hrvText = "\(Int(store.readinessInput.hrvMs))"
-                                rhrText = "\(Int(store.readinessInput.restingHrBpm))"
-                                sleepText = String(format: "%.1f", store.readinessInput.sleepHours)
-                                showReadinessEditor = true
-                            }
-                            .font(.caption.bold())
-                            .foregroundStyle(.cyan)
                         }
-                        Text(readiness.coachNoteTR)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+
                         if stress.level != "normal" {
-                            Label("\(stress.titleTR): \(stress.adviceTR)", systemImage: "exclamationmark.triangle.fill")
-                                .font(.caption2.bold())
-                                .foregroundStyle(stress.level == "alert" ? .pink : .orange)
+                            HStack(spacing: 6) {
+                                Image(systemName: "exclamationmark.triangle.fill")
+                                Text("\(stress.titleTR): \(stress.adviceTR)")
+                            }
+                            .font(.caption2.bold())
+                            .foregroundStyle(stress.level == "alert" ? DemirTheme.coral : DemirTheme.amber)
+                            .padding(8)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background((stress.level == "alert" ? DemirTheme.coral : DemirTheme.amber).opacity(0.12))
+                            .clipShape(RoundedRectangle(cornerRadius: 10))
                         }
                     }
-                    .padding()
-                    .background(cardBg)
-                    .clipShape(RoundedRectangle(cornerRadius: 16))
 
-                    // Mesocycle & Deload Card
+                    // Visual Mesocycle Timeline
                     let mesoRx = MesocycleEngine.prescription(for: store.mesocycle)
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack {
-                            Text("Mezösiklus · Hafta \(store.mesocycle.currentWeek)/\(store.mesocycle.totalWeeks)")
-                                .font(.subheadline.bold())
-                            Spacer()
-                            Text(mesoRx.phaseLabelTR)
-                                .font(.caption2.bold())
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 3)
-                                .background((store.mesocycle.isDeloadActive ? Color.orange : emerald).opacity(0.18))
-                                .foregroundStyle(store.mesocycle.isDeloadActive ? .orange : emerald)
-                                .clipShape(Capsule())
+                    DemirCard {
+                        DemirSectionHeader(
+                            eyebrow: "Mezösiklus Planı",
+                            title: "Hafta \(store.mesocycle.currentWeek) / \(store.mesocycle.totalWeeks)",
+                            trailingText: mesoRx.phaseLabelTR,
+                            trailingColor: store.mesocycle.isDeloadActive ? DemirTheme.amber : DemirTheme.emerald
+                        )
+
+                        HStack(spacing: 6) {
+                            ForEach(1...store.mesocycle.totalWeeks, id: \.self) { wk in
+                                let isCurrent = wk == store.mesocycle.currentWeek
+                                let isDone = wk < store.mesocycle.currentWeek
+                                let isDeloadWk = wk == store.mesocycle.totalWeeks
+                                VStack(spacing: 4) {
+                                    RoundedRectangle(cornerRadius: 5)
+                                        .fill(
+                                            isCurrent
+                                                ? (isDeloadWk || store.mesocycle.isDeloadActive ? DemirTheme.amber : DemirTheme.emerald)
+                                                : (isDone ? DemirTheme.emerald.opacity(0.45) : Color.white.opacity(0.10))
+                                        )
+                                        .frame(height: 8)
+                                    Text(isDeloadWk ? "DL" : "H\(wk)")
+                                        .font(.system(size: 10, weight: isCurrent ? .bold : .medium, design: .monospaced))
+                                        .foregroundStyle(isCurrent ? .white : .secondary)
+                                }
+                            }
                         }
+
                         Text(mesoRx.noteTR)
                             .font(.caption)
                             .foregroundStyle(.secondary)
+
                         HStack(spacing: 8) {
-                            Button("Haftayı İlerlet →") { store.advanceMesocycleWeek() }
-                                .font(.caption.bold())
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 8)
-                                .background(Color.white.opacity(0.08))
-                                .clipShape(RoundedRectangle(cornerRadius: 10))
-                            Button(store.mesocycle.isDeloadActive ? "Deload Açık" : "Deload") { store.toggleDeload() }
-                                .font(.caption.bold())
-                                .padding(.horizontal, 14)
-                                .padding(.vertical, 8)
-                                .background(store.mesocycle.isDeloadActive ? Color.orange.opacity(0.25) : Color.white.opacity(0.08))
-                                .foregroundStyle(store.mesocycle.isDeloadActive ? .orange : .primary)
-                                .clipShape(RoundedRectangle(cornerRadius: 10))
+                            Button {
+                                DemirTheme.hapticLight()
+                                store.advanceMesocycleWeek()
+                            } label: {
+                                Text("Haftayı İlerlet →")
+                                    .font(.caption.bold())
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 10)
+                                    .background(DemirTheme.cardElevated)
+                                    .clipShape(RoundedRectangle(cornerRadius: 11))
+                            }
+                            Button {
+                                DemirTheme.hapticLight()
+                                store.toggleDeload()
+                            } label: {
+                                Text(store.mesocycle.isDeloadActive ? "Deload Açık" : "Deload")
+                                    .font(.caption.bold())
+                                    .padding(.horizontal, 16)
+                                    .padding(.vertical, 10)
+                                    .background(store.mesocycle.isDeloadActive ? DemirTheme.amber.opacity(0.24) : DemirTheme.cardElevated)
+                                    .foregroundStyle(store.mesocycle.isDeloadActive ? DemirTheme.amber : .primary)
+                                    .clipShape(RoundedRectangle(cornerRadius: 11))
+                            }
                         }
                     }
-                    .padding()
-                    .background(cardBg)
-                    .clipShape(RoundedRectangle(cornerRadius: 16))
 
                     // Apple Watch SE Status & Diagnostics
-                    VStack(alignment: .leading, spacing: 8) {
+                    DemirCard {
                         HStack {
                             Image(systemName: "applewatch")
                                 .font(.title2)
-                                .foregroundStyle(watch.isReachable ? emerald : (watch.isPaired ? .cyan : .secondary))
+                                .foregroundStyle(watch.isReachable ? DemirTheme.emerald : (watch.isPaired ? DemirTheme.cyan : .secondary))
+                                .frame(width: 42, height: 42)
+                                .background(DemirTheme.cardElevated)
+                                .clipShape(RoundedRectangle(cornerRadius: 12))
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Apple Watch SE Bağlantısı")
                                     .font(.subheadline.bold())
+                                    .foregroundStyle(.white)
                                 Text(watch.statusTextTR)
                                     .font(.caption2)
                                     .foregroundStyle(.secondary)
@@ -181,24 +237,28 @@ struct DashboardView: View {
                             if let hr = watch.liveHeartRateBpm {
                                 Label("\(hr)", systemImage: "heart.fill")
                                     .font(.headline.monospacedDigit())
-                                    .foregroundStyle(.pink)
+                                    .foregroundStyle(DemirTheme.coral)
                             } else {
                                 Button(showWatchDiagnostics ? "Gizle" : "Teşhis") {
                                     watch.refreshStatus()
-                                    showWatchDiagnostics.toggle()
+                                    withAnimation(.easeInOut(duration: 0.2)) { showWatchDiagnostics.toggle() }
                                 }
                                 .font(.caption.bold())
-                                .foregroundStyle(.cyan)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 5)
+                                .background(DemirTheme.cyan.opacity(0.14))
+                                .foregroundStyle(DemirTheme.cyan)
+                                .clipShape(Capsule())
                             }
                         }
 
                         if showWatchDiagnostics {
-                            Divider()
+                            Divider().overlay(Color.white.opacity(0.08))
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("• Eşleşme (isPaired): \(watch.isPaired ? "EVET ✓" : "HAYIR")")
                                 Text("• Watch Uygulaması: \(watch.isWatchAppInstalled ? "Yüklü ✓" : "Bekliyor")")
                                 Text("• Canlı Erişim: \(watch.isReachable ? "Bağlı ✓" : "Kapalı")")
-                                Text("Xcode'da Watch SE görünmüyorsa:").font(.caption2.bold()).padding(.top, 4)
+                                Text("Xcode'da Watch SE görünmüyorsa:").font(.caption2.bold()).foregroundStyle(.white).padding(.top, 4)
                                 Text("1) Watch SE'de 4 haneli Şifre (Passcode) açık ve kilidi açılmış olsun.")
                                 Text("2) Mac Studio, iPhone ve Watch SE aynı Wi-Fi'da olsun (VPN kapalı).")
                                 Text("3) Xcode > Window > Devices and Simulators (⌘⇧2) açık bekleyin.")
@@ -208,31 +268,27 @@ struct DashboardView: View {
                             .foregroundStyle(.secondary)
                         }
                     }
-                    .padding()
-                    .background(cardBg)
-                    .clipShape(RoundedRectangle(cornerRadius: 16))
 
-                    // Quick Pool / Sauna / Reformer / HIIT Tabata
-                    VStack(alignment: .leading, spacing: 10) {
-                        HStack {
-                            Label("Berlika Hızlı Havuz & Kardiyo", systemImage: "figure.pool.swim")
-                                .font(.subheadline.bold())
-                            Spacer()
-                            Text("25m × \(Int(swimLaps)) = \(Int(swimLaps) * 25)m")
-                                .font(.caption2.monospacedDigit())
-                                .foregroundStyle(.cyan)
-                        }
+                    // Berlika Recovery & Cardio Actions
+                    DemirCard {
+                        DemirSectionHeader(
+                            eyebrow: "Berlika Spor Tesisi",
+                            title: "Havuz, Toparlanma & HIIT",
+                            trailingText: "25m × \(Int(swimLaps)) = \(Int(swimLaps) * 25)m",
+                            trailingColor: DemirTheme.cyan
+                        )
+
                         Slider(value: $swimLaps, in: 4...40, step: 2)
-                            .tint(.cyan)
+                            .tint(DemirTheme.cyan)
 
                         if let quickNotice {
                             Text(quickNotice)
                                 .font(.caption2.bold())
-                                .foregroundStyle(emerald)
+                                .foregroundStyle(DemirTheme.emerald)
                         }
 
-                        HStack(spacing: 6) {
-                            Button("+ Havuz") {
+                        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+                            recoveryTile("+ Havuz", "figure.pool.swim", DemirTheme.cyan) {
                                 let laps = Int(swimLaps)
                                 let meters = laps * 25
                                 store.addCardioRecoveryLog(CardioRecoveryEntry(
@@ -246,14 +302,7 @@ struct DashboardView: View {
                                 ))
                                 flash("+\(meters)m havuz kaydedildi ✓")
                             }
-                            .font(.caption2.bold())
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 8)
-                            .background(Color.cyan)
-                            .foregroundStyle(.black)
-                            .clipShape(RoundedRectangle(cornerRadius: 10))
-
-                            Button("+12d Sauna") {
+                            recoveryTile("+12d Sauna", "flame.fill", DemirTheme.amber) {
                                 store.addCardioRecoveryLog(CardioRecoveryEntry(
                                     dateKey: AppStore.todayKey(),
                                     type: "sauna_hamam",
@@ -263,14 +312,7 @@ struct DashboardView: View {
                                 ))
                                 flash("+12 dk sauna kaydedildi ✓")
                             }
-                            .font(.caption2.bold())
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 8)
-                            .background(Color.orange.opacity(0.22))
-                            .foregroundStyle(.orange)
-                            .clipShape(RoundedRectangle(cornerRadius: 10))
-
-                            Button("+45d Ref.") {
+                            recoveryTile("+45d Reformer", "figure.pilates", .purple) {
                                 store.addCardioRecoveryLog(CardioRecoveryEntry(
                                     dateKey: AppStore.todayKey(),
                                     type: "reformer",
@@ -280,20 +322,9 @@ struct DashboardView: View {
                                 ))
                                 flash("+45 dk Reformer kaydedildi ✓")
                             }
-                            .font(.caption2.bold())
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 8)
-                            .background(Color.purple.opacity(0.25))
-                            .foregroundStyle(.purple)
-                            .clipShape(RoundedRectangle(cornerRadius: 10))
-
-                            Button("Tabata") { tabataOpen.toggle() }
-                                .font(.caption2.bold())
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 8)
-                                .background(emerald.opacity(0.22))
-                                .foregroundStyle(emerald)
-                                .clipShape(RoundedRectangle(cornerRadius: 10))
+                            recoveryTile("4 dk Tabata", "bolt.heart.fill", DemirTheme.emerald) {
+                                withAnimation { tabataOpen.toggle() }
+                            }
                         }
 
                         if tabataOpen {
@@ -303,62 +334,66 @@ struct DashboardView: View {
                             let isWork = !isDone && pos < 20
                             let rem = isDone ? 0 : (isWork ? 20 - pos : 30 - pos)
                             HStack {
-                                VStack(alignment: .leading) {
+                                VStack(alignment: .leading, spacing: 2) {
                                     Text("HIIT Tabata · Tur \(round)/8")
                                         .font(.caption.bold())
+                                        .foregroundStyle(.white)
                                     Text(isDone ? "Tamamlandı!" : (isWork ? "Efor (Maksimum)" : "Dinlen"))
                                         .font(.caption2.bold())
-                                        .foregroundStyle(isWork ? emerald : .orange)
+                                        .foregroundStyle(isWork ? DemirTheme.emerald : DemirTheme.amber)
                                 }
                                 Spacer()
                                 Text("\(rem)s")
-                                    .font(.title3.bold().monospacedDigit())
+                                    .font(.title2.bold().monospacedDigit())
+                                    .foregroundStyle(isWork ? DemirTheme.emerald : DemirTheme.amber)
                                 Button(tabataRunning ? "Duraklat" : "Başlat") {
                                     if isDone { tabataSec = 0 }
                                     tabataRunning.toggle()
                                 }
-                                .buttonStyle(.borderedProminent)
-                                .tint(emerald)
+                                .font(.caption.bold())
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 8)
+                                .background(DemirTheme.emerald)
                                 .foregroundStyle(.black)
-                                .font(.caption2)
+                                .clipShape(RoundedRectangle(cornerRadius: 10))
                             }
-                            .padding(10)
-                            .background(Color.black.opacity(0.35))
-                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                            .padding(12)
+                            .background(DemirTheme.cardElevated)
+                            .clipShape(RoundedRectangle(cornerRadius: 13))
                         }
                     }
-                    .padding()
-                    .background(cardBg)
-                    .clipShape(RoundedRectangle(cornerRadius: 16))
 
                     // Gym Profile Shortcut
                     NavigationLink {
                         GymProfileView()
                     } label: {
-                        HStack {
-                            Image(systemName: "slider.horizontal.3")
-                                .foregroundStyle(.orange)
-                            VStack(alignment: .leading) {
-                                Text(store.activeGym.name)
-                                    .font(.subheadline.bold())
-                                    .foregroundStyle(.white)
-                                Text("\(store.activeGym.availableEquipmentIds.count) / \(store.catalog.equipment.count) alet aktif · Program Üret")
-                                    .font(.caption)
+                        DemirCard {
+                            HStack {
+                                Image(systemName: "slider.horizontal.3")
+                                    .font(.title3)
+                                    .foregroundStyle(DemirTheme.amber)
+                                    .frame(width: 40, height: 40)
+                                    .background(DemirTheme.amber.opacity(0.14))
+                                    .clipShape(RoundedRectangle(cornerRadius: 11))
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(store.activeGym.name)
+                                        .font(.subheadline.bold())
+                                        .foregroundStyle(.white)
+                                    Text("\(store.activeGym.availableEquipmentIds.count) / \(store.catalog.equipment.count) alet aktif · Program Üret")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right")
                                     .foregroundStyle(.secondary)
                             }
-                            Spacer()
-                            Image(systemName: "chevron.right")
-                                .foregroundStyle(.secondary)
                         }
-                        .padding()
-                        .background(cardBg)
-                        .clipShape(RoundedRectangle(cornerRadius: 16))
                     }
                 }
                 .padding()
             }
+            .background(DemirTheme.bgCanvas.ignoresSafeArea())
             .navigationTitle("DemirFit")
-            .background(Color(red: 0.035, green: 0.04, blue: 0.06))
             .onAppear { watch.refreshStatus() }
             .onReceive(tabataTimer) { _ in
                 guard tabataRunning else { return }
@@ -367,7 +402,7 @@ struct DashboardView: View {
                 let newPhase = (tabataSec % 30) < 20
                 if tabataSec >= 240 {
                     tabataRunning = false
-                    VoiceCoachManager.shared.hapticSuccess()
+                    DemirTheme.hapticSuccess()
                     store.addCardioRecoveryLog(CardioRecoveryEntry(
                         dateKey: AppStore.todayKey(),
                         type: "cardio",
@@ -377,7 +412,7 @@ struct DashboardView: View {
                     ))
                     flash("+4 dk HIIT Tabata kaydedildi ✓")
                 } else if newPhase != prevPhase {
-                    VoiceCoachManager.shared.hapticLight()
+                    DemirTheme.hapticLight()
                 }
             }
             .sheet(isPresented: $showReadinessEditor) {
@@ -410,13 +445,48 @@ struct DashboardView: View {
                         }
                     }
                 }
+                .preferredColorScheme(.dark)
             }
+        }
+    }
+
+    private func metricPill(_ label: String, _ val: String, _ color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(label)
+                .font(.system(size: 9, weight: .bold))
+                .foregroundStyle(.secondary)
+            Text(val)
+                .font(.caption.bold().monospacedDigit())
+                .foregroundStyle(color)
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 5)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(DemirTheme.cardElevated)
+        .clipShape(RoundedRectangle(cornerRadius: 9))
+    }
+
+    private func recoveryTile(_ title: String, _ icon: String, _ color: Color, action: @escaping () -> Void) -> some View {
+        Button {
+            DemirTheme.hapticLight()
+            action()
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: icon).font(.caption.bold())
+                Text(title).font(.caption.bold()).lineLimit(1)
+            }
+            .frame(maxWidth: .infinity)
+            .frame(minHeight: 42)
+            .background(color.opacity(0.16))
+            .foregroundStyle(color)
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(color.opacity(0.28), lineWidth: 1))
         }
     }
 
     private func flash(_ msg: String) {
         quickNotice = msg
-        VoiceCoachManager.shared.hapticLight()
+        DemirTheme.hapticSuccess()
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
             if quickNotice == msg { quickNotice = nil }
         }

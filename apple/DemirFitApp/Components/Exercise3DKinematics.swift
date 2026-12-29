@@ -1092,4 +1092,44 @@ enum Exercise3DKinematics {
         secondary.forEach { append($0, isPrimary: false) }
         return pads
     }
+
+    // MARK: - Biomechanical Joint Angle Computation
+    static func angleDeg(a: Vec3, vertex: Vec3, b: Vec3) -> Float {
+        let v1 = safeNorm(a - vertex, fallback: Vec3(0, 1, 0))
+        let v2 = safeNorm(b - vertex, fallback: Vec3(0, 1, 0))
+        let c = max(-1.0 as Float, min(1.0 as Float, simd_dot(v1, v2)))
+        return acos(c) * 180.0 / .pi
+    }
+
+    static func computeJointAngles(for pose: Pose3D) -> JointAngles3D {
+        let elbowL = angleDeg(a: pose.shoulderL, vertex: pose.elbowL, b: pose.wristL)
+        let elbowR = angleDeg(a: pose.shoulderR, vertex: pose.elbowR, b: pose.wristR)
+        let kneeL = angleDeg(a: pose.hipL, vertex: pose.kneeL, b: pose.ankleL)
+        let kneeR = angleDeg(a: pose.hipR, vertex: pose.kneeR, b: pose.ankleR)
+        let hipL = angleDeg(a: pose.chest, vertex: pose.hipL, b: pose.kneeL)
+        let hipR = angleDeg(a: pose.chest, vertex: pose.hipR, b: pose.kneeR)
+        let torsoDir = safeNorm(pose.chest - pose.pelvis, fallback: Vec3(0, 1, 0))
+        let torsoLean = acos(max(-1.0 as Float, min(1.0 as Float, simd_dot(torsoDir, Vec3(0, 1, 0))))) * 180.0 / .pi
+        return JointAngles3D(
+            elbowDeg: Int(round((elbowL + elbowR) * 0.5)),
+            kneeDeg: Int(round((kneeL + kneeR) * 0.5)),
+            hipDeg: Int(round((hipL + hipR) * 0.5)),
+            torsoLeanDeg: Int(round(torsoLean))
+        )
+    }
+}
+
+struct JointAngles3D: Sendable, Equatable {
+    let elbowDeg: Int
+    let kneeDeg: Int
+    let hipDeg: Int
+    let torsoLeanDeg: Int
+}
+
+enum ModelLayerMode: String, CaseIterable, Identifiable, Sendable {
+    case athletic = "Atletik"
+    case anatomy = "Anatomi"
+    case biomechanics = "Biyomekanik"
+
+    var id: String { rawValue }
 }

@@ -15,16 +15,22 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        manualChunks: {
-          'vendor-react': ['react', 'react-dom'],
-          'vendor-icons': ['lucide-react'],
-          'catalog-data': [
-            path.resolve(__dirname, '../shared/data/exercises.json'),
-            path.resolve(__dirname, '../shared/data/equipment.json'),
-            path.resolve(__dirname, '../shared/data/gyms.json'),
-            path.resolve(__dirname, '../shared/data/programs.json'),
-            path.resolve(__dirname, '../shared/data/warmups_cooldowns.json'),
-          ],
+        manualChunks(id) {
+          if (id.includes('node_modules/react/') || id.includes('node_modules/react-dom/')) {
+            return 'vendor-react';
+          }
+          if (id.includes('node_modules/lucide-react/')) {
+            return 'vendor-icons';
+          }
+          if (id.includes('node_modules/three/build/three.core.js')) {
+            return 'vendor-three-core';
+          }
+          if (id.includes('node_modules/three/')) {
+            return 'vendor-three-render';
+          }
+          if (id.includes('/shared/data/')) {
+            return 'catalog-data';
+          }
         },
       },
     },

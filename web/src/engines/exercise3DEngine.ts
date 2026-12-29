@@ -2051,3 +2051,39 @@ export function projectPoint3D(
     visible: zCam > 0.15,
   };
 }
+
+// ---------- Biomechanical Joint Angles & Layer Modes ----------
+
+export type LayerMode3D = 'athletic' | 'anatomy' | 'biomechanics';
+
+export interface JointAngles3D {
+  elbowDeg: number;
+  kneeDeg: number;
+  hipDeg: number;
+  torsoLeanDeg: number;
+}
+
+function jointAngleDeg(a: Vec3, vertex: Vec3, b: Vec3): number {
+  const v1 = norm3(sub3(a, vertex));
+  const v2 = norm3(sub3(b, vertex));
+  const c = Math.max(-1, Math.min(1, dot3(v1, v2)));
+  return (Math.acos(c) * 180) / Math.PI;
+}
+
+export function computeJointAngles3D(pose: Pose3D): JointAngles3D {
+  const elbowL = jointAngleDeg(pose.shoulderL, pose.elbowL, pose.wristL);
+  const elbowR = jointAngleDeg(pose.shoulderR, pose.elbowR, pose.wristR);
+  const kneeL = jointAngleDeg(pose.hipL, pose.kneeL, pose.ankleL);
+  const kneeR = jointAngleDeg(pose.hipR, pose.kneeR, pose.ankleR);
+  const hipL = jointAngleDeg(pose.chest, pose.hipL, pose.kneeL);
+  const hipR = jointAngleDeg(pose.chest, pose.hipR, pose.kneeR);
+  const torsoDir = norm3(sub3(pose.chest, pose.pelvis));
+  const torsoLean = (Math.acos(Math.max(-1, Math.min(1, dot3(torsoDir, v3(0, 1, 0))))) * 180) / Math.PI;
+
+  return {
+    elbowDeg: Math.round((elbowL + elbowR) / 2),
+    kneeDeg: Math.round((kneeL + kneeR) / 2),
+    hipDeg: Math.round((hipL + hipR) / 2),
+    torsoLeanDeg: Math.round(torsoLean),
+  };
+}
