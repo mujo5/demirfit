@@ -6,6 +6,7 @@ struct ActiveWorkoutView: View {
     @ObservedObject private var watch = WatchConnectivityManager.shared
 
     @State private var plateTargetKg: Double?
+    @State private var inspecting3DExercise: Exercise?
     @State private var showAddExercise = false
     @State private var addSearch = ""
     @State private var addOnlyAvailable = true
@@ -188,6 +189,9 @@ struct ActiveWorkoutView: View {
                 summarySheet(session: finished)
             }
         }
+        .sheet(item: $inspecting3DExercise) { ex in
+            Exercise3DFullscreenSheet(exercise: ex)
+        }
     }
 
     private func exerciseCard(exLog: ExerciseLog, exercise: Exercise, index: Int, total: Int) -> some View {
@@ -248,6 +252,17 @@ struct ActiveWorkoutView: View {
             }
 
             HStack {
+                Button {
+                    inspecting3DExercise = exercise
+                } label: {
+                    Label("3D Form", systemImage: "cube.transparent.fill")
+                        .font(.caption2.bold())
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 5)
+                        .background(emerald.opacity(0.16))
+                        .foregroundStyle(emerald)
+                        .clipShape(Capsule())
+                }
                 if !prevSets.isEmpty {
                     Button("Öncekileri Doldur") {
                         store.fillPreviousSets(exerciseLogId: exLog.id)

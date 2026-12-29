@@ -46,7 +46,7 @@ import { downloadWorkoutShareCardPNG } from '@/engines/shareCard';
 import { playRestFinishedAlert, playSetCompleteClick } from '@/engines/sound';
 import { buildAppleHealthShortcutPayload } from '@/engines/storage';
 import { calculatePersonalRecords, calculateSessionTonnage } from '@/engines/volume';
-import { ExerciseAnimationSVG } from '@/components/ExerciseAnimationSVG';
+import { Exercise3DViewer } from '@/components/Exercise3DViewer';
 import type {
   AppState,
   ExerciseLog,
@@ -838,7 +838,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                     }`}
                   >
                     <Settings2 className="h-3.5 w-3.5" />
-                    Alet Kurulum & Animasyon
+                    3D Form & Kurulum
                   </button>
                   <button
                     type="button"
@@ -895,10 +895,10 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                 </div>
               )}
 
-              {/* Inline Machine Setup + Animation Drawer */}
+              {/* Inline Machine Setup + 3D Animation Drawer */}
               {setupOpen && (
                 <div className="grid gap-3 rounded-2xl border border-emerald-500/25 bg-[#0c0e15] p-3 md:grid-cols-2">
-                  <ExerciseAnimationSVG animationType={ex.animationType} compact />
+                  <Exercise3DViewer exercise={ex} compact />
                   <div className="space-y-2 text-[11px]">
                     <div className="rounded-lg bg-[#12141c] p-2">
                       <span className="font-semibold text-emerald-400">Koltuk/Yükseklik: </span>

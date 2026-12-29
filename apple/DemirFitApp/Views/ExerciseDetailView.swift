@@ -8,6 +8,9 @@ struct ExerciseDetailView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
+                // Interactive SceneKit 3D Form Model
+                Exercise3DModelCard(exercise: exercise, height: 300)
+
                 // Badges
                 HStack {
                     Text(exercise.difficulty)

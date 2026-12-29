@@ -8,6 +8,17 @@ import {
   calculateWeeklyNutritionAdherence,
 } from '@/engines/analytics';
 import { buildPresetProfile, findAlternatives, isExerciseAvailable } from '@/engines/equipment';
+import {
+  buildMusclePads3D,
+  buildScenePrimitives3D,
+  len3,
+  parseTempoTimeline,
+  resolve3DPattern,
+  sampleExercisePose3D,
+  sampleTempoAtTime,
+  sampleTrajectory3D,
+  sub3,
+} from '@/engines/exercise3DEngine';
 import { exportSessionsCSV, generateProgramICS } from '@/engines/exportIntegrations';
 import { analyzeGymInput } from '@/engines/gymAnalyzer';
 import {
@@ -652,5 +663,68 @@ describe('DemirFit Engines', () => {
     const done = getTabataState(240);
     expect(done.phase).toBe('done');
     expect(done.totalRemaining).toBe(0);
+  });
+
+  it('generates valid finite 3D poses, muscle pads and trajectories for all 52 exercises', () => {
+    expect(EXERCISES.length).toBeGreaterThanOrEqual(52);
+    for (const ex of EXERCISES) {
+      const cfg = resolve3DPattern(ex);
+      const traj = sampleTrajectory3D(cfg.pattern, 16);
+      expect(traj.length).toBe(17);
+
+      const sampledPhases = [0, 0.25, 0.5, 0.75, 1];
+      let maxDisplacement = 0;
+      const firstPose = sampleExercisePose3D(cfg.pattern, 0).pose;
+
+      for (const p of sampledPhases) {
+        const { pose, contraction, trackPoint } = sampleExercisePose3D(cfg.pattern, p);
+        expect(Number.isFinite(contraction)).toBe(true);
+        expect(Number.isFinite(trackPoint.x) && Number.isFinite(trackPoint.y) && Number.isFinite(trackPoint.z)).toBe(true);
+
+        const joints = Object.values(pose);
+        for (const j of joints) {
+          expect(Number.isFinite(j.x) && Number.isFinite(j.y) && Number.isFinite(j.z)).toBe(true);
+        }
+
+        const prims = buildScenePrimitives3D(pose, cfg.prop, ex.primaryMuscles, ex.secondaryMuscles, contraction, true);
+        expect(prims.length).toBeGreaterThan(20);
+
+        // Track maximum displacement across joints between bottom & current phase
+        const keys = Object.keys(pose) as (keyof typeof pose)[];
+        for (const k of keys) {
+          const d = len3(sub3(pose[k], firstPose[k]));
+          if (d > maxDisplacement) maxDisplacement = d;
+        }
+      }
+
+      // Every dynamic exercise must visibly move by > 3 cm
+      if (!cfg.isIsometric) {
+        expect(maxDisplacement, `Expected visible motion for ${ex.id}`).toBeGreaterThan(0.03);
+      }
+
+      // Every primary muscle maps to at least one 3D pad
+      const pads = buildMusclePads3D(firstPose, ex.primaryMuscles);
+      expect(pads.length, `Missing 3D muscle pad for ${ex.id}`).toBeGreaterThan(0);
+    }
+  });
+
+  it('parses numeric, isometric and cardio tempo strings cleanly', () => {
+    const t = parseTempoTimeline('3-1-1-0');
+    expect(t.eccentric).toBe(3);
+    expect(t.bottomPause).toBe(1);
+    expect(t.concentric).toBe(1);
+    expect(t.topPause).toBe(0);
+    expect(t.total).toBe(5);
+    expect(sampleTempoAtTime(1.5, 1, t).phaseId).toBe('eccentric');
+    expect(sampleTempoAtTime(3.5, 1, t).phaseId).toBe('bottom_pause');
+    expect(sampleTempoAtTime(4.5, 1, t).phaseId).toBe('concentric');
+
+    const iso = parseTempoTimeline('İzometrik');
+    expect(iso.isIsometric).toBe(true);
+    expect(sampleTempoAtTime(1.0, 1, iso).phaseId).toBe('isometric');
+
+    const cardio = parseTempoTimeline('Sürekli Tempo', false, true);
+    expect(cardio.isCardio).toBe(true);
+    expect(sampleTempoAtTime(0.5, 1, cardio).phaseId).toBe('cardio');
   });
 });

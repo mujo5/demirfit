@@ -23,7 +23,7 @@ import {
   MUSCLE_LABELS,
 } from '@/data/catalog';
 import { findAlternatives, isExerciseAvailable } from '@/engines/equipment';
-import { ExerciseAnimationSVG } from '@/components/ExerciseAnimationSVG';
+import { Exercise3DViewer } from '@/components/Exercise3DViewer';
 import { MuscleMapSVG } from '@/components/MuscleMapSVG';
 import type { Exercise, MuscleId } from '@/types/models';
 
@@ -258,9 +258,9 @@ export const EquipmentLibraryView: React.FC<EquipmentLibraryViewProps> = ({
                 <strong className="text-sky-300">Senin Kayıtlı Makine Ayarın:</strong> {savedPersonalNote}
               </div>
             )}
-            {/* Animation + Muscle Map */}
+            {/* 3D Animation + Muscle Map */}
             <div className="grid gap-4 md:grid-cols-2">
-              <ExerciseAnimationSVG animationType={ex.animationType} />
+              <Exercise3DViewer exercise={ex} />
               <div className="flex flex-col justify-center rounded-2xl border border-[#232736] bg-[#0c0e15] p-3">
                 <MuscleMapSVG
                   mode="highlight"
