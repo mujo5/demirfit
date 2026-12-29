@@ -36,6 +36,7 @@ struct AnalyticsHubView: View {
 
     @State private var breathActive = false
     @State private var breathSec = 0
+    @State private var showBarcodeScanner = false
     private let breathTimer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     private let sectionTitles = ["Toparlanma", "Performans", "Beslenme", "Sağlık"]
@@ -69,6 +70,9 @@ struct AnalyticsHubView: View {
             }
             .background(DemirTheme.bgCanvas.ignoresSafeArea())
             .navigationTitle("Analiz")
+            .sheet(isPresented: $showBarcodeScanner) {
+                BarcodeScannerSheet()
+            }
             .onReceive(breathTimer) { _ in
                 guard breathActive else { return }
                 let prevLabel = HealthSafetyEngine.breathingPhase(elapsedSeconds: breathSec).labelTR
@@ -476,9 +480,24 @@ struct AnalyticsHubView: View {
         }
 
         DemirCard {
-            Text("Hızlı Öğün")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(DemirTheme.secondaryText)
+            HStack {
+                Text("Hızlı Öğün")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(DemirTheme.secondaryText)
+                Spacer()
+                Button {
+                    DemirTheme.hapticLight()
+                    showBarcodeScanner = true
+                } label: {
+                    Label("Barkod Tara", systemImage: "barcode.viewfinder")
+                        .font(.caption.weight(.bold))
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(DemirTheme.accent)
+                        .foregroundStyle(.black)
+                        .clipShape(Capsule())
+                }
+            }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     quickMealChip("Tavuk + Pirinç", detail: "54g P · 580 kcal") {

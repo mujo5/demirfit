@@ -8,6 +8,7 @@ struct ExerciseDetailView: View {
     let exercise: Exercise
     @State private var detailTab = 0 // 0 = Kurulum, 1 = Teknik, 2 = Hatalar
     @State private var selectedPhotoItem: PhotosPickerItem?
+    @State private var showFormCamera = false
 
     var body: some View {
         ScrollView {
@@ -110,6 +111,26 @@ struct ExerciseDetailView: View {
                         setupRow("Güvenlik", exercise.machineSetup.safetyCheck)
                     }
                 } else if detailTab == 1 {
+                    Button {
+                        DemirTheme.hapticMedium()
+                        showFormCamera = true
+                    } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: "camera.viewfinder")
+                                .font(.body.weight(.bold))
+                            Text("Kamera ile Formunu Analiz Et")
+                                .font(.subheadline.weight(.bold))
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.caption.weight(.bold))
+                        }
+                        .padding(14)
+                        .background(DemirTheme.accent)
+                        .foregroundStyle(.black)
+                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    }
+                    .buttonStyle(DemirPressScaleStyle())
+
                     DemirCard {
                         VStack(alignment: .leading, spacing: 12) {
                             ForEach(Array(exercise.executionSteps.enumerated()), id: \.offset) { idx, step in
@@ -187,6 +208,12 @@ struct ExerciseDetailView: View {
         .background(DemirTheme.bgCanvas.ignoresSafeArea())
         .navigationTitle(exercise.name)
         .navigationBarTitleDisplayMode(.inline)
+        .fullScreenCover(isPresented: $showFormCamera) {
+            CameraFormAnalyzerView(
+                initialMode: FormAnalysisMode.recommended(for: exercise),
+                exerciseName: exercise.name
+            )
+        }
     }
 
     private func setupRow(_ title: String, _ text: String) -> some View {

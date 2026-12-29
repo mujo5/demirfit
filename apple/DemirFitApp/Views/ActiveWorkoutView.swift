@@ -30,6 +30,7 @@ struct ActiveWorkoutView: View {
     @State private var addedHydration = false
     @State private var focusMode = false
     @State private var focusExerciseIndex = 0
+    @State private var showFormCamera = false
     @State private var nowDate = Date()
 
     private let elapsedTimer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
@@ -105,6 +106,13 @@ struct ActiveWorkoutView: View {
                     ToolbarItemGroup(placement: .topBarTrailing) {
                         Button {
                             DemirTheme.hapticLight()
+                            showFormCamera = true
+                        } label: {
+                            Image(systemName: "camera.viewfinder")
+                                .foregroundStyle(DemirTheme.neutralText)
+                        }
+                        Button {
+                            DemirTheme.hapticLight()
                             store.voiceCoachEnabled.toggle()
                             store.persist()
                         } label: {
@@ -161,6 +169,17 @@ struct ActiveWorkoutView: View {
         }
         .sheet(item: $inspecting3DExercise) { ex in
             Exercise3DFullscreenSheet(exercise: ex)
+        }
+        .fullScreenCover(isPresented: $showFormCamera) {
+            let currentEx: Exercise? = store.activeWorkout.flatMap { w in
+                guard !w.exercises.isEmpty else { return nil }
+                let safeIdx = min(focusExerciseIndex, w.exercises.count - 1)
+                return store.catalog.exerciseById[w.exercises[safeIdx].exerciseId]
+            }
+            CameraFormAnalyzerView(
+                initialMode: currentEx.map { FormAnalysisMode.recommended(for: $0) } ?? .squat,
+                exerciseName: currentEx?.name ?? "Canlı Form Analizi"
+            )
         }
         .sheet(item: $previewingPhotoExercise) { ex in
             machinePhotoPreviewSheet(exercise: ex)

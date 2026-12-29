@@ -200,4 +200,46 @@ final class DemirFitCoreTests: XCTestCase {
         XCTAssertNotNil(report.weeklyWeightDeltaKg)
         XCTAssertFalse(report.headlineTR.isEmpty)
     }
+
+    func testFormPoseAnalyzerSquatAndPressReps() {
+        let counter = LiveFormRepCounter()
+
+        // Synthetic Squat: standing (~170 deg) -> deep bottom (~85 deg) -> standing (~170 deg)
+        let hipStand = PosePoint2D(x: 0.5, y: 0.55)
+        let kneeStand = PosePoint2D(x: 0.52, y: 0.32)
+        let ankleStand = PosePoint2D(x: 0.50, y: 0.10)
+        let wristStand = PosePoint2D(x: 0.50, y: 0.72)
+
+        _ = counter.process(shoulder: nil, elbow: nil, wrist: wristStand, hip: hipStand, knee: kneeStand, ankle: ankleStand, mode: .squat)
+
+        // Bottom (~85 deg knee angle)
+        let hipBottom = PosePoint2D(x: 0.30, y: 0.34)
+        let kneeBottom = PosePoint2D(x: 0.52, y: 0.32)
+        let ankleBottom = PosePoint2D(x: 0.50, y: 0.10)
+        let wristBottom = PosePoint2D(x: 0.42, y: 0.52)
+        let mid = counter.process(shoulder: nil, elbow: nil, wrist: wristBottom, hip: hipBottom, knee: kneeBottom, ankle: ankleBottom, mode: .squat)
+        XCTAssertTrue(mid.isGoodDepth)
+        XCTAssertLessThanOrEqual(mid.primaryAngleDeg, 95)
+
+        // Lockout
+        let end = counter.process(shoulder: nil, elbow: nil, wrist: wristStand, hip: hipStand, knee: kneeStand, ankle: ankleStand, mode: .squat)
+        XCTAssertEqual(end.repCount, 1)
+        XCTAssertTrue(end.isGoodDepth)
+        XCTAssertEqual(end.wristTrack.count, 3)
+
+        // Synthetic Press: extended (~165 deg) -> bottom (~82 deg) -> lockout (~165 deg)
+        counter.reset()
+        let sh = PosePoint2D(x: 0.30, y: 0.40)
+        let elExt = PosePoint2D(x: 0.30, y: 0.62)
+        let wrExt = PosePoint2D(x: 0.34, y: 0.84)
+        _ = counter.process(shoulder: sh, elbow: elExt, wrist: wrExt, hip: nil, knee: nil, ankle: nil, mode: .press)
+
+        let elBot = PosePoint2D(x: 0.48, y: 0.42)
+        let wrBot = PosePoint2D(x: 0.46, y: 0.64)
+        let pMid = counter.process(shoulder: sh, elbow: elBot, wrist: wrBot, hip: nil, knee: nil, ankle: nil, mode: .press)
+        XCTAssertLessThanOrEqual(pMid.primaryAngleDeg, 92)
+
+        let pEnd = counter.process(shoulder: sh, elbow: elExt, wrist: wrExt, hip: nil, knee: nil, ankle: nil, mode: .press)
+        XCTAssertEqual(pEnd.repCount, 1)
+    }
 }

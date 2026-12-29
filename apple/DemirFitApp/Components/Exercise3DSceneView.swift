@@ -202,7 +202,7 @@ struct Exercise3DSceneKitView: UIViewRepresentable {
             let view = SCNView(frame: .zero)
             view.backgroundColor = UIColor(red: 0.039, green: 0.039, blue: 0.051, alpha: 1.0)
             view.antialiasingMode = .multisampling4X
-            view.preferredFramesPerSecond = 60
+            view.preferredFramesPerSecond = max(60, UIScreen.main.maximumFramesPerSecond)
             view.isPlaying = true
             view.allowsCameraControl = false
             view.autoenablesDefaultLighting = false
@@ -335,9 +335,10 @@ struct Exercise3DSceneKitView: UIViewRepresentable {
             key.light?.intensity = 1280
             key.light?.castsShadow = true
             key.light?.shadowMode = .deferred
-            key.light?.shadowColor = UIColor(white: 0, alpha: 0.48)
-            key.light?.shadowRadius = 4.5
-            key.light?.shadowMapSize = CGSize(width: 1024, height: 1024)
+            key.light?.shadowColor = UIColor(white: 0, alpha: 0.62)
+            key.light?.shadowRadius = 5.5
+            key.light?.shadowSampleCount = 16
+            key.light?.shadowMapSize = CGSize(width: 2048, height: 2048)
             key.eulerAngles = SCNVector3(-0.85, 0.58, 0)
             scene.rootNode.addChildNode(key)
 
@@ -357,10 +358,11 @@ struct Exercise3DSceneKitView: UIViewRepresentable {
             rim.simdPosition = Vec3(-1.7, 2.3, -2.0)
             scene.rootNode.addChildNode(rim)
 
-            // Clean Matte Neutral Studio Floor (no neon halo)
+            // Clean Matte Neutral Studio Floor (subtle reflective depth)
             let floor = SCNFloor()
-            floor.reflectivity = 0.04
-            floor.firstMaterial = makeMaterial(UIColor(red: 0.078, green: 0.082, blue: 0.10, alpha: 1), metalness: 0.05, roughness: 0.88)
+            floor.reflectivity = 0.09
+            floor.reflectionFalloffEnd = 1.8
+            floor.firstMaterial = makeMaterial(UIColor(red: 0.039, green: 0.039, blue: 0.055, alpha: 1), metalness: 0.08, roughness: 0.82)
             scene.rootNode.addChildNode(SCNNode(geometry: floor))
 
             let gridMat = makeMaterial(UIColor(red: 0.25, green: 0.27, blue: 0.32, alpha: 0.35))
@@ -379,10 +381,16 @@ struct Exercise3DSceneKitView: UIViewRepresentable {
                 scene.rootNode.addChildNode(nZ)
             }
 
-            // Camera
+            // Camera with subtle ProMotion HDR Volt bloom
             let cam = SCNCamera()
             cam.fieldOfView = 42
             cam.zNear = 0.1
+            cam.wantsHDR = true
+            cam.wantsExposureAdaptation = false
+            cam.exposureOffset = 0.05
+            cam.bloomIntensity = 0.22
+            cam.bloomThreshold = 1.05
+            cam.bloomBlurRadius = 6.0
             cam.zFar = 35
             cameraNode.camera = cam
             scene.rootNode.addChildNode(cameraNode)

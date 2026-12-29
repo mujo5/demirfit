@@ -140,6 +140,66 @@ export const BodyNutritionView: React.FC<BodyNutritionViewProps> = ({
   const [mealCarb, setMealCarb] = useState('');
   const [mealFat, setMealFat] = useState('');
 
+  const [barcodeInput, setBarcodeInput] = useState('');
+  const [barcodeLoading, setBarcodeLoading] = useState(false);
+  const [barcodeError, setBarcodeError] = useState<string | null>(null);
+  const [barcodeGrams, setBarcodeGrams] = useState(100);
+  const [barcodeItem, setBarcodeItem] = useState<{
+    name: string;
+    brand: string;
+    kcalPer100g: number;
+    proteinPer100g: number;
+    carbsPer100g: number;
+    fatPer100g: number;
+  } | null>(null);
+
+  const handleBarcodeLookup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = barcodeInput.replace(/\D/g, '');
+    if (cleaned.length < 8) {
+      setBarcodeError('En az 8 haneli barkod gir.');
+      return;
+    }
+    setBarcodeLoading(true);
+    setBarcodeError(null);
+    setBarcodeItem(null);
+    try {
+      const res = await fetch(
+        `https://world.openfoodfacts.org/api/v2/product/${cleaned}.json?fields=product_name,product_name_tr,brands,nutriments`,
+      );
+      if (!res.ok) throw new Error('Bulunamadı');
+      const json = (await res.json()) as {
+        status?: number;
+        product?: {
+          product_name?: string;
+          product_name_tr?: string;
+          brands?: string;
+          nutriments?: Record<string, number | string>;
+        };
+      };
+      if (json.status !== 1 || !json.product) {
+        setBarcodeError('Ürün OpenFoodFacts veritabanında bulunamadı.');
+        return;
+      }
+      const n = json.product.nutriments ?? {};
+      const num = (k: string) => Number(String(n[k] ?? 0).replace(',', '.')) || 0;
+      const name = json.product.product_name_tr?.trim() || json.product.product_name?.trim() || `Ürün ${cleaned}`;
+      setBarcodeItem({
+        name,
+        brand: json.product.brands?.trim() ?? '',
+        kcalPer100g: num('energy-kcal_100g') || num('energy_100g') / 4.184,
+        proteinPer100g: num('proteins_100g'),
+        carbsPer100g: num('carbohydrates_100g'),
+        fatPer100g: num('fat_100g'),
+      });
+      setBarcodeGrams(100);
+    } catch {
+      setBarcodeError('Ürün aranırken bağlantı hatası oluştu.');
+    } finally {
+      setBarcodeLoading(false);
+    }
+  };
+
   const sortedMeasurements = useMemo(
     () => [...state.measurements].sort((a, b) => (a.date > b.date ? 1 : -1)),
     [state.measurements],
@@ -744,6 +804,79 @@ export const BodyNutritionView: React.FC<BodyNutritionViewProps> = ({
                 </button>
               </div>
             ))}
+          </div>
+
+          {/* OpenFoodFacts Barcode Lookup */}
+          <div className="border-t border-white/[0.08] pt-3 space-y-2.5">
+            <div className="text-xs font-bold text-white">Barkod ile Öğün Ekle</div>
+            <form onSubmit={handleBarcodeLookup} className="flex gap-2">
+              <input
+                type="text"
+                inputMode="numeric"
+                placeholder="Barkod (örn. 869...)"
+                value={barcodeInput}
+                onChange={(e) => setBarcodeInput(e.target.value)}
+                className="flex-1 rounded-xl border border-white/[0.08] bg-[#09090b] px-3 py-2 text-xs text-white"
+              />
+              <button
+                type="submit"
+                disabled={barcodeLoading}
+                className="rounded-xl bg-[#A6FF00] px-4 py-2 text-xs font-bold text-black hover:bg-[#b8ff33] disabled:opacity-50"
+              >
+                {barcodeLoading ? '...' : 'Ara'}
+              </button>
+            </form>
+            {barcodeError && <p className="text-[11px] text-amber-300">{barcodeError}</p>}
+            {barcodeItem && (() => {
+              const f = barcodeGrams / 100;
+              const kcal = Math.round(barcodeItem.kcalPer100g * f);
+              const pro = Math.round(barcodeItem.proteinPer100g * f);
+              const carb = Math.round(barcodeItem.carbsPer100g * f);
+              const fat = Math.round(barcodeItem.fatPer100g * f);
+              return (
+                <div className="rounded-xl border border-[#A6FF00]/35 bg-[#09090b] p-3 space-y-2 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <div className="font-bold text-white">{barcodeItem.name}</div>
+                      {barcodeItem.brand && <div className="text-[10px] text-zinc-400">{barcodeItem.brand}</div>}
+                    </div>
+                    <span className="font-mono text-[#A6FF00] font-bold">{barcodeGrams}g</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={20}
+                    max={500}
+                    step={10}
+                    value={barcodeGrams}
+                    onChange={(e) => setBarcodeGrams(Number(e.target.value))}
+                    className="w-full accent-[#A6FF00]"
+                  />
+                  <div className="flex items-center justify-between font-mono text-[11px] text-zinc-300">
+                    <span>{kcal} kcal · P:{pro}g · K:{carb}g · Y:{fat}g</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onAddMeal({
+                          id: `meal-bc-${Date.now()}`,
+                          date: today,
+                          name: `${barcodeItem.name} (${barcodeGrams}g)`,
+                          calories: kcal,
+                          proteinG: pro,
+                          carbsG: carb,
+                          fatG: fat,
+                          time: new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }),
+                        });
+                        setBarcodeItem(null);
+                        setBarcodeInput('');
+                      }}
+                      className="rounded-lg bg-[#A6FF00] px-3 py-1 font-sans font-bold text-black hover:bg-[#b8ff33]"
+                    >
+                      Ekle
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
           </div>
         </div>
 
