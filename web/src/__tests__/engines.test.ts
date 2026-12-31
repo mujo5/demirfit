@@ -23,6 +23,8 @@ import {
   parseBleHeartRateMeasurement,
   parseUniversalOrLegacyBackup,
 } from '@/engines/jointGuardAndBle';
+import { LiveFormRepCounter } from '@/engines/formPoseAnalyzer';
+import { parseTurkishWorkoutCommand } from '@/engines/voiceCommandParser';
 import {
   buildWeeklyCoachReport,
   getAdjustedOverloadSuggestion,
@@ -248,7 +250,7 @@ describe('DemirFit Engines', () => {
 
   it('covers all 30 equipment items and all 17 primary muscle groups', () => {
     expect(EQUIPMENT).toHaveLength(30);
-    expect(EXERCISES).toHaveLength(52);
+    expect(EXERCISES.length).toBeGreaterThanOrEqual(150);
     const usedEq = new Set(EXERCISES.map((e) => e.equipmentId));
     expect(usedEq.size).toBe(30);
     const primaryMuscles = new Set(EXERCISES.flatMap((e) => e.primaryMuscles));
@@ -1197,5 +1199,24 @@ describe('DemirFit Engines', () => {
     expect(imported!.jointGuards).toEqual(['knee']);
     expect(imported!.waterByDate['2026-12-31']).toBe(2250);
     expect(parseUniversalOrLegacyBackup('invalid json', base)).toBeNull();
+  });
+
+  it('counts squat and press reps cleanly via LiveFormRepCounter', () => {
+    const squat = new LiveFormRepCounter();
+    squat.process({ mode: 'squat', hip: { x: 0.48, y: 0.52 }, knee: { x: 0.52, y: 0.32 }, ankle: { x: 0.50, y: 0.12 } });
+    const bot = squat.process({ mode: 'squat', hip: { x: 0.30, y: 0.33 }, knee: { x: 0.52, y: 0.32 }, ankle: { x: 0.50, y: 0.12 } });
+    expect(bot.isGoodDepth).toBe(true);
+    const top = squat.process({ mode: 'squat', hip: { x: 0.48, y: 0.52 }, knee: { x: 0.52, y: 0.32 }, ankle: { x: 0.50, y: 0.12 } });
+    expect(top.repCount).toBe(1);
+  });
+
+  it('parses hands-free Turkish workout voice commands cleanly', () => {
+    expect(parseTurkishWorkoutCommand('80 kilo 8 tekrar kaydet')).toEqual({ kind: 'logSet', weightKg: 80, reps: 8 });
+    expect(parseTurkishWorkoutCommand('82,5 kg 6')).toEqual({ kind: 'logSet', weightKg: 82.5, reps: 6 });
+    expect(parseTurkishWorkoutCommand('set bitti')).toEqual({ kind: 'completeCurrentSet' });
+    expect(parseTurkishWorkoutCommand('30 saniye uzat')).toEqual({ kind: 'adjustRest', deltaSeconds: 30 });
+    expect(parseTurkishWorkoutCommand('dinlenmeyi geç')).toEqual({ kind: 'skipRest' });
+    expect(parseTurkishWorkoutCommand('alet dolu alternatif ver')).toEqual({ kind: 'swapBusyMachine' });
+    expect(parseTurkishWorkoutCommand('sıradaki ne')).toEqual({ kind: 'repeatNextCue' });
   });
 });

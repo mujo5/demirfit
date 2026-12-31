@@ -15,7 +15,9 @@ struct ActiveWorkoutView: View {
     @EnvironmentObject private var store: AppStore
     @ObservedObject private var watch = WatchConnectivityManager.shared
     @ObservedObject private var ble = BLEHeartRateManager.shared
+    @ObservedObject private var voiceListener = HandsFreeVoiceListener.shared
     @ObservedObject private var photoStore = MachinePhotoStore.shared
+    @State private var voiceToast: String?
 
     @State private var plateTargetKg: Double?
     @State private var inspecting3DExercise: Exercise?
@@ -43,6 +45,23 @@ struct ActiveWorkoutView: View {
                 ScrollView {
                     VStack(spacing: 14) {
                         sessionStatusHeader(workout: workout)
+
+                        if voiceListener.isListening || voiceToast != nil {
+                            HStack(spacing: 8) {
+                                Image(systemName: voiceListener.isListening ? "waveform" : "checkmark.circle.fill")
+                                    .foregroundStyle(DemirTheme.accent)
+                                Text(voiceToast ?? (voiceListener.lastTranscript.isEmpty ? voiceListener.statusTR : "\"\(voiceListener.lastTranscript)\""))
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(DemirTheme.neutralText)
+                                    .lineLimit(1)
+                                Spacer()
+                            }
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 8)
+                            .background(DemirTheme.surface)
+                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(DemirTheme.accent.opacity(0.4), lineWidth: 1))
+                        }
 
                         if let prBanner = store.recentPrBanner {
                             HStack(spacing: 8) {
@@ -106,6 +125,28 @@ struct ActiveWorkoutView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItemGroup(placement: .topBarTrailing) {
+                        Button {
+                            DemirTheme.hapticLight()
+                            voiceListener.onCommand = { cmd in
+                                if cmd == .swapBusyMachine {
+                                    if let cur = workout.exercises.first(where: { $0.sets.contains { !$0.completed } }) ?? workout.exercises.first {
+                                        swapTargetExerciseLog = cur
+                                        voiceToast = "Alternatifler açıldı"
+                                    }
+                                } else {
+                                    let msg = store.executeVoiceCommand(cmd)
+                                    voiceToast = msg
+                                }
+                                Task { @MainActor in
+                                    try? await Task.sleep(nanoseconds: 3_000_000_000)
+                                    voiceToast = nil
+                                }
+                            }
+                            voiceListener.toggleListening()
+                        } label: {
+                            Image(systemName: voiceListener.isListening ? "mic.fill" : "mic")
+                                .foregroundStyle(voiceListener.isListening ? DemirTheme.accent : DemirTheme.neutralText)
+                        }
                         Button {
                             DemirTheme.hapticLight()
                             showFormCamera = true

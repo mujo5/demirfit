@@ -5,7 +5,7 @@ final class DemirFitCoreTests: XCTestCase {
     func testCatalogFullCoverage() {
         let catalog = CatalogRepository.shared
         XCTAssertEqual(catalog.equipment.count, 30)
-        XCTAssertEqual(catalog.exercises.count, 52)
+        XCTAssertGreaterThanOrEqual(catalog.exercises.count, 150)
         XCTAssertEqual(catalog.gyms.count, 4)
         XCTAssertEqual(catalog.programs.count, 4)
 
@@ -490,5 +490,16 @@ final class DemirFitCoreTests: XCTestCase {
         XCTAssertNotNil(decodedJS)
         XCTAssertEqual(decodedJS?.platform, "web")
         XCTAssertEqual(decodedJS?.jointGuards, [.lowerBack])
+    }
+
+    func testVoiceCommandParserTurkishCommands() {
+        XCTAssertEqual(VoiceCommandParser.parse("80 kilo 8 tekrar kaydet"), .logSet(weightKg: 80, reps: 8))
+        XCTAssertEqual(VoiceCommandParser.parse("82,5 kg 6"), .logSet(weightKg: 82.5, reps: 6))
+        XCTAssertEqual(VoiceCommandParser.parse("set bitti"), .completeCurrentSet)
+        XCTAssertEqual(VoiceCommandParser.parse("30 saniye uzat"), .adjustRest(deltaSeconds: 30))
+        XCTAssertEqual(VoiceCommandParser.parse("15 saniye azalt"), .adjustRest(deltaSeconds: -15))
+        XCTAssertEqual(VoiceCommandParser.parse("dinlenmeyi geç"), .skipRest)
+        XCTAssertEqual(VoiceCommandParser.parse("alet dolu alternatif ver"), .swapBusyMachine)
+        XCTAssertEqual(VoiceCommandParser.parse("sıradaki ne"), .repeatNextCue)
     }
 }

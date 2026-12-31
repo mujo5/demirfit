@@ -220,6 +220,12 @@ public final class AppStore: ObservableObject {
         let snap = makeSnapshot()
         if let data = try? JSONEncoder().encode(snap) {
             UserDefaults.standard.set(data, forKey: storageKey)
+            DemirFitSQLiteStore.shared.saveSnapshotData(
+                data,
+                sessions: sessions,
+                swimLogs: swimLogs,
+                checkIns: checkIns
+            )
             let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
             let backupDir = docs.appendingPathComponent("DemirFitBackups", isDirectory: true)
             try? FileManager.default.createDirectory(at: backupDir, withIntermediateDirectories: true)
@@ -478,11 +484,57 @@ public final class AppStore: ObservableObject {
     }
 
     private func load() {
+        if let sqlData = DemirFitSQLiteStore.shared.loadLatestSnapshotData(),
+           let snap = try? JSONDecoder().decode(Snapshot.self, from: sqlData) {
+            applySnapshot(snap)
+            return
+        }
         guard let data = UserDefaults.standard.data(forKey: storageKey),
               let snap = try? JSONDecoder().decode(Snapshot.self, from: data) else {
             return
         }
         applySnapshot(snap)
+        DemirFitSQLiteStore.shared.saveSnapshotData(data, sessions: sessions, swimLogs: swimLogs, checkIns: checkIns)
+    }
+
+    public func executeVoiceCommand(_ cmd: VoiceWorkoutCommand) -> String {
+        guard let workout = activeWorkout else { return "Aktif antrenman yok" }
+        let nextPair = workout.exercises.compactMap { exLog -> (ExerciseLog, WorkoutSetLog)? in
+            guard let st = exLog.sets.first(where: { !$0.completed }) else { return nil }
+            return (exLog, st)
+        }.first
+
+        switch cmd {
+        case .logSet(let weight, let reps):
+            guard let (exLog, st) = nextPair else { return "Açık set kalmadı" }
+            updateSet(exerciseLogId: exLog.id, setId: st.id, weight: weight, reps: reps)
+            toggleSetCompleted(exerciseLogId: exLog.id, setId: st.id)
+            let wStr = weight.map { "\(formatKgValue($0)) kg" } ?? "\(formatKgValue(st.weight)) kg"
+            let rStr = reps.map { "\($0) tekrar" } ?? "\(st.reps) tekrar"
+            return "Kaydedildi: \(wStr) × \(rStr)"
+        case .completeCurrentSet:
+            guard let (exLog, st) = nextPair else { return "Açık set kalmadı" }
+            toggleSetCompleted(exerciseLogId: exLog.id, setId: st.id)
+            return "Set tamamlandı ✓"
+        case .adjustRest(let delta):
+            adjustRest(deltaSeconds: delta)
+            return delta >= 0 ? "Dinlenme +\(delta)sn" : "Dinlenme \(delta)sn"
+        case .skipRest:
+            skipRest()
+            return "Dinlenme geçildi"
+        case .repeatNextCue:
+            if let (exLog, _) = nextPair {
+                speakCurrentExerciseCue(exerciseLogId: exLog.id)
+                return "Sıradaki set seslendirildi"
+            }
+            return "Tüm setler bitti"
+        case .swapBusyMachine:
+            return "Alternatifler açıldı"
+        }
+    }
+
+    private func formatKgValue(_ v: Double) -> String {
+        v.truncatingRemainder(dividingBy: 1) == 0 ? String(Int(v)) : String(format: "%.1f", v)
     }
 
     public var currentProgram: Program {

@@ -4,6 +4,7 @@ import {
   ArrowLeftRight,
   ArrowUp,
   Calculator,
+  Camera,
   Check,
   ChevronDown,
   ChevronUp,
@@ -14,6 +15,8 @@ import {
   Flame,
   Image as ImageIcon,
   Link2,
+  Mic,
+  MicOff,
   Play,
   Plus,
   Search,
@@ -47,6 +50,12 @@ import { playRestFinishedAlert, playSetCompleteClick } from '@/engines/sound';
 import { buildAppleHealthShortcutPayload } from '@/engines/storage';
 import { calculatePersonalRecords, calculateSessionTonnage } from '@/engines/volume';
 import { Exercise3DViewer } from '@/components/Exercise3DViewer';
+import { recommendedFormMode } from '@/engines/formPoseAnalyzer';
+import { isWebSpeechRecognitionSupported, parseTurkishWorkoutCommand } from '@/engines/voiceCommandParser';
+
+const CameraFormAnalyzerModal = React.lazy(() =>
+  import('@/components/CameraFormAnalyzerModal').then((m) => ({ default: m.CameraFormAnalyzerModal })),
+);
 import type {
   AppState,
   ExerciseLog,
@@ -108,6 +117,10 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
   const [warmupOpen, setWarmupOpen] = useState(false);
   const [checkedWarmups, setCheckedWarmups] = useState<Record<string, boolean>>({});
   const [wakeLockActive, setWakeLockActive] = useState(false);
+  const [formCamOpen, setFormCamOpen] = useState(false);
+  const [voiceListening, setVoiceListening] = useState(false);
+  const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
+  const recognitionRef = React.useRef<{ stop: () => void } | null>(null);
   const [focusMode, setFocusMode] = useState(false);
   const [focusIdx, setFocusIdx] = useState(0);
   const [openSetupIds, setOpenSetupIds] = useState<Record<string, boolean>>({});
@@ -635,9 +648,116 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
             <div className="mt-0.5 text-[11px] text-slate-500">
               {completedSetCount} çalışma seti · {liveTonnage.toLocaleString('tr-TR')} kg tonaj
             </div>
+            {(voiceListening || voiceNotice) && (
+              <div className="mt-1 inline-block rounded-full bg-[#A6FF00]/15 px-2.5 py-0.5 text-[10px] font-bold text-[#A6FF00]">
+                {voiceNotice ?? 'Türkçe sesli komut dinleniyor… ("80 kilo 8 tekrar", "set bitti", "alet dolu")'}
+              </div>
+            )}
           </div>
 
           <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setFormCamOpen(true)}
+              title="MediaPipe Canlı Form & Tekrar Analizi"
+              className="flex items-center gap-1 rounded-xl border border-[#A6FF00]/40 bg-[#A6FF00]/10 px-2.5 py-2 text-xs font-bold text-[#A6FF00] hover:bg-[#A6FF00]/20"
+            >
+              <Camera className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (voiceListening) {
+                  recognitionRef.current?.stop();
+                  setVoiceListening(false);
+                  return;
+                }
+                if (!isWebSpeechRecognitionSupported()) {
+                  setVoiceNotice('Tarayıcın Türkçe sesli komut desteklemiyor (Chrome/Safari/Edge dene).');
+                  window.setTimeout(() => setVoiceNotice(null), 3000);
+                  return;
+                }
+                const w = window as unknown as {
+                  SpeechRecognition?: new () => {
+                    lang: string;
+                    continuous: boolean;
+                    interimResults: boolean;
+                    onresult: (ev: { results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void;
+                    onend: () => void;
+                    start: () => void;
+                    stop: () => void;
+                  };
+                  webkitSpeechRecognition?: new () => {
+                    lang: string;
+                    continuous: boolean;
+                    interimResults: boolean;
+                    onresult: (ev: { results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void;
+                    onend: () => void;
+                    start: () => void;
+                    stop: () => void;
+                  };
+                };
+                const Ctor = w.SpeechRecognition || w.webkitSpeechRecognition;
+                if (!Ctor) return;
+                const rec = new Ctor();
+                rec.lang = 'tr-TR';
+                rec.continuous = true;
+                rec.interimResults = false;
+                rec.onresult = (ev) => {
+                  const last = ev.results[ev.results.length - 1];
+                  const text = last?.[0]?.transcript ?? '';
+                  const cmd = parseTurkishWorkoutCommand(text);
+                  if (!cmd) return;
+                  if (cmd.kind === 'skipRest') {
+                    onSkipRest();
+                    setVoiceNotice('Dinlenme geçildi');
+                  } else if (cmd.kind === 'adjustRest') {
+                    onAdjustRest(cmd.deltaSeconds);
+                    setVoiceNotice(`Dinlenme ${cmd.deltaSeconds >= 0 ? '+' : ''}${cmd.deltaSeconds}sn`);
+                  } else if (cmd.kind === 'swapBusyMachine') {
+                    const ex = workout.exercises.find((e) => e.sets.some((s) => !s.completed));
+                    if (ex) setSwapTargetLogId(ex.id);
+                    setVoiceNotice('Alternatifler açıldı');
+                  } else if (cmd.kind === 'logSet' || cmd.kind === 'completeCurrentSet') {
+                    const targetEx = workout.exercises.find((e) => e.sets.some((s) => !s.completed));
+                    const targetSet = targetEx?.sets.find((s) => !s.completed);
+                    if (targetEx && targetSet) {
+                      const nextW = cmd.kind === 'logSet' && cmd.weightKg !== undefined ? cmd.weightKg : targetSet.weight;
+                      const nextR = cmd.kind === 'logSet' && cmd.reps !== undefined ? cmd.reps : targetSet.reps;
+                      const nextWorkout: WorkoutSession = {
+                        ...workout,
+                        exercises: workout.exercises.map((e) =>
+                          e.id === targetEx.id
+                            ? {
+                                ...e,
+                                sets: e.sets.map((s) =>
+                                  s.id === targetSet.id ? { ...s, weight: nextW, reps: nextR, completed: true } : s,
+                                ),
+                              }
+                            : e,
+                        ),
+                      };
+                      onUpdateWorkout(nextWorkout);
+                      onStartRest(targetEx.restSeconds);
+                      setVoiceNotice(`Kaydedildi: ${nextW} kg × ${nextR}`);
+                    }
+                  }
+                  window.setTimeout(() => setVoiceNotice(null), 2800);
+                };
+                rec.onend = () => setVoiceListening(false);
+                recognitionRef.current = rec;
+                rec.start();
+                setVoiceListening(true);
+              }}
+              title="Eller serbest Türkçe sesli komut"
+              className={`flex items-center gap-1 rounded-xl border px-2.5 py-2 text-xs font-bold ${
+                voiceListening
+                  ? 'border-[#A6FF00] bg-[#A6FF00] text-black'
+                  : 'border-[#2b3145] bg-[#181b26] text-slate-300 hover:text-white'
+              }`}
+            >
+              {voiceListening ? <Mic className="h-3.5 w-3.5" /> : <MicOff className="h-3.5 w-3.5" />}
+            </button>
             {isWakeLockSupported() && (
               <button
                 type="button"
@@ -1443,6 +1563,20 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
           </div>
         );
       })()}
+      {formCamOpen && (
+        <React.Suspense fallback={null}>
+          <CameraFormAnalyzerModal
+            open={formCamOpen}
+            initialMode={recommendedFormMode(
+              workout.exercises[0] ? exerciseMap[workout.exercises[0].exerciseId] : null,
+            )}
+            exerciseName={
+              workout.exercises[0] ? exerciseMap[workout.exercises[0].exerciseId]?.name : workout.name
+            }
+            onClose={() => setFormCamOpen(false)}
+          />
+        </React.Suspense>
+      )}
     </div>
   );
 };
