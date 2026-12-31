@@ -3,6 +3,7 @@ import SwiftUI
 
 struct GymProfileView: View {
     @EnvironmentObject private var store: AppStore
+    @ObservedObject private var ble = BLEHeartRateManager.shared
     @State private var genDays = 4
     @State private var genGoal: TrainingGoal = .hypertrophy
     @State private var showWizard = false
@@ -35,6 +36,105 @@ struct GymProfileView: View {
                     Text(store.wearableMode.subtitleTR)
                         .font(.caption)
                         .foregroundStyle(DemirTheme.secondaryText)
+                }
+
+                // BLE 0x180D Universal Heart Rate Sensor Card
+                DemirCard {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Bluetooth Nabız Sensörü (BLE 0x180D)")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(DemirTheme.secondaryText)
+                            Text(ble.statusTR)
+                                .font(.caption2)
+                                .foregroundStyle(ble.connectedDeviceName != nil ? DemirTheme.accent : DemirTheme.secondaryText)
+                        }
+                        Spacer()
+                        if let bpm = ble.liveHeartRateBpm {
+                            Text("\(bpm) BPM")
+                                .font(DemirTheme.metricFont(18, weight: .bold))
+                                .foregroundStyle(DemirTheme.danger)
+                        }
+                    }
+
+                    if let connected = ble.connectedDeviceName {
+                        HStack {
+                            Label(connected, systemImage: "heart.circle.fill")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(DemirTheme.accent)
+                            Spacer()
+                            Button("Kes") {
+                                ble.disconnect()
+                            }
+                            .font(.caption.weight(.bold))
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                            .background(DemirTheme.surfaceElevated)
+                            .foregroundStyle(DemirTheme.danger)
+                            .clipShape(Capsule())
+                        }
+                    } else {
+                        Button {
+                            if ble.isScanning { ble.stopScanning() } else { ble.startScanning() }
+                        } label: {
+                            Label(
+                                ble.isScanning ? "Taramayı Durdur" : "Garmin / Polar / Göğüs Bandı Tara",
+                                systemImage: ble.isScanning ? "antenna.radiowaves.left.and.right.slash" : "dot.radiowaves.left.and.right"
+                            )
+                            .font(.caption.weight(.bold))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 10)
+                            .background(DemirTheme.surfaceElevated)
+                            .foregroundStyle(DemirTheme.accent)
+                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        }
+
+                        ForEach(ble.discoveredDevices) { dev in
+                            Button {
+                                ble.connect(deviceId: dev.id)
+                            } label: {
+                                HStack {
+                                    Text(dev.name).font(.caption.weight(.semibold)).foregroundStyle(DemirTheme.neutralText)
+                                    Spacer()
+                                    Text("\(dev.rssi) dBm").font(.caption2.monospacedDigit()).foregroundStyle(DemirTheme.secondaryText)
+                                    Text("Bağlan").font(.caption2.weight(.bold)).foregroundStyle(DemirTheme.accent)
+                                }
+                                .padding(.vertical, 4)
+                            }
+                        }
+                    }
+                }
+
+                // Joint Guard Card
+                DemirCard {
+                    Text("Eklem / Sakatlık Koruma Filtresi")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(DemirTheme.secondaryText)
+                    Text("Seçili bölgelere yüksek yük bindiren hareketlerde program üretici güvenli alternatifi öne alır ve sette uyarı verir.")
+                        .font(.caption2)
+                        .foregroundStyle(DemirTheme.secondaryText)
+                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+                        ForEach(JointGuard.allCases) { guardItem in
+                            let on = store.jointGuards.contains(guardItem)
+                            Button {
+                                DemirTheme.hapticLight()
+                                store.toggleJointGuard(guardItem)
+                            } label: {
+                                HStack(spacing: 6) {
+                                    Image(systemName: on ? "shield.lefthalf.filled" : "shield")
+                                        .font(.caption)
+                                    Text(guardItem.labelTR)
+                                        .font(.caption.weight(.bold))
+                                        .lineLimit(1)
+                                }
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 10)
+                                .background(on ? DemirTheme.accent : DemirTheme.surfaceElevated)
+                                .foregroundStyle(on ? .black : DemirTheme.neutralText)
+                                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            }
+                        }
+                    }
                 }
 
                 // Saved Gyms

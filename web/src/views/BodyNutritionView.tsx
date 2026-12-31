@@ -3,6 +3,7 @@ import {
   Activity,
   AlertTriangle,
   Calculator,
+  Camera,
   ChevronDown,
   ChevronUp,
   Droplets,
@@ -22,6 +23,7 @@ import {
   getBreathingPhase,
 } from '@/engines/healthSafety';
 import { getDailyNutritionPrescription } from '@/engines/smartCoach';
+import { createUniversalBarcodeDetector } from '@/engines/jointGuardAndBle';
 import { calculateTDEEAndTargets } from '@/engines/tdee';
 import type {
   AppState,
@@ -144,6 +146,10 @@ export const BodyNutritionView: React.FC<BodyNutritionViewProps> = ({
   const [barcodeLoading, setBarcodeLoading] = useState(false);
   const [barcodeError, setBarcodeError] = useState<string | null>(null);
   const [barcodeGrams, setBarcodeGrams] = useState(100);
+  const [scanOpen, setScanOpen] = useState(false);
+  const scanVideoRef = React.useRef<HTMLVideoElement | null>(null);
+  const scanStreamRef = React.useRef<MediaStream | null>(null);
+  const scanTimerRef = React.useRef<number | null>(null);
   const [barcodeItem, setBarcodeItem] = useState<{
     name: string;
     brand: string;
@@ -153,13 +159,27 @@ export const BodyNutritionView: React.FC<BodyNutritionViewProps> = ({
     fatPer100g: number;
   } | null>(null);
 
-  const handleBarcodeLookup = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const cleaned = barcodeInput.replace(/\D/g, '');
+  const stopBarcodeCamera = () => {
+    if (scanTimerRef.current !== null) {
+      window.clearInterval(scanTimerRef.current);
+      scanTimerRef.current = null;
+    }
+    if (scanStreamRef.current) {
+      scanStreamRef.current.getTracks().forEach((t) => t.stop());
+      scanStreamRef.current = null;
+    }
+    setScanOpen(false);
+  };
+
+  useEffect(() => () => stopBarcodeCamera(), []);
+
+  const lookupBarcodeCode = async (rawCode: string) => {
+    const cleaned = rawCode.replace(/\D/g, '');
     if (cleaned.length < 8) {
       setBarcodeError('En az 8 haneli barkod gir.');
       return;
     }
+    setBarcodeInput(cleaned);
     setBarcodeLoading(true);
     setBarcodeError(null);
     setBarcodeItem(null);
@@ -808,8 +828,65 @@ export const BodyNutritionView: React.FC<BodyNutritionViewProps> = ({
 
           {/* OpenFoodFacts Barcode Lookup */}
           <div className="border-t border-white/[0.08] pt-3 space-y-2.5">
-            <div className="text-xs font-bold text-white">Barkod ile Öğün Ekle</div>
-            <form onSubmit={handleBarcodeLookup} className="flex gap-2">
+            <div className="flex items-center justify-between">
+              <div className="text-xs font-bold text-white">Barkod ile Öğün Ekle</div>
+              <button
+                type="button"
+                onClick={async () => {
+                  if (scanOpen) {
+                    stopBarcodeCamera();
+                    return;
+                  }
+                  setBarcodeError(null);
+                  setScanOpen(true);
+                  try {
+                    const stream = await navigator.mediaDevices.getUserMedia({
+                      video: { facingMode: 'environment' },
+                    });
+                    scanStreamRef.current = stream;
+                    if (scanVideoRef.current) {
+                      scanVideoRef.current.srcObject = stream;
+                      await scanVideoRef.current.play();
+                    }
+                    const detector = await createUniversalBarcodeDetector(['ean_13', 'ean_8', 'upc_e', 'code_128']);
+                    scanTimerRef.current = window.setInterval(async () => {
+                      if (!scanVideoRef.current || scanVideoRef.current.readyState < 2) return;
+                      try {
+                        const hits = await detector.detect(scanVideoRef.current);
+                        const code = hits[0]?.rawValue;
+                        if (code && code.replace(/\D/g, '').length >= 8) {
+                          stopBarcodeCamera();
+                          void lookupBarcodeCode(code);
+                        }
+                      } catch {
+                        // ignore transient frame error
+                      }
+                    }, 420);
+                  } catch {
+                    stopBarcodeCamera();
+                    setBarcodeError('Kamera açılamadı; barkodu elle girebilirsin.');
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#A6FF00]/40 bg-[#A6FF00]/10 px-2.5 py-1 text-[11px] font-bold text-[#A6FF00] hover:bg-[#A6FF00]/20"
+              >
+                <Camera className="h-3.5 w-3.5" /> {scanOpen ? 'Kamerayı Kapat' : 'Kamerayla Tara'}
+              </button>
+            </div>
+            {scanOpen && (
+              <div className="relative overflow-hidden rounded-xl border border-[#A6FF00]/40 bg-black">
+                <video ref={scanVideoRef} playsInline muted className="h-44 w-full object-cover" />
+                <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                  <div className="h-20 w-52 rounded-lg border-2 border-[#A6FF00]" />
+                </div>
+              </div>
+            )}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void lookupBarcodeCode(barcodeInput);
+              }}
+              className="flex gap-2"
+            >
               <input
                 type="text"
                 inputMode="numeric"

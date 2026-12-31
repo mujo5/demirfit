@@ -415,4 +415,80 @@ final class DemirFitCoreTests: XCTestCase {
         XCTAssertEqual(SwimEngine.drills.count, 6)
         XCTAssertEqual(SwimEngine.formatPace(123), "2:03 /100m")
     }
+
+    func testJointGuardBLEParserAndUniversalBackup() {
+        let catalog = CatalogRepository.shared
+        guard let bench = catalog.exerciseById["barbell-bench-press"],
+              let facePull = catalog.exerciseById["cable-face-pull"],
+              let berlika = catalog.gyms.first else {
+            return XCTFail("Katalog verisi eksik")
+        }
+
+        // 1. Joint Guard flags
+        XCTAssertTrue(JointGuardEngine.flaggedJoints(for: bench).contains(.shoulder))
+        XCTAssertTrue(JointGuardEngine.isJointSafe(facePull, activeGuards: [.shoulder]))
+        XCTAssertNotNil(JointGuardEngine.cautionReasonTR(for: bench, activeGuards: [.shoulder]))
+
+        let prog = ProgramGeneratorEngine.generateProgram(
+            for: berlika,
+            daysPerWeek: 4,
+            goal: .hypertrophy,
+            includeCardio: true,
+            jointGuards: [.lowerBack, .knee],
+            catalog: catalog
+        )
+        XCTAssertEqual(prog.days.count, 4)
+
+        // 2. BLE 0x2A37 parser (8-bit, 16-bit, invalid)
+        XCTAssertEqual(BLEHeartRateParser.parseHeartRateMeasurement([0x00, 142]), 142)
+        XCTAssertEqual(BLEHeartRateParser.parseHeartRateMeasurement([0x01, 0x9C, 0x00]), 156)
+        XCTAssertNil(BLEHeartRateParser.parseHeartRateMeasurement([]))
+        XCTAssertNil(BLEHeartRateParser.parseHeartRateMeasurement([0x00, 15]))
+
+        // 3. Universal backup round-trip + JS fractional-second ISO8601 compatibility
+        let backup = DemirFitUniversalBackup(
+            platform: "ios",
+            activeGymId: berlika.id,
+            savedGyms: [berlika],
+            sessions: [],
+            measurements: [],
+            waterByDate: ["2026-12-31": 2500],
+            exerciseNotes: ["barbell-bench-press": "Sehpa 0"],
+            bloodPressureLogs: [],
+            swimLogs: [],
+            checkIns: [],
+            jointGuards: [.shoulder],
+            wearableMode: .appleWatch
+        )
+        guard let encoded = DemirFitUniversalBackup.encodeISO8601(backup),
+              let decoded = DemirFitUniversalBackup.decodeISO8601(encoded) else {
+            return XCTFail("Universal backup round-trip başarısız")
+        }
+        XCTAssertEqual(decoded.schemaVersion, "demirfit-universal-v1")
+        XCTAssertEqual(decoded.activeGymId, berlika.id)
+        XCTAssertEqual(decoded.jointGuards, [.shoulder])
+        XCTAssertEqual(decoded.waterByDate["2026-12-31"], 2500)
+
+        let jsJson = """
+        {
+          "schemaVersion": "demirfit-universal-v1",
+          "exportedAt": "2026-12-31T14:25:10.456Z",
+          "platform": "web",
+          "activeGymId": "\(berlika.id)",
+          "savedGyms": [],
+          "sessions": [],
+          "measurements": [],
+          "waterByDate": {"2026-12-31": 1750},
+          "exerciseNotes": {},
+          "bloodPressureLogs": [],
+          "swimLogs": [],
+          "checkIns": [],
+          "jointGuards": ["lower_back"]
+        }
+        """.data(using: .utf8)!
+        let decodedJS = DemirFitUniversalBackup.decodeISO8601(jsJson)
+        XCTAssertNotNil(decodedJS)
+        XCTAssertEqual(decodedJS?.platform, "web")
+        XCTAssertEqual(decodedJS?.jointGuards, [.lowerBack])
+    }
 }

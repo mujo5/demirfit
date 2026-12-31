@@ -14,6 +14,7 @@ private struct SetValueEditTarget: Identifiable {
 struct ActiveWorkoutView: View {
     @EnvironmentObject private var store: AppStore
     @ObservedObject private var watch = WatchConnectivityManager.shared
+    @ObservedObject private var ble = BLEHeartRateManager.shared
     @ObservedObject private var photoStore = MachinePhotoStore.shared
 
     @State private var plateTargetKg: Double?
@@ -206,9 +207,9 @@ struct ActiveWorkoutView: View {
             Text("\(Int(workout.totalTonnageKg)) kg")
                 .font(.subheadline.monospacedDigit())
                 .foregroundStyle(DemirTheme.secondaryText)
-            if let hr = watch.liveHeartRateBpm {
+            if let hr = watch.liveHeartRateBpm ?? ble.liveHeartRateBpm {
                 Text("·").foregroundStyle(DemirTheme.secondaryText)
-                Text("\(hr) bpm")
+                Text(watch.liveHeartRateBpm != nil ? "\(hr) bpm" : "\(hr) bpm BLE")
                     .font(.subheadline.monospacedDigit())
                     .foregroundStyle(DemirTheme.danger)
             }
@@ -643,6 +644,32 @@ struct ActiveWorkoutView: View {
                 }
             }
 
+            if let caution = JointGuardEngine.cautionReasonTR(for: exercise, activeGuards: store.jointGuards) {
+                HStack(spacing: 8) {
+                    Image(systemName: "shield.lefthalf.filled")
+                        .font(.caption)
+                        .foregroundStyle(DemirTheme.warning)
+                    Text(caution)
+                        .font(.caption2.weight(.medium))
+                        .foregroundStyle(DemirTheme.warning)
+                    Spacer()
+                    Button("Değiştir") {
+                        DemirTheme.hapticLight()
+                        swapTargetExerciseLog = exLog
+                    }
+                    .font(.caption2.weight(.bold))
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .background(DemirTheme.warning.opacity(0.2))
+                    .foregroundStyle(DemirTheme.warning)
+                    .clipShape(Capsule())
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 7)
+                .background(DemirTheme.warning.opacity(0.1))
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            }
+
             if hasPhoto || !savedNote.isEmpty {
                 Button {
                     DemirTheme.hapticLight()
@@ -1032,6 +1059,7 @@ struct ActiveWorkoutView: View {
                 for: $0,
                 profile: store.gymProfile,
                 excludeIds: existingIds,
+                jointGuards: store.jointGuards,
                 catalog: store.catalog,
                 limit: 8
             )

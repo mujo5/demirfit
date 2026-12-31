@@ -19,6 +19,7 @@ import {
   parseScannedQR,
   type GymCheckInBrief,
 } from '@/engines/gymSetup';
+import { createUniversalBarcodeDetector } from '@/engines/jointGuardAndBle';
 import type { AppState, EquipmentItem, GymFacility } from '@/types/models';
 
 interface GymQRModalProps {
@@ -157,27 +158,17 @@ export const GymQRModal: React.FC<GymQRModalProps> = ({
       }
       setCameraActive(true);
 
-      const BarcodeDetectorCtor = (window as unknown as {
-        BarcodeDetector?: new (opts?: { formats: string[] }) => {
-          detect: (src: HTMLVideoElement) => Promise<Array<{ rawValue?: string }>>;
-        };
-      }).BarcodeDetector;
-
-      if (BarcodeDetectorCtor) {
-        const detector = new BarcodeDetectorCtor({ formats: ['qr_code'] });
-        scanTimerRef.current = window.setInterval(async () => {
-          if (!videoRef.current || videoRef.current.readyState < 2) return;
-          try {
-            const hits = await detector.detect(videoRef.current);
-            const value = hits[0]?.rawValue;
-            if (value) handleRawQR(value);
-          } catch {
-            // ignore transient frame error
-          }
-        }, 450);
-      } else {
-        setCameraError('Tarayıcın otomatik QR taramayı desteklemiyor; telefon kameranla okutup linki aşağıya yapıştırabilir veya hızlı giriş yapabilirsin.');
-      }
+      const detector = await createUniversalBarcodeDetector(['qr_code']);
+      scanTimerRef.current = window.setInterval(async () => {
+        if (!videoRef.current || videoRef.current.readyState < 2) return;
+        try {
+          const hits = await detector.detect(videoRef.current);
+          const value = hits[0]?.rawValue;
+          if (value) handleRawQR(value);
+        } catch {
+          // ignore transient frame error
+        }
+      }, 450);
     } catch {
       setCameraError('Kamera erişimi açılamadı. Aşağıdaki alana QR bağlantısını yapıştır veya hızlı giriş yap.');
     }

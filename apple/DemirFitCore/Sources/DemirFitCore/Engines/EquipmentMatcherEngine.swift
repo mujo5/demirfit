@@ -40,6 +40,7 @@ public enum EquipmentMatcherEngine {
         for exercise: Exercise,
         profile: GymProfile,
         excludeIds: Set<String> = [],
+        jointGuards: Set<JointGuard> = [],
         catalog: CatalogRepository = .shared,
         limit: Int = 6
     ) -> [AlternativeSuggestion] {
@@ -53,11 +54,14 @@ public enum EquipmentMatcherEngine {
             guard !excluded.contains(alt.exerciseId), !seen.contains(alt.exerciseId),
                   let candidate = catalog.exerciseById[alt.exerciseId] else { continue }
             let avail = availableSet.contains(candidate.equipmentId)
+            let safe = JointGuardEngine.isJointSafe(candidate, activeGuards: jointGuards)
+            let score = (avail ? 100 : 40) + ((avail && safe && !jointGuards.isEmpty) ? 35 : 0)
+            let reason = safe || jointGuards.isEmpty ? alt.reason : "\(alt.reason) (Eklem uyarısı)"
             results.append(AlternativeSuggestion(
                 exercise: candidate,
-                reasonTR: alt.reason,
+                reasonTR: reason,
                 isAvailable: avail,
-                score: avail ? 100 : 40
+                score: score
             ))
             seen.insert(alt.exerciseId)
         }
@@ -71,14 +75,17 @@ public enum EquipmentMatcherEngine {
             guard primaryMatches > 0 else { continue }
             let secondaryMatches = candidate.secondaryMuscles.filter { secondarySet.contains($0) }.count
             let avail = availableSet.contains(candidate.equipmentId)
+            let safe = JointGuardEngine.isJointSafe(candidate, activeGuards: jointGuards)
             let catBonus = candidate.category == exercise.category ? 8 : 0
-            let score = (avail ? 50 : 0) + primaryMatches * 20 + secondaryMatches * 5 + catBonus
+            let safeBonus = (avail && safe && !jointGuards.isEmpty) ? 35 : 0
+            let score = (avail ? 50 : 0) + safeBonus + primaryMatches * 20 + secondaryMatches * 5 + catBonus
+            let baseReason = avail
+                ? "Aynı ana kas grubunu hedefleyen ekipman-uyumlu alternatif."
+                : "Aynı ana kas grubunu hedefler (profilde ekipmanı eksik)."
 
             results.append(AlternativeSuggestion(
                 exercise: candidate,
-                reasonTR: avail
-                    ? "Aynı ana kas grubunu hedefleyen ekipman-uyumlu alternatif."
-                    : "Aynı ana kas grubunu hedefler (profilde ekipmanı eksik).",
+                reasonTR: (safe || jointGuards.isEmpty) ? baseReason : "\(baseReason) (Eklem uyarısı)",
                 isAvailable: avail,
                 score: score
             ))

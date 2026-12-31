@@ -25,6 +25,7 @@ public enum ProgramGeneratorEngine {
         daysPerWeek: Int = 4,
         goal: TrainingGoal = .hypertrophy,
         includeCardio: Bool = true,
+        jointGuards: Set<JointGuard> = [],
         catalog: CatalogRepository = .shared
     ) -> Program {
         let clampedDays = max(2, min(6, daysPerWeek))
@@ -34,6 +35,16 @@ public enum ProgramGeneratorEngine {
         let schedulePool = openDays.count >= clampedDays ? openDays : weekdaysTR
 
         func pick(_ candidates: [String], used: inout Set<String>) -> String? {
+            if !jointGuards.isEmpty {
+                for id in candidates where !used.contains(id) {
+                    if let ex = catalog.exerciseById[id],
+                       availableEq.contains(ex.equipmentId),
+                       JointGuardEngine.isJointSafe(ex, activeGuards: jointGuards) {
+                        used.insert(id)
+                        return id
+                    }
+                }
+            }
             for id in candidates where !used.contains(id) {
                 if let ex = catalog.exerciseById[id], availableEq.contains(ex.equipmentId) {
                     used.insert(id)

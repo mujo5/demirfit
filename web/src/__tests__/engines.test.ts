@@ -16,6 +16,14 @@ import {
   generateSwimPlan,
 } from '@/engines/swimEngine';
 import {
+  exportUniversalBackup,
+  getFlaggedJoints,
+  getJointCautionTR,
+  isExerciseJointSafe,
+  parseBleHeartRateMeasurement,
+  parseUniversalOrLegacyBackup,
+} from '@/engines/jointGuardAndBle';
+import {
   buildWeeklyCoachReport,
   getAdjustedOverloadSuggestion,
   getDailyNutritionPrescription,
@@ -47,6 +55,7 @@ import {
 } from '@/engines/exercise3DEngine';
 import { exportSessionsCSV, generateProgramICS } from '@/engines/exportIntegrations';
 import { analyzeGymInput } from '@/engines/gymAnalyzer';
+import { createSeedState } from '@/engines/seedData';
 import {
   detectStressOrIllnessSignal,
   estimateWorkoutHydrationMl,
@@ -1146,5 +1155,47 @@ describe('DemirFit Engines', () => {
     expect(plan.blocks.length).toBe(4);
     expect(plan.totalMeters % 50).toBe(0);
     expect(SWIM_DRILLS.length).toBe(6);
+  });
+
+  it('flags joint-sensitive exercises and parses BLE 0x2A37 heart rate bytes', () => {
+    expect(getFlaggedJoints({ id: 'barbell-bench-press' })).toContain('shoulder');
+    expect(isExerciseJointSafe({ id: 'cable-face-pull' }, ['shoulder'])).toBe(true);
+    expect(getJointCautionTR({ id: 'barbell-back-squat' }, ['lower_back'])).toBeTruthy();
+
+    expect(parseBleHeartRateMeasurement(new Uint8Array([0x00, 142]))).toBe(142);
+    expect(parseBleHeartRateMeasurement(new Uint8Array([0x01, 0x9c, 0x00]))).toBe(156);
+    expect(parseBleHeartRateMeasurement(new Uint8Array([]))).toBeNull();
+    expect(parseBleHeartRateMeasurement(new Uint8Array([0x00, 12]))).toBeNull();
+  });
+
+  it('round-trips demirfit-universal-v1 backup JSON cleanly including iOS-shaped payload', () => {
+    const base = createSeedState();
+    base.jointGuards = ['shoulder'];
+    const raw = exportUniversalBackup(base);
+    const parsed = parseUniversalOrLegacyBackup(raw, base);
+    expect(parsed).not.toBeNull();
+    expect(parsed!.jointGuards).toEqual(['shoulder']);
+    expect(parsed!.activeGymId).toBe(base.activeGymId);
+
+    const iosJson = JSON.stringify({
+      schemaVersion: 'demirfit-universal-v1',
+      exportedAt: '2026-12-31T14:25:10.456Z',
+      platform: 'ios',
+      activeGymId: base.activeGymId,
+      savedGyms: base.savedGyms,
+      sessions: [],
+      measurements: [],
+      waterByDate: { '2026-12-31': 2250 },
+      exerciseNotes: {},
+      bloodPressureLogs: [],
+      swimLogs: [],
+      checkIns: [],
+      jointGuards: ['knee'],
+    });
+    const imported = parseUniversalOrLegacyBackup(iosJson, base);
+    expect(imported).not.toBeNull();
+    expect(imported!.jointGuards).toEqual(['knee']);
+    expect(imported!.waterByDate['2026-12-31']).toBe(2250);
+    expect(parseUniversalOrLegacyBackup('invalid json', base)).toBeNull();
   });
 });

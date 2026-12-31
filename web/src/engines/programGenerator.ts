@@ -1,4 +1,5 @@
 import { EXERCISE_MAP } from '@/data/catalog';
+import { isExerciseJointSafe, type JointGuard } from '@/engines/jointGuardAndBle';
 import type {
   GymFacility,
   Program,
@@ -69,7 +70,22 @@ interface SlotTemplate {
   supersetGroup?: string;
 }
 
-function pickAvailable(candidates: string[], availableEq: Set<string>, used: Set<string>): string | null {
+function pickAvailable(
+  candidates: string[],
+  availableEq: Set<string>,
+  used: Set<string>,
+  jointGuards?: JointGuard[],
+): string | null {
+  if (jointGuards && jointGuards.length > 0) {
+    for (const id of candidates) {
+      if (used.has(id)) continue;
+      const ex = EXERCISE_MAP[id];
+      if (ex && availableEq.has(ex.equipmentId) && isExerciseJointSafe(ex, jointGuards)) {
+        used.add(id);
+        return id;
+      }
+    }
+  }
   for (const id of candidates) {
     if (used.has(id)) continue;
     const ex = EXERCISE_MAP[id];
@@ -121,7 +137,7 @@ function buildDayExercises(
   const picked: ProgramExercise[] = [];
   for (const slot of slots) {
     if (slot.tag !== 'cardio' && picked.length >= maxMainExercises) continue;
-    const exerciseId = pickAvailable(slot.candidates, availableEq, used);
+    const exerciseId = pickAvailable(slot.candidates, availableEq, used, config.jointGuards);
     if (!exerciseId) continue;
 
     if (slot.tag === 'cardio') {

@@ -74,6 +74,7 @@ interface ActiveWorkoutViewProps {
   onSkipRest: () => void;
   onOpenWatch: () => void;
   onSetProgram: (programId: string) => void;
+  bleHrBpm?: number | null;
 }
 
 const SET_TYPES: SetType[] = ['N', 'W', 'D', 'SS', 'F'];
@@ -102,6 +103,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
   onSkipRest,
   onOpenWatch,
   onSetProgram,
+  bleHrBpm,
 }) => {
   const [warmupOpen, setWarmupOpen] = useState(false);
   const [checkedWarmups, setCheckedWarmups] = useState<Record<string, boolean>>({});
@@ -623,6 +625,11 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
             <div className="flex items-center gap-2">
               <span className="h-2 w-2 rounded-full bg-[#A6FF00] animate-pulse" />
               <span className="font-mono text-sm font-bold text-white">{fmtSec(workout.durationSeconds)}</span>
+              {typeof bleHrBpm === 'number' && (
+                <span className="rounded-full bg-rose-500/20 px-2 py-0.5 font-mono text-[11px] font-bold text-rose-300">
+                  {bleHrBpm} bpm BLE
+                </span>
+              )}
               <span className="text-xs text-slate-400 truncate max-w-[160px] sm:max-w-none">{workout.name}</span>
             </div>
             <div className="mt-0.5 text-[11px] text-slate-500">

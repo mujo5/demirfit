@@ -30,6 +30,15 @@ import {
 import { EQUIPMENT, EQUIPMENT_CATEGORY_LABELS, EXERCISE_MAP } from '@/data/catalog';
 import { downloadTextFile, generateProgramICS } from '@/engines/exportIntegrations';
 import { encodeGymToShareUrl } from '@/engines/gymSetup';
+import {
+  JOINT_GUARD_OPTIONS,
+  connectBleHeartRateMonitor,
+  exportUniversalBackup,
+  isWebBluetoothSupported,
+  parseUniversalOrLegacyBackup,
+  type BleHrConnection,
+  type JointGuard,
+} from '@/engines/jointGuardAndBle';
 import { analyzeGymInput } from '@/engines/gymAnalyzer';
 import { generateProgramForGym } from '@/engines/programGenerator';
 import { encodeProgramToShareUrl } from '@/engines/shareProgram';
@@ -61,6 +70,12 @@ interface GymAnalyzerViewProps {
   onImportState: (next: AppState) => void;
   onOpenQrPoster?: () => void;
   onOpenQrScanner?: () => void;
+  onToggleJointGuard?: (guard: JointGuard) => void;
+  bleHrBpm?: number | null;
+  bleDeviceName?: string | null;
+  onBleConnected?: (conn: BleHrConnection) => void;
+  onBleDisconnected?: () => void;
+  onBleBpmUpdate?: (bpm: number) => void;
 }
 
 export const GymAnalyzerView: React.FC<GymAnalyzerViewProps> = ({
@@ -76,6 +91,12 @@ export const GymAnalyzerView: React.FC<GymAnalyzerViewProps> = ({
   onImportState,
   onOpenQrPoster,
   onOpenQrScanner,
+  onToggleJointGuard,
+  bleHrBpm,
+  bleDeviceName,
+  onBleConnected,
+  onBleDisconnected,
+  onBleBpmUpdate,
 }) => {
   const [subTab, setSubTab] = useState<'gym' | 'analyze' | 'generator'>(initialSubTab);
   const [notice, setNotice] = useState<string | null>(null);
@@ -186,7 +207,10 @@ export const GymAnalyzerView: React.FC<GymAnalyzerViewProps> = ({
   };
 
   const handleGenerate = () => {
-    const prog = generateProgramForGym(activeGym, genConfig);
+    const prog = generateProgramForGym(activeGym, {
+      ...genConfig,
+      jointGuards: state.jointGuards,
+    });
     setPreviewProgram(prog);
     flash(`${activeGym.name} aletlerine %100 uyumlu ${genConfig.daysPerWeek} günlük plan üretildi.`);
   };
@@ -252,14 +276,15 @@ export const GymAnalyzerView: React.FC<GymAnalyzerViewProps> = ({
   };
 
   const handleExport = () => {
-    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const json = exportUniversalBackup(state);
+    const blob = new Blob([json], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `demirfit-yedek-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `demirfit-universal-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    flash('JSON yedek dosyası indirildi.');
+    flash('Evrensel JSON yedek (iOS ↔ Web ↔ Android) indirildi.');
   };
 
   const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -267,16 +292,12 @@ export const GymAnalyzerView: React.FC<GymAnalyzerViewProps> = ({
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
-      try {
-        const parsed = JSON.parse(String(reader.result)) as AppState;
-        if (parsed && Array.isArray(parsed.sessions)) {
-          onImportState(parsed);
-          flash('Yedek başarıyla geri yüklendi.');
-        } else {
-          flash('Geçersiz yedek dosyası.');
-        }
-      } catch {
-        flash('Dosya okunamadı.');
+      const next = parseUniversalOrLegacyBackup(String(reader.result), state);
+      if (next) {
+        onImportState(next);
+        flash('Evrensel / eski yedek başarıyla geri yüklendi.');
+      } else {
+        flash('Geçersiz yedek dosyası.');
       }
     };
     reader.readAsText(file);
@@ -352,6 +373,81 @@ export const GymAnalyzerView: React.FC<GymAnalyzerViewProps> = ({
           {notice}
         </div>
       )}
+
+      {/* Universal BLE 0x180D Heart Rate + Joint Guard Strip */}
+      <div className="grid gap-3 md:grid-cols-2">
+        <div className="rounded-2xl border border-white/[0.08] bg-[#121215] p-4 space-y-2.5">
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="text-xs font-bold text-white">Bluetooth Nabız Sensörü (BLE 0x180D)</div>
+              <div className="text-[11px] text-zinc-400">
+                {bleDeviceName ? `Bağlı: ${bleDeviceName}` : 'Garmin, Polar, Wahoo, Coros, göğüs bandı'}
+              </div>
+            </div>
+            {typeof bleHrBpm === 'number' && (
+              <span className="font-mono text-lg font-bold text-rose-400">{bleHrBpm} BPM</span>
+            )}
+          </div>
+          {bleDeviceName ? (
+            <button
+              type="button"
+              onClick={() => onBleDisconnected?.()}
+              className="w-full rounded-xl border border-rose-500/30 bg-rose-500/10 py-2 text-xs font-bold text-rose-300"
+            >
+              Bağlantıyı Kes
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={async () => {
+                if (!isWebBluetoothSupported()) {
+                  flash('Bu tarayıcı Web Bluetooth desteklemiyor (Chrome/Edge/Android kullan).');
+                  return;
+                }
+                try {
+                  const conn = await connectBleHeartRateMonitor(
+                    (bpm) => onBleBpmUpdate?.(bpm),
+                    () => onBleDisconnected?.(),
+                  );
+                  onBleConnected?.(conn);
+                  flash(`Bağlandı: ${conn.deviceName}`);
+                } catch (err) {
+                  flash(err instanceof Error ? err.message : 'Sensör bağlantısı iptal edildi.');
+                }
+              }}
+              className="w-full rounded-xl bg-[#A6FF00] py-2 text-xs font-bold text-black hover:bg-[#b8ff33]"
+            >
+              BLE Sensör Bağla
+            </button>
+          )}
+        </div>
+
+        <div className="rounded-2xl border border-white/[0.08] bg-[#121215] p-4 space-y-2.5">
+          <div>
+            <div className="text-xs font-bold text-white">Eklem / Sakatlık Koruma Filtresi</div>
+            <div className="text-[11px] text-zinc-400">
+              Seçili bölgeler için program üretici güvenli alternatifi öne alır ve sette uyarır.
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-1.5">
+            {JOINT_GUARD_OPTIONS.map((opt) => {
+              const active = (state.jointGuards ?? []).includes(opt.id);
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => onToggleJointGuard?.(opt.id)}
+                  className={`rounded-xl py-2 text-xs font-bold transition ${
+                    active ? 'bg-[#A6FF00] text-black' : 'bg-white/[0.06] text-zinc-300 hover:bg-white/10'
+                  }`}
+                >
+                  {opt.labelTR}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
 
       {/* SUBTAB 1: ACTIVE GYM & FIELD VERIFICATION */}
       {subTab === 'gym' && (

@@ -51,6 +51,7 @@ function migrateState(parsed: AppState): AppState {
       css400Sec: 460,
       css200Sec: 215,
     },
+    jointGuards: Array.isArray(parsed.jointGuards) ? parsed.jointGuards : [],
     gymProfile: parsed.gymProfile?.availableEquipmentIds?.length
       ? parsed.gymProfile
       : {

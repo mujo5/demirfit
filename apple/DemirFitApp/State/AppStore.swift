@@ -71,6 +71,7 @@ public final class AppStore: ObservableObject {
     @Published public var preferredPoolLength: SwimPoolLength = .m25
     @Published public var css400Sec: Int = 460
     @Published public var css200Sec: Int = 215
+    @Published public var jointGuards: Set<JointGuard> = []
 
     private var restMonitorTask: Task<Void, Never>?
     private var lastTenSecSpokenFor: Date?
@@ -105,6 +106,7 @@ public final class AppStore: ObservableObject {
         var preferredPoolLength: SwimPoolLength?
         var css400Sec: Int?
         var css200Sec: Int?
+        var jointGuards: [JointGuard]?
     }
 
     public init() {
@@ -209,7 +211,8 @@ public final class AppStore: ObservableObject {
             swimLogs: swimLogs,
             preferredPoolLength: preferredPoolLength,
             css400Sec: css400Sec,
-            css200Sec: css200Sec
+            css200Sec: css200Sec,
+            jointGuards: Array(jointGuards)
         )
     }
 
@@ -225,12 +228,42 @@ public final class AppStore: ObservableObject {
     }
 
     public func exportBackupData() -> Data? {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        return try? encoder.encode(makeSnapshot())
+        let backup = DemirFitUniversalBackup(
+            platform: "ios",
+            activeGymId: activeGymId,
+            savedGyms: savedGyms,
+            sessions: sessions,
+            measurements: measurements,
+            waterByDate: waterByDate,
+            exerciseNotes: exerciseNotes,
+            bloodPressureLogs: bloodPressureLogs,
+            swimLogs: swimLogs,
+            checkIns: checkIns,
+            jointGuards: Array(jointGuards),
+            wearableMode: wearableMode
+        )
+        return DemirFitUniversalBackup.encodeISO8601(backup)
     }
 
     public func importBackupData(_ data: Data) throws {
+        if let uni = DemirFitUniversalBackup.decodeISO8601(data) {
+            if !uni.savedGyms.isEmpty {
+                savedGyms = uni.savedGyms
+                activeGymId = uni.savedGyms.contains(where: { $0.id == uni.activeGymId }) ? uni.activeGymId : uni.savedGyms[0].id
+                gymProfile = activeGym.toGymProfile()
+            }
+            sessions = uni.sessions
+            measurements = uni.measurements
+            waterByDate = uni.waterByDate
+            exerciseNotes = uni.exerciseNotes
+            bloodPressureLogs = uni.bloodPressureLogs
+            swimLogs = uni.swimLogs
+            checkIns = uni.checkIns
+            jointGuards = Set(uni.jointGuards)
+            if let wm = uni.wearableMode { wearableMode = wm }
+            persist()
+            return
+        }
         let snap = try JSONDecoder().decode(Snapshot.self, from: data)
         applySnapshot(snap)
         persist()
@@ -263,6 +296,16 @@ public final class AppStore: ObservableObject {
         if let pl = snap.preferredPoolLength { preferredPoolLength = pl }
         if let c4 = snap.css400Sec { css400Sec = c4 }
         if let c2 = snap.css200Sec { css200Sec = c2 }
+        if let jg = snap.jointGuards { jointGuards = Set(jg) }
+    }
+
+    public func toggleJointGuard(_ item: JointGuard) {
+        if jointGuards.contains(item) {
+            jointGuards.remove(item)
+        } else {
+            jointGuards.insert(item)
+        }
+        persist()
     }
 
     public var hasRecentUpperBodyFatigue: Bool {
@@ -544,6 +587,7 @@ public final class AppStore: ObservableObject {
             daysPerWeek: daysPerWeek,
             goal: goal,
             includeCardio: includeCardio,
+            jointGuards: jointGuards,
             catalog: catalog
         )
         customPrograms.removeAll { $0.id == prog.id }
@@ -947,7 +991,7 @@ public final class AppStore: ObservableObject {
         workout.durationSeconds = max(60, Int(endDate.timeIntervalSince(workout.startedAt)))
         let completedSets = workout.exercises.reduce(0) { $0 + $1.sets.filter { $0.completed && $0.type != .warmup }.count }
         workout.estimatedCalories = max(50, WatchConnectivityManager.shared.liveCaloriesKcal ?? (completedSets * 18 + workout.durationSeconds / 15))
-        workout.avgHeartRate = WatchConnectivityManager.shared.liveHeartRateBpm
+        workout.avgHeartRate = WatchConnectivityManager.shared.liveHeartRateBpm ?? BLEHeartRateManager.shared.liveHeartRateBpm
 
         sessions.append(workout)
         lastFinishedSession = workout

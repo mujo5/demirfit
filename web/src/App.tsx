@@ -15,6 +15,7 @@ import { calculateSEReadiness } from '@/engines/seReadiness';
 import { getAdjustedOverloadSuggestion } from '@/engines/smartCoach';
 import { createEmptyState, createSeedState } from '@/engines/seedData';
 import { buildCheckInBrief, decodeGymFromToken, type GymCheckInBrief } from '@/engines/gymSetup';
+import type { BleHrConnection, JointGuard } from '@/engines/jointGuardAndBle';
 import { recommendAdaptiveNextDay } from '@/engines/smartCoach';
 import { decodeProgramFromToken } from '@/engines/shareProgram';
 import { GymSetupWizardModal } from '@/components/GymSetupWizardModal';
@@ -69,6 +70,9 @@ export function App() {
   const [qrModalOpen, setQrModalOpen] = useState(false);
   const [qrModalMode, setQrModalMode] = useState<'scan' | 'poster'>('scan');
   const [swimHubOpen, setSwimHubOpen] = useState(false);
+  const [bleHrBpm, setBleHrBpm] = useState<number | null>(null);
+  const [bleDeviceName, setBleDeviceName] = useState<string | null>(null);
+  const bleConnRef = React.useRef<BleHrConnection | null>(null);
   const [restRemaining, setRestRemaining] = useState(0);
   const [restFinishedPulse, setRestFinishedPulse] = useState(false);
   const [pendingImportGym, setPendingImportGym] = useState<GymFacility | null>(() => {
@@ -789,6 +793,7 @@ export function App() {
                 onSkipRest={() => setRestRemaining(0)}
                 onOpenWatch={() => setWatchOpen(true)}
                 onSetProgram={(programId) => setState((prev) => ({ ...prev, activeProgramId: programId, nextDayIndex: 0 }))}
+                bleHrBpm={bleHrBpm}
               />
             )}
 
@@ -885,6 +890,26 @@ export function App() {
                 onOpenQrScanner={() => {
                   setQrModalMode('scan');
                   setQrModalOpen(true);
+                }}
+                onToggleJointGuard={(guard: JointGuard) =>
+                  setState((prev) => {
+                    const cur = prev.jointGuards ?? [];
+                    const next = cur.includes(guard) ? cur.filter((g) => g !== guard) : [...cur, guard];
+                    return { ...prev, jointGuards: next };
+                  })
+                }
+                bleHrBpm={bleHrBpm}
+                bleDeviceName={bleDeviceName}
+                onBleConnected={(conn) => {
+                  bleConnRef.current = conn;
+                  setBleDeviceName(conn.deviceName);
+                }}
+                onBleBpmUpdate={(bpm) => setBleHrBpm(bpm)}
+                onBleDisconnected={() => {
+                  bleConnRef.current?.disconnect();
+                  bleConnRef.current = null;
+                  setBleDeviceName(null);
+                  setBleHrBpm(null);
                 }}
               />
             )}

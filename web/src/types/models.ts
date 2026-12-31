@@ -144,6 +144,7 @@ export interface ProgramGeneratorConfig {
   focus: ProgramFocus;
   includeCardio: boolean;
   respectClosedDays: boolean;
+  jointGuards?: import('@/engines/jointGuardAndBle').JointGuard[];
 }
 
 export interface WarmupDrill {
@@ -359,6 +360,7 @@ export interface AppState {
     css400Sec: number;
     css200Sec: number;
   };
+  jointGuards?: import('@/engines/jointGuardAndBle').JointGuard[];
 }
 
 export type NavTab = 'dashboard' | 'library' | 'workout' | 'progress' | 'body' | 'profile';
